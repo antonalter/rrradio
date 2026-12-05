@@ -170,7 +170,7 @@ html[data-theme=light] .tick{color:#3a3631}html[data-theme=light] .tick a:hover{
   </details>
   <div class="prices">
     <div class="pr hl"><span class="lb">Start</span><b>€3</b><em>for your first 3 months</em><span>then from €3 a month, pay what you want</span><a class="btn hot" data-buy="start" href="#depot">Start for €3</a></div>
-    <div class="pr"><span class="lb">Year</span><b>€36</b><em>a year</em><span>three months free compared to monthly</span><a class="btn ghostdark" data-buy="year" href="#depot">Take the year</a></div>
+    <div class="pr"><span class="lb">Year</span><b>€33</b><em>a year</em><span>less than paying monthly</span><a class="btn ghostdark" data-buy="year" href="#depot">Take the year</a></div>
     <div class="pr"><span class="lb">For life</span><b id="lifep">€59</b><em>once</em><span id="foundn">Founding 100: the first hundred pay €39</span><a class="btn ghostdark" data-buy="life" href="#depot">Once, for good</a></div>
   </div>
   <p class="fine center needc" hidden>Can't spare €3 right now? Write to <span class="sel contact"></span> and we'll send you a key. No questions, no proof.</p>
@@ -425,7 +425,7 @@ fetch("supporters.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).
 })();
 </script>
 <!-- brand/rrlogo.js: the same identity code ships inside radio/rr.js below; loading both breaks the logo -->
-<script src="pricing.js?v=6"></script>
+<script src="pricing.js?v=11"></script>
 <script>/* draw the halls once the drawings arrive; they are loaded only when the section comes into view */
 (()=>{const box=document.querySelector('.hgrid');if(!box)return;let done=0;const go=()=>{if(done)return;done=1;const run=()=>{if(typeof hallNeed!=='function'){setTimeout(run,300);return}[...new Set([...document.querySelectorAll('[data-hall]')].map(e=>e.dataset.hall))].forEach(k=>hallNeed(k,()=>document.querySelectorAll('[data-hall="'+k+'"]').forEach(e=>{try{e.innerHTML=HALLS[k].replace('xMidYMid slice','xMidYMid meet')}catch(_){}})))};run()};
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){go();io.disconnect()}},{rootMargin:'600px'});io.observe(box)}else go()})();

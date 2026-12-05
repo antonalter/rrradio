@@ -4,9 +4,9 @@
    Edit TIERS for prices, RATE for exchange rates (euro to local, update now and then). */
 (() => {
   const TIERS = {
-    A: { start: 3, month: 4, year: 45, life: 69, founding: 49 },  // Switzerland, Norway, US …: highest costs
-    B: { start: 3, month: 3, year: 36, life: 59, founding: 39 },  // Western Europe, UK, Canada, Japan …: the base
-    C: { start: 2, month: 2, year: 24, life: 39, founding: 29 },  // Southern and Central Europe, Chile, China …
+    A: { start: 3, month: 4, year: 45, life: 79, founding: 55 },  // Switzerland, Norway, US …: highest costs
+    B: { start: 3, month: 3, year: 33, life: 59, founding: 39 },  // Western Europe, UK, Canada, Japan …: the base
+    C: { start: 2, month: 2, year: 21, life: 39, founding: 29 },  // Southern and Central Europe, Chile, China …
     D: { start: 1, month: 1.5, year: 15, life: 25, founding: 19 },  // Balkans, Turkey, Brazil, Mexico, South Africa …
     E: { start: 1, month: 1, year: 9, life: 15, founding: 12 }   // India, Indonesia, Philippines, Nigeria …
   };
@@ -52,15 +52,23 @@
     cty: guess(), lang: "en",
     get tier() { return tierOf(this.cty) },
     get cur() { return ["DE", "AT", "NL", "BE", "FR", "IE", "FI", "ES", "IT", "PT", "GR", "CY", "MT", "SI", "HR", "SK", "EE", "LV", "LT", "LU", "ME"].includes(this.cty) ? "EUR" : (CUR[this.cty] || "EUR") },
-    /* life and founding are one price everywhere (Anton, 05.12): no regional discount, only shown in the local currency */
-    eur(plan) { return (plan === "life" || plan === "founding" ? TIERS.B : (TIERS[this.tier] || TIERS.B))[plan] },
+    /* life and founding (Anton, 05.12): never below the base (B: €59, first 100 €39), higher where the tier is higher (A: €69 / €49).
+       So for life always costs more than a year, in every country. */
+    eur(plan) { const t = TIERS[this.tier] || TIERS.B; return plan === "life" || plan === "founding" ? Math.max(t[plan], TIERS.B[plan]) : t[plan] },
     fmt(plan) {
       const e = this.eur(plan), c = this.cur, loc = this.lang + "-" + this.cty;
-      const v = c === "EUR" ? e : pretty(e * (RATE[c] || 1), c);
+      const v = this.local(plan);
       const f = new Intl.NumberFormat(loc, { style: "currency", currency: c, minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: v % 1 ? 2 : 0 }).format(v);
       return f },
+    /* local figure after shop rounding, kept in order: a year under 12 months, founding above a year, life above founding */
+    local(plan) {
+      const c = this.cur, r = RATE[c] || 1, raw = x => c === "EUR" ? x : Math.round(pretty(x, c) * 100) / 100;
+      if (plan === "start" || plan === "month") return raw(this.eur(plan) * r);
+      if (plan === "year") { const cap = 12 * this.local("month") * .97; let x = this.eur("year") * r, v = raw(x); for (let i = 0; v >= cap && i < 30; i++) v = raw(x *= .96); return v }
+      const below = plan === "founding" ? this.local("year") * 1.08 : this.local("founding") * 1.15;
+      let x = this.eur(plan) * r, v = raw(x); for (let i = 0; v <= below && i < 30; i++) v = raw(x *= 1.04); return v },
     euro(plan) { const e = this.eur(plan); return new Intl.NumberFormat(this.lang, { style: "currency", currency: "EUR", minimumFractionDigits: e % 1 ? 2 : 0 }).format(e) },
-    buy(plan) { const B = (window.IRR && IRR.buy) || {}, t = plan === "life" || plan === "founding" ? "B" : this.tier; return this.tier === "X" ? "" : ((B[t] || {})[plan] || (B.B || {})[plan] || B[plan] || "") },
+    buy(plan) { const B = (window.IRR && IRR.buy) || {}, t = (plan === "life" || plan === "founding") && this.tier !== "A" ? "B" : this.tier; return this.tier === "X" ? "" : ((B[t] || {})[plan] || (B.B || {})[plan] || B[plan] || "") },
     countries() { return known },
     set(c) { this.cty = c; try { localStorage.setItem("rr-cty", c) } catch { } window.renderPrices && renderPrices() }
   };
