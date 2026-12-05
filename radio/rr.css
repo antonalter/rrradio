@@ -249,3 +249,93 @@ html,body{margin:0;height:100%;background:#08080a}
 
 /* station pictures reach the screen edges */
 #hall{container-type:size}#hall .hbg{position:absolute;inset:-8%;pointer-events:none;filter:blur(38px) brightness(.5) saturate(.55);animation:rrhbg 1.3s ease both}#hall .hbg svg{width:100%;height:100%;display:block}#hall .hbg *{animation-play-state:paused!important}@keyframes rrhbg{from{opacity:0}}#hall .hw:not(.hwout){-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}@container (max-aspect-ratio:1/1){#hall .hw:not(.hwout){inset:auto!important;left:50%!important;top:50%!important;margin:0!important;max-width:none!important;max-height:none!important;width:min(max(100cqw,177.78cqh),175cqw)!important;height:auto!important;translate:-50% -50%;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}}
+
+#hall{container-type:size}#hall .hbg{position:absolute;inset:-8%;pointer-events:none;filter:blur(38px) brightness(.5) saturate(.55);animation:rrhbg 1.3s ease both}#hall .hbg svg{width:100%;height:100%;display:block}#hall .hbg *{animation-play-state:paused!important}@keyframes rrhbg{from{opacity:0}}#hall .hw:not(.hwout){-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}@container (max-aspect-ratio:1/1){#hall .hw:not(.hwout){inset:auto!important;left:50%!important;top:50%!important;margin:0!important;max-width:none!important;max-height:none!important;width:min(max(100cqw,177.78cqh),175cqw)!important;height:auto!important;translate:-50% -50%;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}}
+/* scene views: scoped so they never touch the live UI */
+@keyframes hv_flk{0%,100%{opacity:1}7%{opacity:.4}9%{opacity:1}52%{opacity:.75}54%{opacity:.3}57%{opacity:1}}
+@keyframes hv_twk{0%,100%{opacity:.95}50%{opacity:.3}}
+@keyframes hv_taxi{from{transform:translateX(-560px)}to{transform:translateX(1540px)}}
+@keyframes hv_drift{from{transform:translateX(-120px)}to{transform:translateX(1560px)}}
+@keyframes hv_rise{0%{transform:translateY(0);opacity:0}20%{opacity:.5}100%{transform:translateY(-120px);opacity:0}}
+@keyframes hv_spinA{to{transform:rotate(360deg)}}
+@keyframes hv_spinB{to{transform:rotate(-360deg)}}
+@keyframes hv_dash{to{stroke-dashoffset:-60}}
+@keyframes hv_ring{0%{transform:scale(.3);opacity:.7}100%{transform:scale(1.15);opacity:0}}
+@keyframes hv_slide{from{transform:translateX(0)}to{transform:translateX(40px)}}
+@keyframes hv_glint{0%,100%{opacity:.25}50%{opacity:.8}}
+@keyframes hv_headl{0%{transform:scale(.4);opacity:0}15%{opacity:1}60%{transform:scale(1.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+#hall svg.hv .flk{animation:hv_flk 6s steps(1) infinite}
+#hall svg.hv .tw{animation:hv_twk 2.2s steps(1) infinite}
+#hall svg.hv .tw2{animation:hv_twk 3.1s steps(1) infinite}
+#hall svg.hv .plane{animation:hv_taxi 90s linear infinite;animation-delay:-34s}
+#hall svg.hv .smoke{animation:hv_rise 7s linear infinite}
+#hall svg.hv .smoke.b{animation-delay:-2.3s}
+#hall svg.hv .smoke.c{animation-delay:-4.6s}
+#hall svg.hv .sa{transform-box:fill-box;transform-origin:center;animation:hv_spinA 160s linear infinite}
+#hall svg.hv .sb{transform-box:fill-box;transform-origin:center;animation:hv_spinB 220s linear infinite}
+#hall svg.hv .jet{stroke-dasharray:6 10;animation:hv_dash 1.1s linear infinite}
+#hall svg.hv .rp{transform-box:fill-box;transform-origin:center;animation:hv_ring 5s ease-out infinite}
+#hall svg.hv .rp.b{animation-delay:-1.7s}
+#hall svg.hv .rp.c{animation-delay:-3.4s}
+#hall svg.hv .sl{animation:hv_slide 14s ease-in-out infinite alternate}
+#hall svg.hv .gl{animation:hv_glint 3.4s ease-in-out infinite}
+#hall svg.hv .hl{transform-box:fill-box;transform-origin:center;animation:hv_headl 9s ease-in infinite}
+@keyframes hv_fall{from{transform:translateY(-120px)}to{transform:translateY(0)}}
+@keyframes hv_lhb{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+#hall svg.hv .hvf{animation:hv_fall .5s linear infinite}#hall svg.hv .hvf.s{animation-duration:3s}
+#hall svg.hv .hva>*{transition:opacity 2.4s}
+#hall svg.hv .lh{transform-box:fill-box;transform-origin:100% 50%;animation:hv_lhb 9s ease-in-out infinite}
+#hall svg.hv .hlt{transform-box:fill-box;transform-origin:center;animation:hv_headl 9s ease-in infinite}
+#hall svg.hv .mono{font-family:var(--mono)}
+#hall .hs.v{border:0;background:transparent}
+#hall .hs.v:hover{outline:1px dashed #e8dcc0aa;background:#fff2c81a}
+#hall .hs.v::after{content:attr(data-l);position:absolute;left:8px;top:8px;font:400 9.5px var(--mono);letter-spacing:.12em;color:#f2efe9;background:#08080ae0;padding:5px 9px;opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}
+#hall .hs.v:hover::after{opacity:1}
+
+#hall .hw{transition:opacity .65s ease}#hall.sw .hw{opacity:0}
+@keyframes rr_rumble{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(1.2px,-.8px) rotate(.05deg)}40%{transform:translate(-1px,1px) rotate(-.06deg)}60%{transform:translate(.8px,.9px) rotate(.04deg)}80%{transform:translate(-1.2px,-.6px) rotate(-.03deg)}100%{transform:translate(0,0) rotate(0)}}
+#rr.riding #stage{animation:rr_rumble .16s linear infinite}
+#rr.riding #ttl,#rr.riding .now{transition:opacity .6s}
+#tjr.on,#tmd.on{opacity:1;color:var(--a)}
+/* ---- 6.19.0: same look as the extension, phones and Telegram ---- */
+#rr{background:radial-gradient(110% 85% at 88% -12%,var(--gA) 0%,transparent 58%),radial-gradient(95% 75% at -12% 112%,var(--gB) 0%,transparent 62%),radial-gradient(60% 45% at 68% 34%,var(--pearl) 0%,transparent 70%),radial-gradient(45% 35% at 30% 62%,var(--pearl) 0%,transparent 72%),linear-gradient(162deg,var(--bg2) 0%,var(--bg) 52%,var(--gC) 100%)!important}
+html,body{background:var(--rrbg,#e4d9c6)}
+#hall .hw{animation:rrhvin 1.4s ease both}@keyframes rrhvin{from{opacity:0}}
+#hall .hl .hs.v{display:none}
+/* portrait (phones, Telegram): the hall fills the stage, the cover is the main thing */
+@media (orientation:portrait),(max-aspect-ratio:4/5){
+ #rr #hall .hw:not(.hwout){inset:auto!important;left:50%!important;top:50%!important;margin:0!important;max-width:none!important;max-height:none!important;width:max(100cqw,177.78cqh)!important;height:auto!important;translate:-50% -50%;-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
+ #rr #ttl{font-size:clamp(26px,8vw,40px)!important;line-height:1.05}
+}
+/* phones (Anton 05.12): Deepot dimmed on top (opens the offer), three stations under it, three under the hall */
+#rr .ch-m2{display:none}
+@media(max-width:860px){
+ #rr#rr{--dock:228px}
+ #rr .ch-m{display:block!important;overflow:visible;padding:0 var(--gut)}
+ #rr .ch-m .mdp{display:block;text-align:center;font:500 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--fg);opacity:.34;text-decoration:none;padding:5px 0 8px}
+ #rr .ch-m .mdp:hover,#rr .ch-m .mdp:focus-visible{opacity:.6}
+ #rr .ch-m .mr,#rr .ch-m2{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #rr .ch-m .mr{display:grid}
+ #rr .ch-m2{display:grid;position:absolute;left:0;right:0;bottom:var(--dock);z-index:11;padding:0 var(--gut);transition:opacity .5s}
+ #rr .ch-m .mr button,#rr .ch-m2 button{font-size:14px;padding:9px 0 10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);transition:color .3s,box-shadow .3s}
+ #rr .ch-m .mr button.on,#rr .ch-m2 button.on{color:var(--fg);font-weight:500;box-shadow:inset 0 -2px var(--a)}
+ #rr #stage{top:calc(var(--top) + 66px)!important;bottom:calc(var(--dock) + 44px)!important;height:auto!important}
+ #rr.reading .ch-m2{opacity:0;pointer-events:none}
+}
+/* skip, back and heart stay on screen, dimmed: this is one stream for everyone */
+#rr .ce{display:flex;align-items:center;justify-content:center;gap:14px}
+#rr .pers{opacity:.32;transition:opacity .3s}#rr .pers:hover{opacity:.55}
+#rrpp{position:absolute;left:50%;bottom:calc(var(--dock) + 16px);z-index:60;width:min(420px,calc(100% - 32px));translate:-50% 12px;padding:18px 18px 16px;border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 0 0 1px var(--line),0 24px 60px -20px #0008;color:var(--fg);opacity:0;pointer-events:none;transition:opacity .35s,translate .45s}
+#rrpp.on{opacity:1;translate:-50% 0;pointer-events:auto}
+#rrpp h3{font:700 19px/1.2 var(--disp);margin:0 28px 6px 0}#rrpp p{margin:0 0 14px;color:var(--mut);font-size:14px;line-height:1.45}
+#rrpp .b{display:flex;gap:10px;flex-wrap:wrap}#rrpp .b a,#rrpp .b button{padding:10px 16px;border-radius:99px;font-size:14px;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg)}
+#rrpp .b a{background:var(--a);color:var(--bg);box-shadow:none;font-weight:500}#rrpp .x{position:absolute;right:10px;top:10px}
+html.rrlite #hall .hbg{display:none!important}
+html.rrlite #hall{filter:none}
+/* Telegram: the player is the whole app; room for the thumb, Telegram's own safe areas */
+html.tg #rr{inset:0;padding-top:var(--tg-content-safe-area-inset-top,0px)}
+html.tg #rr .rail{padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
+html.tg #rr #dock{padding-bottom:calc(14px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+html.tg #rr #pp{width:68px;height:68px}
+html.tg #rr .ch-m .mr button,html.tg #rr .ch-m2 button{padding:11px 0 12px;font-size:14.5px}
+html.tg #nudge a[download]{display:none}
