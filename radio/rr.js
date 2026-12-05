@@ -15,7 +15,7 @@ setInterval(hvAtm,60000);
 const PALS={stone:{bg:'#e4d9c6',bg2:'#ece3d3',fg:'#1b160f',mut:'#5e5444',line:'#1b160f26',a:'#c24a15',a2:'#4f63a8',cs:'light',g:["rgba(255,248,232,.55)","rgba(90,70,40,.20)","#cdbfa6","rgba(255,240,215,.16)"],n:'warm stone'},
  cobalt:{bg:'#182553',bg2:'#1f2e64',fg:'#f6eddb',mut:'#b6bad0',line:'#ffffff26',a:'#f5964a',a2:'#8ea2ea',cs:'dark',g:["rgba(245,150,74,.13)","rgba(4,8,30,.50)","#0f1a40","rgba(200,215,255,.10)"],n:'cobalt night'},
  graphite:{bg:'#25211c',bg2:'#2e2923',fg:'#f0e8da',mut:'#ada393',line:'#ffffff22',a:'#f17938',a2:'#c7a76c',cs:'dark',g:["rgba(241,121,56,.11)","rgba(10,8,6,.45)","#1a1713","rgba(255,230,200,.06)"],n:'warm graphite'}};
-function palKey(){let k='';try{k=localStorage.getItem('rr-pal')||''}catch(e){}return PALS[k]?k:'stone'}
+function palKey(){let k='';try{k=localStorage.getItem('rr-pal')||''}catch(e){}return PALS[k]?k:'graphite'}
 function palApply(){const R=document.getElementById('rr');if(!R)return;const k=palKey(),P=PALS[k];for(const n of['bg','bg2','fg','mut','line','a','a2'])R.style.setProperty('--'+n,P[n]);['gA','gB','gC','pearl'].forEach((n,i)=>R.style.setProperty('--'+n,P.g[i]));R.style.colorScheme=P.cs;R.dataset.pal=k;R.classList.remove('day');document.documentElement.style.background=P.bg;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=P.bg;if(RRW.tg)try{Telegram.WebApp.setHeaderColor(P.bg);Telegram.WebApp.setBackgroundColor(P.bg);Telegram.WebApp.setBottomBarColor&&Telegram.WebApp.setBottomBarColor(P.bg)}catch(e){}}
 function palNext(){const L=Object.keys(PALS),k=L[(L.indexOf(palKey())+1)%L.length];try{localStorage.setItem('rr-pal',k)}catch(e){}palApply();return PALS[k].n}
 /* quality follows the connection: hi = the file as it is, lo = 96 kbit/s, min = 48 kbit/s mono */
@@ -55,9 +55,9 @@ const au = new Audio(); au.crossOrigin = "anonymous"; au.preload = "none";
 const H = { p: { paused: () => au.paused } };
 const R = document.createElement("div"); R.id = "rr";
 R.innerHTML = `<div id=stage><canvas id=gl></canvas><canvas id=ov></canvas><canvas id=cov></canvas><div id=sweep></div><div class=rrl aria-hidden=true><div class=rrt>${"<i>r</i>".repeat(56)}</div></div></div>
-<header class=rail><button id=logo title="About rrradio" aria-label="rrradio">${RRLOGO_MARK}</button><nav id=chs aria-label="Stations"><i id=chi></i>${KEYS.map((k, i) => `<button data-c=${k}><sup>${i + 1}</sup><span class=sn>${SHORT[k]}</span><span class=fn>${SHORT[k]}</span></button>`).join("")}</nav>
+<header class=rail><button id=logo title="About rrradio" aria-label="rrradio">${RRLOGO_MARK}</button><a class=mdp href="${depUrl()}"${RRW.tg ? " target=_blank" : ""}>Deepot</a><nav id=chs aria-label="Stations"><i id=chi></i>${KEYS.map((k, i) => `<button data-c=${k}><sup>${i + 1}</sup><span class=sn>${SHORT[k]}</span><span class=fn>${SHORT[k]}</span></button>`).join("")}</nav>
 <div class=tools><button class=ib id=tvp title="Station visuals on or off (V)">${I.eye}</button><button class=ib id=tdy title="Colour">${I.moon}</button><button class=ib id=thp title="About and listen anywhere">${I.q}</button></div></header>
-<div class=ch-m><a class=mdp href="${depUrl()}"${RRW.tg ? " target=_blank" : ""}>Deepot</a><div class=mr>${["fresh", "clock", "global"].map(k => `<button data-c=${k}>${SHORT[k]}</button>`).join("")}</div></div><div class=ch-m2>${["club", "cellar", "tube"].map(k => `<button data-c=${k}>${SHORT[k]}</button>`).join("")}</div>
+<div class=ch-m><div class=mr>${["fresh", "clock", "global"].map(k => `<button data-c=${k}>${SHORT[k]}</button>`).join("")}</div></div><div class=ch-m2>${["club", "cellar", "tube"].map(k => `<button data-c=${k}>${SHORT[k]}</button>`).join("")}</div>
 <div id=toast role=status></div><div id=nudge role=status><p></p><a target=_top></a><button class=ib title="Not now">${I.x}</button></div>
 <aside id=qp aria-label="Coming up"><header><span class=m>${L("up")}</span><button class=ib id=qx title="Hide">${I.x}</button></header><div id=ql></div></aside>
 <footer id=dock><div class=now><div class=tw><h1 id=ttl>rrradio</h1></div><div class=sub><button id=art></button><span id=why class=m>${L("liveRadio")}</span></div></div>
@@ -179,7 +179,7 @@ function tunnel(t,now){if(ph!=='ride'&&grow<.12&&typeof HALLS!=='undefined')retu
    ride   a station change clears the visuals out of the space; the tunnel to the next station plays clearly
    hall   on arrival the hall stands clear and whole behind the cover
    grow   through the track the visuals slowly overgrow the hall (about 90 s); a new track pulls them back out */
-let hM=0,hA=null,ph='hall',phT=0,grow=0,lastF=0,TF=1;const RIDE=2800,GROW_T=50;let introDone=0;
+let hM=0,hA=null,ph='hall',phT=0,grow=0,lastF=0,TF=1;const RIDE=2800,GROW_T=50;let introDone=1;
 function hallSet(){const e=$('#hall');if(!e)return;const ch=S.ch;if(!HALLS[ch]){hallNeed(ch,()=>{if(S.ch===ch)hallSet()});return}const i=hvIdx(ch),k=ch+':'+i;if(e.dataset.ch===k)return;const V=i>0&&HALLV[ch][i-1];if(V){e.innerHTML='<div class=hw style="aspect-ratio:1440/810">'+V.svg.replace(/halls\/(\w+)\.jpg/g,(m,n)=>HALLIMG[n]||m)+'</div>';hvAtm()}else{const sv=HALLS[ch].replace('xMidYMid slice','xMidYMid meet');if(typeof HU!=='undefined')HU.mount(e,ch,sv);else e.innerHTML=sv}e.dataset.ch=k;if(RRW.lite)return;e.querySelectorAll('.hbg').forEach(x=>x.remove());{const w=e.querySelector('.hw'),sv=(w||e).querySelector('svg');if(sv){const b=document.createElement('div');b.className='hbg';b.setAttribute('aria-hidden','true');const c=sv.cloneNode(true);c.removeAttribute('id');c.setAttribute('preserveAspectRatio','xMidYMid slice');b.appendChild(c);e.insertBefore(b,e.firstChild)}}}setInterval(()=>{const ch=S.ch,n=hvN(ch);if(!n||document.hidden||!$('#hall')||$('#hall').dataset.ch==null)return;let i=hvIdx(ch)+1;if(i>n)i=hvNB(ch)?1:0;RRW.hv[ch]=i;hallSet()},RRW.lite?40000:20000);
 function journey(now){const dt=Math.min(.1,(now-(lastF||now))/1e3);lastF=now;if(!introDone&&(S.on===undefined?S.A:S.on)&&typeof RRINTRO==='function'){introDone=1;const sp=document.createElement('div');sp.className='rrsplash';R.appendChild(sp);RRINTRO(sp,()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),900);ph='hall';hallSet()})}{const bz=Math.min(1,(S.bass||0)*(S.vi||1)*1.4).toFixed(1);if(bz!==R._bz){R._bz=bz;R.style.setProperty('--bz',bz)}}
  if(S.mvT!==hM){hM=S.mvT;if(hM){ph='ride';phT=now}}
@@ -195,7 +195,7 @@ function journey(now){const dt=Math.min(.1,(now-(lastF||now))/1e3);lastF=now;if(
  const go=ph==='ride'?'0':(g*(S.ch==='clock'?.35:1)).toFixed(2);if(glc.style.opacity!==go)glc.style.opacity=go;
  if(e){const eo=ph==='ride'?'0':(1-.82*g).toFixed(2);if(e.style.opacity!==eo)e.style.opacity=eo;const tc=ph!=='ride'&&g<.55;if(e.classList.contains('touch')!==tc)e.classList.toggle('touch',tc)}
  TF=ph==='ride'?2.2:.25+.5*(1-g);
- {const ct=`translate(-50%,-50%) scale(${(ph==='ride'?.4:.62+.38*g).toFixed(2)})`;if(cvc.style.transform!==ct)cvc.style.transform=ct}}
+ {const ct=`translate(-50%,-50%) scale(${(ph==='ride'?.4:W<H_*1.05?.94+.06*g:.62+.38*g).toFixed(2)})`;if(cvc.style.transform!==ct)cvc.style.transform=ct}}
 function frame(now){requestAnimationFrame(frame);if(document.hidden)return;if(RRW.lite&&now-RRW.lf<31)return;RRW.lf=now;const t=now/1e3;lv();journey(now);
  const sh=(STH[S.ch]??HUE[S.layer])+S.layer*6,target=S.hueT==null?sh:sh+((((S.hueT-sh)+540)%360)-180)*.22;let dh=((target-S.hue+540)%360)-180;S.hue=(S.hue+dh*.025+360)%360;{const c=STC[S.ch];if(c){if(R._ac!==S.ch+S.day){R._ac=S.ch+S.day;R.style.setProperty('--a',S.day?c[1]:c[0]);R.style.setProperty('--a2',S.day?c[0]:c[1])}}else{R._ac=null;R.style.setProperty('--a',S.day?`hsl(${S.hue},55%,30%)`:`hsl(${S.hue},70%,72%)`);R.style.setProperty('--a2',`hsl(${(S.hue+40)%360},60%,${S.day?36:64}%)`)}}
  ovx.clearRect(0,0,W,H_);

@@ -299,7 +299,7 @@ html,body{margin:0;height:100%;background:#08080a}
 #tjr.on,#tmd.on{opacity:1;color:var(--a)}
 /* ---- 6.19.0: same look as the extension, phones and Telegram ---- */
 #rr{background:radial-gradient(110% 85% at 88% -12%,var(--gA) 0%,transparent 58%),radial-gradient(95% 75% at -12% 112%,var(--gB) 0%,transparent 62%),radial-gradient(60% 45% at 68% 34%,var(--pearl) 0%,transparent 70%),radial-gradient(45% 35% at 30% 62%,var(--pearl) 0%,transparent 72%),linear-gradient(162deg,var(--bg2) 0%,var(--bg) 52%,var(--gC) 100%)!important}
-html,body{background:var(--rrbg,#e4d9c6)}
+html,body{background:var(--rrbg,#25211c)}
 #hall .hw{animation:rrhvin 1.4s ease both}@keyframes rrhvin{from{opacity:0}}
 #hall .hl .hs.v{display:none}
 /* portrait (phones, Telegram): the hall fills the stage, the cover is the main thing */
@@ -308,18 +308,20 @@ html,body{background:var(--rrbg,#e4d9c6)}
  #rr #ttl{font-size:clamp(26px,8vw,40px)!important;line-height:1.05}
 }
 /* phones (Anton 05.12): Deepot dimmed on top (opens the offer), three stations under it, three under the hall */
-#rr .ch-m2{display:none}
+#rr .ch-m2,#rr .rail .mdp{display:none}
 @media(max-width:860px){
  #rr#rr{--dock:228px}
  #rr .ch-m{display:block!important;overflow:visible;padding:0 var(--gut)}
- #rr .ch-m .mdp{display:block;text-align:center;font:500 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--fg);opacity:.34;text-decoration:none;padding:5px 0 8px}
- #rr .ch-m .mdp:hover,#rr .ch-m .mdp:focus-visible{opacity:.6}
  #rr .ch-m .mr,#rr .ch-m2{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  #rr .ch-m .mr{display:grid}
- #rr .ch-m2{display:grid;position:absolute;left:0;right:0;bottom:var(--dock);z-index:11;padding:0 var(--gut);transition:opacity .5s}
+ #rr .ch-m2{display:grid;position:absolute;left:0;right:0;bottom:calc(var(--dock) - 8px);z-index:11;padding:0 var(--gut);transition:opacity .5s}
  #rr .ch-m .mr button,#rr .ch-m2 button{font-size:14px;padding:9px 0 10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);transition:color .3s,box-shadow .3s}
  #rr .ch-m .mr button.on,#rr .ch-m2 button.on{color:var(--fg);font-weight:500;box-shadow:inset 0 -2px var(--a)}
- #rr #stage{top:calc(var(--top) + 66px)!important;bottom:calc(var(--dock) + 44px)!important;height:auto!important}
+ #rr #stage{bottom:calc(var(--dock) + 36px)!important;height:auto!important}
+ #rr .rail .mdp{display:block;position:absolute;left:50%;transform:translateX(-50%);top:0;height:var(--top);line-height:var(--top);font-size:14px;color:var(--fg);opacity:.36;text-decoration:none}
+ #rr .rail .mdp:hover,#rr .rail .mdp:focus-visible{opacity:.65}
+ #rr .ch-m{z-index:12}
+ #rr .ch-m .mr button,#rr .ch-m2 button{text-shadow:0 1px 8px #000c}
  #rr.reading .ch-m2{opacity:0;pointer-events:none}
 }
 /* skip, back and heart stay on screen, dimmed: this is one stream for everyone */
@@ -330,6 +332,8 @@ html,body{background:var(--rrbg,#e4d9c6)}
 #rrpp h3{font:700 19px/1.2 var(--disp);margin:0 28px 6px 0}#rrpp p{margin:0 0 14px;color:var(--mut);font-size:14px;line-height:1.45}
 #rrpp .b{display:flex;gap:10px;flex-wrap:wrap}#rrpp .b a,#rrpp .b button{padding:10px 16px;border-radius:99px;font-size:14px;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg)}
 #rrpp .b a{background:var(--a);color:var(--bg);box-shadow:none;font-weight:500}#rrpp .x{position:absolute;right:10px;top:10px}
+#rr #info{background:var(--bg)!important;z-index:90}
+#rr:has(#info.on) .ch-m2,#rr:has(#info.on) .ch-m{visibility:hidden}
 html.rrlite #hall .hbg{display:none!important}
 html.rrlite #hall{filter:none}
 /* Telegram: the player is the whole app; room for the thumb, Telegram's own safe areas */
