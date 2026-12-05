@@ -356,7 +356,7 @@ document.querySelectorAll("[data-buy]").forEach(a => { const u = BUY[a.dataset.b
 fetch("supporters.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).then(L => {
   if (L.length) document.getElementById("names").textContent = L.join(" · ");
   const left = 100 - ((window.IRR && IRR.founding) || 0);
-  if (left > 0) { document.getElementById("lifep").innerHTML = "€39 <s>€59</s>"; document.getElementById("foundn").textContent = `Founding 100: ${left} of 100 founding places left, then €59`; if (BUY.founding) document.querySelector('[data-buy="life"]').href = BUY.founding } }).catch(() => { });
+  if (left > 0 && window.PRICE && window.renderPrices) renderPrices(); else if (left > 0) { document.getElementById("lifep").innerHTML = "€39 <s>€59</s>"; document.getElementById("foundn").textContent = `Founding 100: ${left} of 100 founding places left, then €59`; if (BUY.founding) document.querySelector('[data-buy="life"]').href = BUY.founding } }).catch(() => { });
 /* contact address from config.js; lines that need it stay hidden until it exists */
 if (window.IRR && IRR.contact) { document.querySelectorAll(".contact").forEach(e => e.textContent = IRR.contact); document.querySelectorAll(".needc").forEach(e => e.hidden = false) }
 /* listener quotes: shown only when real ones exist in quotes.json */
@@ -425,7 +425,7 @@ fetch("supporters.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).
 })();
 </script>
 <!-- brand/rrlogo.js: the same identity code ships inside radio/rr.js below; loading both breaks the logo -->
-<script src="pricing.js?v=5"></script>
+<script src="pricing.js?v=6"></script>
 <script>/* draw the halls once the drawings arrive; they are loaded only when the section comes into view */
 (()=>{const box=document.querySelector('.hgrid');if(!box)return;let done=0;const go=()=>{if(done)return;done=1;const run=()=>{if(typeof hallNeed!=='function'){setTimeout(run,300);return}[...new Set([...document.querySelectorAll('[data-hall]')].map(e=>e.dataset.hall))].forEach(k=>hallNeed(k,()=>document.querySelectorAll('[data-hall="'+k+'"]').forEach(e=>{try{e.innerHTML=HALLS[k].replace('xMidYMid slice','xMidYMid meet')}catch(_){}})))};run()};
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){go();io.disconnect()}},{rootMargin:'600px'});io.observe(box)}else go()})();

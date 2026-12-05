@@ -52,14 +52,15 @@
     cty: guess(), lang: "en",
     get tier() { return tierOf(this.cty) },
     get cur() { return ["DE", "AT", "NL", "BE", "FR", "IE", "FI", "ES", "IT", "PT", "GR", "CY", "MT", "SI", "HR", "SK", "EE", "LV", "LT", "LU", "ME"].includes(this.cty) ? "EUR" : (CUR[this.cty] || "EUR") },
-    eur(plan) { return (TIERS[this.tier] || TIERS.B)[plan] },
+    /* life and founding are one price everywhere (Anton, 05.12): no regional discount, only shown in the local currency */
+    eur(plan) { return (plan === "life" || plan === "founding" ? TIERS.B : (TIERS[this.tier] || TIERS.B))[plan] },
     fmt(plan) {
       const e = this.eur(plan), c = this.cur, loc = this.lang + "-" + this.cty;
       const v = c === "EUR" ? e : pretty(e * (RATE[c] || 1), c);
       const f = new Intl.NumberFormat(loc, { style: "currency", currency: c, minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: v % 1 ? 2 : 0 }).format(v);
       return f },
     euro(plan) { const e = this.eur(plan); return new Intl.NumberFormat(this.lang, { style: "currency", currency: "EUR", minimumFractionDigits: e % 1 ? 2 : 0 }).format(e) },
-    buy(plan) { const B = (window.IRR && IRR.buy) || {}; return this.tier === "X" ? "" : ((B[this.tier] || {})[plan] || (B.B || {})[plan] || B[plan] || "") },
+    buy(plan) { const B = (window.IRR && IRR.buy) || {}, t = plan === "life" || plan === "founding" ? "B" : this.tier; return this.tier === "X" ? "" : ((B[t] || {})[plan] || (B.B || {})[plan] || B[plan] || "") },
     countries() { return known },
     set(c) { this.cty = c; try { localStorage.setItem("rr-cty", c) } catch { } window.renderPrices && renderPrices() }
   };
