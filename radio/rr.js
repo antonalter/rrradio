@@ -182,20 +182,20 @@ function tunnel(t,now){if(ph!=='ride'&&grow<.12&&typeof HALLS!=='undefined')retu
 let hM=0,hA=null,ph='hall',phT=0,grow=0,lastF=0,TF=1;const RIDE=2800,GROW_T=50;let introDone=1;
 function hallSet(){const e=$('#hall');if(!e)return;const ch=S.ch;if(!HALLS[ch]){hallNeed(ch,()=>{if(S.ch===ch)hallSet()});return}const i=hvIdx(ch),k=ch+':'+i;if(e.dataset.ch===k)return;const V=i>0&&HALLV[ch][i-1];if(V){e.innerHTML='<div class=hw style="aspect-ratio:1440/810">'+V.svg.replace(/halls\/(\w+)\.jpg/g,(m,n)=>HALLIMG[n]||m)+'</div>';hvAtm()}else{const sv=HALLS[ch].replace('xMidYMid slice','xMidYMid meet');if(typeof HU!=='undefined')HU.mount(e,ch,sv);else e.innerHTML=sv}e.dataset.ch=k;if(RRW.lite)return;e.querySelectorAll('.hbg').forEach(x=>x.remove());{const w=e.querySelector('.hw'),sv=(w||e).querySelector('svg');if(sv){const b=document.createElement('div');b.className='hbg';b.setAttribute('aria-hidden','true');const c=sv.cloneNode(true);c.removeAttribute('id');c.setAttribute('preserveAspectRatio','xMidYMid slice');b.appendChild(c);e.insertBefore(b,e.firstChild)}}}setInterval(()=>{const ch=S.ch,n=hvN(ch);if(!n||document.hidden||!$('#hall')||$('#hall').dataset.ch==null)return;let i=hvIdx(ch)+1;if(i>n)i=hvNB(ch)?1:0;RRW.hv[ch]=i;hallSet()},RRW.lite?40000:20000);
 function journey(now){const dt=Math.min(.1,(now-(lastF||now))/1e3);lastF=now;if(!introDone&&(S.on===undefined?S.A:S.on)&&typeof RRINTRO==='function'){introDone=1;const sp=document.createElement('div');sp.className='rrsplash';R.appendChild(sp);RRINTRO(sp,()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),900);ph='hall';hallSet()})}{const bz=Math.min(1,(S.bass||0)*(S.vi||1)*1.4).toFixed(1);if(bz!==R._bz){R._bz=bz;R.style.setProperty('--bz',bz)}}
- if(S.mvT!==hM){hM=S.mvT;if(hM){ph='ride';phT=now}}
+ if(S.mvT!==hM){hM=S.mvT;if(hM){ph='ride';phT=now;const d=$('#doors');if(d){d.classList.remove('open');d.classList.add('shut')}}}
  if(S.A!==hA){const first=hA===null;hA=S.A;if(ph!=='ride'){if(first){ph='hall';hallSet()}else ph='recede'}}
- if(ph==='ride'){grow=Math.max(0,grow-dt*1.6);const d=$('#doors');if(d&&now-phT>RIDE-700&&!d.classList.contains('shut')){d.classList.remove('open');d.classList.add('shut')}if(now-phT>RIDE){ph='hall';hallSet();if(d)setTimeout(()=>{d.classList.remove('shut');d.classList.add('open')},450)}}
+ if(ph==='ride'){const d=$('#doors');if(now-phT>1500){ph='hall';hallSet();if(d)setTimeout(()=>{d.classList.remove('shut');d.classList.add('open')},450)}}
  else if(ph==='recede'){grow=Math.max(0,grow-dt*.9);if(grow<=0)ph='hall'}
  else grow=Math.min(1,grow+dt/GROW_T);
  const g=grow*grow*(3-2*grow),e=$('#hall');
  if(typeof HALLS!=='undefined'&&ph==='hall'&&e&&e.dataset.ch!==S.ch){e.style.display='';hallSet()}
  if(typeof HALLS==='undefined'){/* the extension: no halls, the visuals stay as they always were, only the ride and the doors */
   if(e&&e.style.display!=='none')e.style.display='none';const go=ph==='ride'?'0':'1';if(glc.style.opacity!==go)glc.style.opacity=go;
-  const ct=ph==='ride'?'translate(-50%,-50%) scale(.4)':'translate(-50%,-50%)';if(cvc.style.transform!==ct)cvc.style.transform=ct;TF=ph==='ride'?2.2:.35;return}
+  const ct='translate(-50%,-50%)';if(cvc.style.transform!==ct)cvc.style.transform=ct;TF=ph==='ride'?2.2:.35;return}
  const go=ph==='ride'?'0':(g*(S.ch==='clock'?.35:1)).toFixed(2);if(glc.style.opacity!==go)glc.style.opacity=go;
  if(e){const eo=ph==='ride'?'0':(1-.82*g).toFixed(2);if(e.style.opacity!==eo)e.style.opacity=eo;const tc=ph!=='ride'&&g<.55;if(e.classList.contains('touch')!==tc)e.classList.toggle('touch',tc)}
  TF=ph==='ride'?2.2:.25+.5*(1-g);
- {const ct=`translate(-50%,-50%) scale(${(ph==='ride'?.4:W<H_*1.05?.94+.06*g:.62+.38*g).toFixed(2)})`;if(cvc.style.transform!==ct)cvc.style.transform=ct}}
+ {const ct=`translate(-50%,-50%) scale(${(W<H_*1.05?.94+.06*g:.62+.38*g).toFixed(2)})`;if(cvc.style.transform!==ct)cvc.style.transform=ct}}
 function frame(now){requestAnimationFrame(frame);if(document.hidden)return;if(RRW.lite&&now-RRW.lf<31)return;RRW.lf=now;const t=now/1e3;lv();journey(now);
  const sh=(STH[S.ch]??HUE[S.layer])+S.layer*6,target=S.hueT==null?sh:sh+((((S.hueT-sh)+540)%360)-180)*.22;let dh=((target-S.hue+540)%360)-180;S.hue=(S.hue+dh*.025+360)%360;{const c=STC[S.ch];if(c){if(R._ac!==S.ch+S.day){R._ac=S.ch+S.day;R.style.setProperty('--a',S.day?c[1]:c[0]);R.style.setProperty('--a2',S.day?c[0]:c[1])}}else{R._ac=null;R.style.setProperty('--a',S.day?`hsl(${S.hue},55%,30%)`:`hsl(${S.hue},70%,72%)`);R.style.setProperty('--a2',`hsl(${(S.hue+40)%360},60%,${S.day?36:64}%)`)}}
  ovx.clearRect(0,0,W,H_);
