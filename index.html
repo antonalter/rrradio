@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="site.css?v=11">
 <link rel="stylesheet" href="brand/palette.css?v=7">
 <link rel="stylesheet" href="next.css?v=9">
-<link rel="stylesheet" href="radio/rr.css?v=6.12.11">
+<link rel="stylesheet" href="radio/rr.css?v=4fb3557e">
 <style>/* 15.11: the radio itself at the top, edge to edge, no window. Site colours untouched. */
 html,body{height:auto}
 #radio.stagewrap{padding:0;gap:0}
@@ -427,12 +427,12 @@ fetch("supporters.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).
 <!-- brand/rrlogo.js: the same identity code ships inside radio/rr.js below; loading both breaks the logo -->
 <script src="pricing.js?v=5"></script>
 <script>/* draw the halls once the drawings arrive; they are loaded only when the section comes into view */
-(()=>{const box=document.querySelector('.hgrid');if(!box)return;let done=0;const go=()=>{if(done)return;done=1;const sc=document.createElement('script');sc.src='radio/halls.js';sc.onload=()=>{document.querySelectorAll('[data-hall]').forEach(e=>{try{e.innerHTML=HALLS[e.dataset.hall].replace('xMidYMid slice','xMidYMid meet')}catch(_){}})};document.body.appendChild(sc)};
+(()=>{const box=document.querySelector('.hgrid');if(!box)return;let done=0;const go=()=>{if(done)return;done=1;const run=()=>{if(typeof hallNeed!=='function'){setTimeout(run,300);return}[...new Set([...document.querySelectorAll('[data-hall]')].map(e=>e.dataset.hall))].forEach(k=>hallNeed(k,()=>document.querySelectorAll('[data-hall="'+k+'"]').forEach(e=>{try{e.innerHTML=HALLS[k].replace('xMidYMid slice','xMidYMid meet')}catch(_){}})))};run()};
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){go();io.disconnect()}},{rootMargin:'600px'});io.observe(box)}else go()})();
 </script>
 <script src="i18n.js?v=5"></script>
 <script src="next.js?v=7" defer></script>
-<script src="radio/rr.js?v=6.12.11"></script><script src="radio/halls.js" async></script>
+<script src="radio/rr.js?v=6e3c5f80"></script>
 <script>/* the player builds #rr at the end of the page: move it into the top slot. Its own nudges point at the radio server's zip: use the one on this site. */
 (() => { const R = document.getElementById("rr"), slot = document.getElementById("player"); if (R && slot) slot.appendChild(R);
   try { document.querySelectorAll('[data-rrlogo]').forEach(e => { if (!e.closest('#rr')) e.innerHTML = e.dataset.rrlogo === 'mark' ? RRLOGO_MARK : RRLOGO_WORD }) } catch (e) { }
@@ -457,7 +457,7 @@ if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(e
   addEventListener("scroll", seam, { passive: true }); setInterval(seam, 800); seam();
   /* the heart: hearts are kept in the extension, so the live radio offers it, with the track you liked */
   const qi = R && R.querySelector("#dock .qi"), ttl = R && R.querySelector("#ttl"), art = R && R.querySelector("#art");
-  if (qi) {
+  if (qi && !R.querySelector("#plk")) {
     const b = document.createElement("button"); b.className = "ib"; b.id = "rrlk"; b.title = "Keep this track";
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
     qi.insertBefore(b, qi.firstChild);
