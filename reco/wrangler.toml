@@ -1,0 +1,10 @@
+# Draft, not deployed. Create the two KV namespaces and paste their ids before `wrangler deploy`.
+name = "rrradio-reco"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+kv_namespaces = [
+  { binding = "PROFILES", id = "TODO" },
+  { binding = "CACHE", id = "TODO" },
+]
+# secrets (wrangler secret put ...): LASTFM_KEY, LEMON_STORE_ID, CONTACT
