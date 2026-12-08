@@ -310,3 +310,16 @@ body:not([data-t]) .art::after,body[data-t=""] .art::after{opacity:.08!important
 .art{opacity:.94;box-shadow:none;background:transparent;
  -webkit-mask:radial-gradient(farthest-side,#000 72%,rgba(0,0,0,.55) 90%,transparent 100%);mask:radial-gradient(farthest-side,#000 72%,rgba(0,0,0,.55) 90%,transparent 100%)}
 .art canvas{opacity:.85}
+
+/* ===== 08.12: simple circles on the line; the whole cover on hover or tap ===== */
+.line .nd i,.line .nd[data-g] i{width:11px;height:11px;margin:0;border-radius:50%;clip-path:none;background:var(--bg);box-shadow:0 0 0 1.4px var(--h);opacity:1}
+.line .nd.on i,.line .nd.on[data-g] i{background:var(--h);box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px var(--h);scale:1.15}
+.art{transition:transform .5s var(--e),opacity .35s,translate .4s cubic-bezier(.5,0,.3,1),-webkit-mask-size .6s var(--e),mask-size .6s var(--e);-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.art img,.art::after{transition:filter .5s,opacity .5s,clip-path .9s var(--o)}
+#app.full .art,.art:hover{-webkit-mask:none;mask:none;opacity:1;box-shadow:0 30px 70px -30px #000c}
+#app.full .art::after,.art:hover::after{opacity:0!important}
+#app.full .art img,.art:hover img{filter:none}
+@media(hover:hover){.art{pointer-events:auto}}
+/* soft square edges instead of a round vignette: the cover stays a cover */
+.art{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+#app.full .art,.art:hover{-webkit-mask:none;mask:none}

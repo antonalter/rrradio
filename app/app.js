@@ -44,8 +44,8 @@ const EMB = {
   global: 'M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M12 3 A4 9 0 0 0 12 21 A4 9 0 0 0 12 3 M3 12 H21 M4.6 7.5 H19.4 M4.6 16.5 H19.4',
   club: 'M3 3 H21 V21 H3 Z M12 3 V9 M12 15 V21 M3 12 H9 M15 12 H21 M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12',
   cellar: 'M6 22 Q10.5 12 7 2 M18 22 Q13.5 12 17 2 M7 2 H17 M6 22 H18 M7 2 L18 22 M17 2 L6 22 M8.9 7 H15.1 M8.9 17 H15.1 M20 6 L22.5 9.5 H20.5 L23 13',
-  tube: 'M1 11 H23 M8 11 A4 4 0 0 1 16 11 M12 11 L3 23 M12 11 L8 23 M12 11 L16 23 M12 11 L21 23 M12 5 V3.5 M7.5 6.8 L6.6 5.6 M16.5 6.8 L17.4 5.6',
-  taste: 'M12 2 L14 8 L13.4 19 H10.6 L10 8 Z M7 19 H17 V21 H7 Z M5 21 H19 V23 H5 Z M12 6 L3 1.5 M12 6 L21 1.5 M12 6 L1.5 7 M12 6 L22.5 7'
+  tube: 'M15.5 7 A3.5 3.5 0 1 1 8.5 7 A3.5 3.5 0 1 1 15.5 7 M1 13 H23 M8.5 16 H15.5 M9.8 18.6 H14.2 M11 21 H13 M3 16 H6 M18 16 H21',
+  taste: 'M3 22 V11 A9 9 0 0 1 21 11 V22 M6.5 22 V11.5 A5.5 5.5 0 0 1 17.5 11.5 V22 M10.5 22 L11.6 14 M13.5 22 L12.4 14 M9 22 H15 M10 19 H14 M1 22 H23'
 };
 /* the hidden layer: every station has a planet, and the city keeps planetary hours */
 const PLANET = { fresh: ['☿', 'Mercury'], clock: ['♄', 'Saturn'], global: ['♃', 'Jupiter'], club: ['☉', 'Sun'], cellar: ['♂', 'Mars'], tube: ['☽', 'Moon'], taste: ['♇', 'Pluto'] };
@@ -145,6 +145,7 @@ function paint() {
 }
 let shown = null;
 function showTrack(force) {
+  app.classList.remove('full');
   const s = station(), n = s && s.now; if (!n) return;
   if (n.id === shown && !force) return; shown = n.id;
   const ti = $('.ti'); ti.textContent = n.title || ''; ti.style.animation = 'none'; void ti.offsetWidth; ti.style.animation = '';
@@ -206,12 +207,14 @@ addEventListener('pointerup', e => {
   app.classList.remove('touch'); if (!p0) return;
   const dx = e.clientX - p0[0], dy = e.clientY - p0[1], dt = Date.now() - p0[2], wasCalm = p0[3]; p0 = null;
   if (Math.hypot(dx, dy) < 12 && dt >= 650) { oracle(); return }
+  if (Math.hypot(dx, dy) < 12 && dt < 450 && inArt(e)) { app.classList.toggle('full'); wake(); return }
   if (Math.hypot(dx, dy) < 12 && dt < 450) { if (!S.on) listen(); else if (wasCalm) wake(); else app.classList.add('calm'); return }
   wake();
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 44 || dt > 900) return;
   if (Math.abs(dx) > Math.abs(dy) * 1.2) peek(dx < 0 ? 1 : -1);
   else if (Math.abs(dy) > Math.abs(dx) * 1.2) go(step(dy < 0 ? 1 : -1));
 });
+function inArt(e) { const r = $('.art').getBoundingClientRect(); return S.on && !app.classList.contains('peeking') && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom }
 addEventListener('pointercancel', () => { p0 = null; app.classList.remove('touch') });
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input')) return;
@@ -349,15 +352,16 @@ function drawFx(now) {
       if (m > 0) { const a = j / (K - 1) * Math.PI * 2, z = ((i / N + zc) % 1), r = 20 + Math.pow(z, 2.2) * Math.hypot(W, H) * .7; const q = [G.x + Math.cos(a) * r, G.y + Math.sin(a) * r]; p = [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m] }
       j ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]);
     }
-    const acc = i % 6 === 2; x.strokeStyle = rgba(acc ? ac : fg, acc ? .55 + .45 * fl : .2 + .08 * bass); x.lineWidth = acc ? .8 + 1.4 * fl : .5; x.stroke();
+    const acc = i % 6 === 2; x.strokeStyle = rgba(acc ? ac : fg, acc ? .3 + .4 * fl : .1 + .06 * bass); x.lineWidth = acc ? .7 + 1.2 * fl : .5; x.stroke();
   }
   /* the tunnel: rays from every edge meet in one point behind the record, frames of the tunnel float towards you */
   const D = Math.hypot(W, H), sp = S.ride ? 1 : .12;
-  for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2 + t * .006, acc = i % 7 === 0; x.beginPath(); x.moveTo(G.x + Math.cos(a) * G.R * .9, G.y + Math.sin(a) * G.R * .9); x.lineTo(G.x + Math.cos(a) * D, G.y + Math.sin(a) * D); x.strokeStyle = rgba(fg, acc ? .22 + .3 * fl : .09 + .06 * bass); x.lineWidth = acc ? .9 : .5; x.stroke() }
-  const asp = W / H;
-  for (let i = 0; i < 9; i++) { const z = (i / 9 + tun) % 1, e = Math.pow(z, 2.4), hw = G.R * .8 + e * D * .75 * Math.max(1, asp), hh = G.R * .8 + e * D * .75 / Math.max(1, asp) * 1.1; x.beginPath(); x.rect(G.x - hw, G.y - hh, hw * 2, hh * 2); x.strokeStyle = rgba(fg, (.05 + .28 * z) * (1 - z * .6) + .1 * fl * z); x.lineWidth = .6 + z * .9; x.stroke() }
+  for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2 + t * .006, acc = i % 7 === 0; x.beginPath(); x.moveTo(G.x + Math.cos(a) * art.width * .5, G.y + Math.sin(a) * art.width * .5); x.lineTo(G.x + Math.cos(a) * D, G.y + Math.sin(a) * D); x.strokeStyle = rgba(fg, acc ? .22 + .3 * fl : .09 + .06 * bass); x.lineWidth = acc ? .9 : .5; x.stroke() }
+  /* the reference ring field: many evenly spaced hairline rings, one centre, the record; they drift outward like a tunnel */
+  const step2 = 46, off = (tun * step2) % step2, R0 = art.width * .5;
+  for (let r = R0 + off; r < D; r += step2) { const k = (r - R0) / (D - R0); x.beginPath(); x.arc(G.x, G.y, r, 0, 7); x.strokeStyle = rgba(fg, (.24 - k * .14) + .14 * fl * (1 - k)); x.lineWidth = .7; x.stroke() }
   /* no rim: the lines dissolve where the record sits */
-  x.globalCompositeOperation = 'destination-out';
+  x.globalCompositeOperation = 'destination-out'; G.R = art.width * .5;
   const g = x.createRadialGradient(G.x, G.y, 0, G.x, G.y, G.R * 1.15); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(.5, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
   /* the bass: on every hit a ring leaves the record and spreads through the city */
@@ -370,7 +374,7 @@ function frame(now) {
   const lite = TG || matchMedia('(pointer:coarse)').matches; if (lite && now - lastF < 31) return;
   const dt = Math.min(.05, (now - lastF) / 1000); lastF = now;
   beats(now); fl *= Math.exp(-dt * 6);
-  zc = (zc + dt * (S.ride ? 1.6 : .02)) % 1; tun = (tun + dt * (S.ride ? 1.3 : .035 + bass * .12)) % 1;
+  zc = (zc + dt * (S.ride ? 1.6 : .02)) % 1; tun = (tun + dt * (S.ride ? 2.2 : .12 + bass * .5)) % 1;
   document.body.style.setProperty('--f', fl.toFixed(2)); document.body.style.setProperty('--b', bass.toFixed(2)); const on = $('.line .nd.on'); on && on.style.setProperty('--f', fl.toFixed(2)); $('.here').style.setProperty('--f', fl.toFixed(2));
   const r = $('.rrr'); const riding = !!S.ride; r.style.opacity = riding ? 1 : 0;
   if (riding) { const u = clamp((now - S.ride.t0) / RIDE), sp = Math.sin(Math.PI * u); rx -= dt * (300 + 2000 * sp); if (rx < -700) rx += 700; r.style.transform = `translateX(${rx}px)`; r.style.color = col(S.ride.to); [...r.children].forEach(s => { s.style.transform = `scaleX(${1 + sp})`; s.style.marginRight = sp * 18 + 'px' }) }
