@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>rrradio · feed</title>
+<meta name="description" content="rrradio feed: swipe through the city's records. Keep what you love, skip what you don't; it learns you in a couple of minutes.">
+<meta name="theme-color" content="#060607">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="rrradio">
+<link rel="manifest" href="feed.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;500&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..900&display=swap">
+<link rel="stylesheet" href="feed.css?v=2">
+</head><body>
+<main id="feed">
+ <canvas id="vis" aria-hidden="true"></canvas>
+ <div class="haze" aria-hidden="true"></div>
+ <div class="deck" aria-live="polite"></div>
+ <header class="top">
+  <a class="logo" href="index.html" aria-label="rrradio city"><img src="logo.svg" alt="rrradio"></a>
+  <nav class="line" aria-label="Stations"></nav>
+  <button class="likes" data-act="likes" aria-label="Your likes"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><b>0</b></button>
+ </header>
+ <aside class="rail">
+  <button data-act="keep" class="keep" aria-label="Keep"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>keep</span></button>
+  <button data-act="nope" aria-label="Not the vibe"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>not it</span></button>
+  <button data-act="full" aria-label="From the start"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/></svg><span>start</span></button>
+  <button data-act="out" aria-label="Open in Spotify or YouTube"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg><span>open</span></button>
+ </aside>
+ <footer class="bot">
+  <div class="prog"><i><b></b></i></div>
+  <div class="nextup"></div>
+ </footer>
+ <div class="stamp keep">keep</div><div class="stamp nope">not it</div><div class="burst" aria-hidden="true"></div>
+ <div class="keys"><kbd>↓</kbd>next <kbd>↑</kbd>back<br><kbd>→</kbd>keep <kbd>←</kbd>not it<br><kbd>space</kbd>pause</div>
+ <div class="toast" role="status"></div>
+ <section class="start"></section>
+ <section class="sheet" role="dialog" aria-label="Your likes"><button class="grab" data-act="close" aria-label="Close"></button><div class="sc"></div></section>
+</main>
+<script src="rrvis.js?v=1"></script>
+<script src="feed.js?v=2"></script>
+</body></html>

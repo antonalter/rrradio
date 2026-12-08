@@ -336,3 +336,11 @@ body:not([data-t]) .art::after,body[data-t=""] .art::after{opacity:.08!important
  background:linear-gradient(color-mix(in srgb,var(--bg) 70%,transparent),color-mix(in srgb,var(--bg) 70%,transparent)) padding-box,
  linear-gradient(115deg,#eef1f5aa,#8c95a255 22%,#6ed6dc99 38%,#eef1f5 50%,#c3a6e699 62%,#8c95a255 80%,#eef1f5aa) border-box;
  background-size:100% 100%,260% 100%;animation:mtx 7s linear infinite}
+
+/* the platform scene (08.12): a canvas over the place; "at a stop: platform" shows it instead of the place and the lines */
+#scn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.plat .loc,body.plat #fx{opacity:0}
+.trip{transform-origin:50% 45%}
+/* the name of the station in the type of the platform's name band */
+.here{font:640 15px var(--disp);font-stretch:118%;font-variation-settings:'wdth' 118;letter-spacing:.005em}
+a.row{text-decoration:none;color:inherit}

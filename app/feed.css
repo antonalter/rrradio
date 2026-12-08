@@ -1,0 +1,124 @@
+/* rrradio feed · 09.12.2026 · the swipe version of the city: one record at a time, keep or skip, it learns you */
+:root{
+ --bg:#060607;--bg2:#101013;--fg:#efebe2;--mut:#8e8b86;--hair:rgba(239,235,226,.18);--acc:#efebe2;
+ --disp:'Roboto Flex',system-ui,sans-serif;--body:Geologica,system-ui,sans-serif;
+ --e:cubic-bezier(.6,.04,.3,1);--o:cubic-bezier(.2,.7,.2,1);
+ --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+ --colw:min(100vw,calc(100vh * .5625 + 120px))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:300 16px/1.45 var(--body);overscroll-behavior:none;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#feed{position:fixed;inset:0;overflow:clip;user-select:none;-webkit-user-select:none;touch-action:none}
+#vis{position:absolute;inset:0;width:100%;height:100%;opacity:.0;transition:opacity 1.2s}
+#feed.on #vis{opacity:.62}
+.haze{position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(ellipse 70% 55% at 50% 42%,transparent 0,color-mix(in srgb,var(--bg) 55%,transparent) 70%,var(--bg) 100%),
+ linear-gradient(180deg,color-mix(in srgb,var(--bg) 70%,transparent) 0,transparent 18%,transparent 52%,color-mix(in srgb,var(--bg) 88%,transparent) 80%,var(--bg) 100%)}
+
+/* the deck: three cards stacked vertically, the middle one is now */
+.deck{position:absolute;inset:0;margin:0 auto;width:var(--colw)}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 22px calc(var(--sab) + 92px);will-change:transform;transition:transform .42s var(--o),opacity .42s}
+.card.drag{transition:none}
+.cv{position:absolute;left:50%;top:calc(var(--sat) + 47%);width:min(74vw,44vh,420px);aspect-ratio:1;translate:-50% -58%;border-radius:6px;overflow:hidden;background:var(--bg2);
+ box-shadow:0 40px 80px -36px #000,0 0 0 1px color-mix(in srgb,var(--fg) 8%,transparent);transition:scale .5s var(--o)}
+.cv img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .6s}
+.cv img.ok{opacity:1}
+.cv .ph{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--c) 26%,var(--bg2)),var(--bg2) 70%)}
+.cv .ph svg{width:34%;fill:none;stroke:color-mix(in srgb,var(--fg) 60%,transparent);stroke-width:.7}
+.paused .card.now .cv{scale:.94}
+.meta{position:relative;max-width:calc(100% - 64px)}
+.stn{display:flex;align-items:center;gap:8px;font:400 11px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:12px}
+.stn i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.stn em{font-style:normal;color:color-mix(in srgb,var(--c) 70%,var(--fg))}
+.card h2{margin:0;font:680 clamp(28px,8.4vw,44px)/1.02 var(--disp);font-stretch:128%;letter-spacing:-.025em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card p{margin:8px 0 0;font:400 18px/1.2 var(--body);color:color-mix(in srgb,var(--fg) 82%,transparent)}
+
+/* chrome */
+.top{position:absolute;left:0;right:0;top:0;padding:calc(var(--sat) + 12px) 16px 0;display:flex;align-items:center;gap:12px;z-index:5}
+.logo img{height:20px;display:block;opacity:.92}
+.line{flex:1;display:flex;align-items:center;justify-content:center;gap:0;position:relative;height:34px;min-width:0}
+.line::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:1px;background:var(--hair)}
+.line button{position:relative;flex:1;height:34px;display:grid;place-items:center;min-width:0}
+.line button i{width:9px;height:9px;border-radius:50%;border:1px solid color-mix(in srgb,var(--fg) 55%,transparent);background:var(--bg);transition:all .3s}
+.line button.for{flex:0 0 auto;padding:0 10px;margin-right:4px;font:400 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);background:var(--bg);border:1px solid var(--hair);border-radius:99px;height:26px}
+.line button.for.on{color:var(--bg);background:var(--fg);border-color:var(--fg)}
+.line button.on i{background:var(--c);border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent);transform:scale(1.25)}
+.line button.cur i{border-color:var(--c)}
+.line button span{position:absolute;top:30px;font:400 9px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);white-space:nowrap;opacity:0;transition:opacity .3s}
+.line button.on span,.line button.cur span{opacity:1}
+.likes{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--hair);background:color-mix(in srgb,var(--bg) 60%,transparent);backdrop-filter:blur(8px)}
+.likes svg{width:16px;fill:none;stroke:var(--fg);stroke-width:1.5}
+.likes b{font:500 13px/1 var(--body)}
+.likes.pulse{animation:pulse .5s var(--o)}
+@keyframes pulse{50%{transform:scale(1.14)}}
+
+.rail{position:absolute;right:max(10px,calc(50vw - var(--colw) / 2 + 10px));bottom:calc(var(--sab) + 104px);display:flex;flex-direction:column;gap:14px;z-index:4}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:4px;font:400 10px/1 var(--body);letter-spacing:.08em;color:var(--mut)}
+.rail svg{width:46px;height:46px;padding:12px;border-radius:50%;fill:none;stroke:var(--fg);stroke-width:1.5;background:color-mix(in srgb,var(--bg) 50%,transparent);border:1px solid var(--hair);backdrop-filter:blur(10px);transition:all .25s}
+.rail .keep.on svg{fill:#ff5d7a;stroke:#ff5d7a;border-color:color-mix(in srgb,#ff5d7a 50%,transparent)}
+.rail button:active svg{transform:scale(.9)}
+
+.bot{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:var(--colw);padding:0 22px calc(var(--sab) + 18px);z-index:4}
+.prog{height:22px;display:flex;align-items:center;cursor:pointer}
+.prog i{flex:1;height:2px;background:var(--hair);border-radius:2px;position:relative;overflow:hidden}
+.prog b{position:absolute;inset:0;right:auto;width:0;background:var(--fg);border-radius:2px}
+.prog i::after{content:"";position:absolute;top:0;bottom:0;left:var(--hook,0%);width:1px;background:color-mix(in srgb,var(--fg) 55%,transparent)}
+.nextup{display:flex;align-items:center;gap:8px;font:400 12px/1.2 var(--body);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:18px}
+.nextup svg{flex:0 0 auto;width:12px;fill:none;stroke:var(--mut);stroke-width:1.6}
+.nextup b{font-weight:400;color:color-mix(in srgb,var(--fg) 75%,transparent)}
+
+.stamp{position:absolute;top:30%;z-index:6;padding:10px 18px;border:2px solid;border-radius:6px;font:700 26px/1 var(--disp);font-stretch:130%;letter-spacing:.04em;text-transform:uppercase;opacity:0;pointer-events:none}
+.stamp.keep{left:max(24px,calc(50vw - var(--colw) / 2 + 24px));color:#ff5d7a;transform:rotate(-12deg)}
+.stamp.nope{right:max(24px,calc(50vw - var(--colw) / 2 + 24px));color:var(--fg);transform:rotate(12deg)}
+.burst{position:absolute;left:50%;top:40%;width:120px;height:120px;margin:-60px;pointer-events:none;z-index:6;opacity:0;
+ background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff5d7a' d='M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'/%3E%3C/svg%3E")}
+.burst.go{animation:burst .7s var(--o)}
+@keyframes burst{0%{opacity:0;transform:scale(.4)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.5) translateY(-30px)}}
+
+.toast{position:absolute;left:50%;top:calc(var(--sat) + 64px);translate:-50% 0;z-index:9;padding:9px 16px;border-radius:99px;background:color-mix(in srgb,var(--bg) 75%,transparent);border:1px solid var(--hair);backdrop-filter:blur(10px);font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1}
+
+/* the first tap: sound needs a touch anyway, so the hint is the start button */
+.start{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:30px;text-align:center;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(18px);transition:opacity .5s}
+.start.off{opacity:0;pointer-events:none}
+.start h1{margin:0;font:680 clamp(34px,10vw,60px)/1 var(--disp);font-stretch:130%;letter-spacing:-.03em}
+.start p{margin:0;color:var(--mut);max-width:340px}
+.start .go{padding:16px 34px;border-radius:99px;background:var(--fg);color:var(--bg);font:500 16px/1 var(--body)}
+.start .g{display:grid;grid-template-columns:repeat(3,auto);gap:10px 22px;font-size:13px;color:var(--mut)}
+.start .g b{display:block;font:400 22px/1 var(--body);color:var(--fg);margin-bottom:6px}
+
+/* the sheet: likes, Spotify in, Spotify/YouTube out */
+.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(100vw,560px);max-height:86vh;z-index:15;background:color-mix(in srgb,var(--bg2) 92%,transparent);backdrop-filter:blur(24px);border:1px solid var(--hair);border-bottom:0;border-radius:18px 18px 0 0;
+ transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .45s var(--e),visibility 0s .45s;display:flex;flex-direction:column;touch-action:pan-y}
+.sheet.on{transform:none;visibility:visible;transition:transform .45s var(--e)}
+.grab{height:26px;flex:0 0 auto;position:relative}
+.grab::after{content:"";position:absolute;left:50%;top:10px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--hair)}
+.sc{overflow:auto;padding:0 20px calc(var(--sab) + 24px);user-select:text;-webkit-user-select:text}
+.sc h3{margin:6px 0 4px;font:680 26px/1.05 var(--disp);font-stretch:125%;letter-spacing:-.02em}
+.sc h4{margin:22px 0 8px;font:400 11px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.sc p,.sc li{font-size:14px;color:color-mix(in srgb,var(--fg) 80%,transparent)}
+.sc ol{padding-left:20px;margin:6px 0}
+.sc textarea{width:100%;height:92px;resize:vertical;border-radius:10px;border:1px solid var(--hair);background:var(--bg);color:var(--fg);font:400 13px/1.4 var(--body);padding:10px}
+.sc .bt{display:inline-flex;align-items:center;gap:8px;margin:8px 8px 0 0;padding:11px 16px;border-radius:99px;border:1px solid var(--hair);font-size:14px}
+.sc .bt.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sc .bt[disabled]{opacity:.45}
+.sc .small{font-size:12px;color:var(--mut)}
+.sc .lst{list-style:none;padding:0;margin:4px 0}
+.sc .lst li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 8%,transparent)}
+.sc .lst li i{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--c,var(--mut))}
+.sc .lst li div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .lst li small{color:var(--mut)}
+.sc .lst li button{color:var(--mut);padding:4px 6px}
+.sc .stat{font:400 13px/1.4 var(--body);color:var(--mut);margin-top:8px;min-height:18px}
+
+/* wide screens: the column stays a phone, the city fills the rest */
+@media (min-width:760px){
+ .card{padding-left:30px}
+ .top{padding-left:24px;padding-right:24px}
+ .line{max-width:520px;margin:0 auto}
+ .cv{width:min(40vh,420px)}
+ .keys{display:block}
+}
+.keys{display:none;position:absolute;left:24px;bottom:22px;z-index:4;font-size:12px;color:var(--mut);line-height:1.8}
+.keys kbd{font:inherit;padding:1px 6px;border:1px solid var(--hair);border-radius:4px;margin-right:4px}
+@media (prefers-reduced-motion:reduce){#feed.on #vis{opacity:.35}.card{transition-duration:.2s}}
