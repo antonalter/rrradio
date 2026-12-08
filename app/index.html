@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>rrradio</title>
+<meta name="description" content="rrradio: город музыкальных станций. Живой эфир, глубина Deepot, привозы Arrivals.">
+<meta name="theme-color" content="#060607">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;500&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..900&family=Martian+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="app.css?v=2">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head><body>
+<main id="app" class="ui">
+ <!-- 1. the place: a location of the city, full bleed -->
+ <div class="loc"><img alt=""><img alt=""></div>
+ <!-- 2. the visual layer: hairline architecture, tunnel, beats -->
+ <canvas id="fx"></canvas>
+ <!-- 3. the record -->
+ <figure class="art"><canvas width="600" height="600"></canvas><img alt="" crossorigin="anonymous"></figure>
+ <div class="peek"><span class="k"></span><b class="t"></b><span class="a"></span></div>
+ <!-- 4. the ride: doors, the rrr motor, the name flying past -->
+ <div class="doors"><i class="dl"><b></b></i><i class="dr"><b></b></i></div>
+ <div class="rrr" aria-hidden="true"></div>
+ <div class="sweep" aria-hidden="true"></div>
+ <div class="phrase" aria-hidden="true"></div>
+ <!-- 5. the chrome: shows on touch, hides when you just listen -->
+ <header class="top">
+  <button class="logo" data-act="about" aria-label="rrradio"><img src="logo.svg" alt="rrradio"></button>
+  <button class="here" data-act="map"><span class="dot"></span><span class="nm"></span><span class="chev">⌄</span></button>
+  <button class="ib" data-act="settings" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4 12h3M17 12h3M12 4v3M12 17v3"/></svg></button>
+ </header>
+ <nav class="line" aria-label="Станции"><span class="tr"></span></nav>
+ <section class="now">
+  <div class="tags"></div>
+  <h1 class="ti"></h1>
+  <button class="ar" data-act="read"><span class="an"></span><span class="more">история ›</span></button>
+  <div class="prog"><span class="p0">0:00</span><i><b></b></i><span class="p1">0:00</span></div>
+  <div class="ctl">
+   <button class="ib big lk" data-act="like" aria-label="Нравится"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+   <button class="ib big" data-act="notvibe" aria-label="Not the vibe"><svg viewBox="0 0 24 24"><path d="M3 9c3-3 6 3 9 0s6-3 9 0M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></button>
+   <button class="pp" data-act="play" aria-label="Звук"></button>
+   <button class="ib big" data-act="flag" aria-label="Флажок"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h12l-3 4 3 4H6"/></svg></button>
+   <button class="ib big" data-act="queue" aria-label="Дальше"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  </div>
+ </section>
+ <div class="hint hu"></div><div class="hint hd"></div><div class="hint hl"></div><div class="hint hr"></div>
+ <div class="toast" role="status"></div>
+ <!-- 6. layers above: the city map, sheets, the first run -->
+ <section class="map" aria-label="Карта города"><canvas></canvas><div class="mapui"><div class="mk">город rrradio · глубина</div><h2>Куда едем?</h2><div class="pass"></div><button class="ib close" data-act="mapclose" aria-label="Закрыть">×</button></div></section>
+ <section class="sheet" role="dialog"><button class="grab" data-act="close" aria-label="Закрыть"></button><div class="sc"></div></section>
+ <section class="first"></section>
+</main>
+<script src="app.js?v=2"></script>
+</body></html>
