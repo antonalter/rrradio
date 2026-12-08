@@ -224,3 +224,89 @@ body[data-t=paper] .sheet{--fg:#f4f2ee;color:#f4f2ee}
 .ilong p{font:300 clamp(17px,1.5vw,21px)/1.6 var(--body);margin:14px 0;color:var(--fg);text-wrap:pretty}
 .ilong h4{font:680 clamp(22px,2.2vw,30px)/1.1 var(--disp);font-stretch:125%;margin:30px 0 4px}
 .ilong footer{margin-top:16px;font-size:13px;color:var(--mut)}.ilong a{color:var(--fg)}
+
+/* ===== Bauhaus pass (08.12): one colour field, shapes instead of neon, two-tone covers like a screen print ===== */
+.line .nd i{border-radius:50%}
+.line .nd[data-g=square] i{border-radius:0}
+.line .nd[data-g=triangle] i{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:none;background:var(--h)}
+.line .nd[data-g=disc] i{background:var(--h)}
+.line .nd[data-g=half] i{border-radius:11px 11px 0 0;height:6px;margin-top:5px}
+.line .nd[data-g=bars] i{border-radius:0;height:9px;background:linear-gradient(var(--h) 0 3px,transparent 3px 6px,var(--h) 6px 9px);box-shadow:none}
+.line .nd[data-g=obelisk] i{border-radius:0;width:8px;height:15px;clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:none;background:var(--h)}
+.line .nd:not(.on)[data-g=triangle] i,.line .nd:not(.on)[data-g=obelisk] i,.line .nd:not(.on)[data-g=bars] i{opacity:.7}
+.line .nd.on i{scale:1.35}
+.here .dot{border-radius:0;background:var(--acc)}
+/* covers: grey, then the field colour fills the shadows */
+.art img{filter:grayscale(1) contrast(1.12)}
+.art::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--bg);mix-blend-mode:lighten;opacity:.92}
+body[data-t=paper] .art::after{mix-blend-mode:multiply;opacity:1}
+body:not([data-t]) .art::after,body[data-t=""] .art::after{display:none}
+/* tags and buttons: flat, outlined, no glow */
+.tag.hot{box-shadow:0 0 0 1px var(--fg);color:var(--fg)}
+.tag.deep{background:var(--deepc,#d9653b);color:var(--bg);box-shadow:none}
+body[data-t=blue]{--deepc:#ff8a5c}body[data-t=paper]{--deepc:#b4471f}
+.pp{box-shadow:none}
+.price a.hl b{color:var(--deepc,#d9653b)}
+/* the monument sits at the top of the Deepot card; the old corner rings go */
+.metal::after{display:none}
+.metal .mon{display:block;width:100%;max-width:340px;margin:-6px auto 10px;overflow:visible}
+.mon .ry line{stroke:#ffffff;stroke-opacity:.22;stroke-width:.6}
+.mon .sun{fill:none;stroke:var(--deepc,#d9653b);stroke-width:1}
+.mon .dt circle{fill:#ffffff;fill-opacity:.35}
+.mon .ob{fill:none;stroke:#f4f2ee;stroke-width:1.1;stroke-linejoin:round}
+.mon .pl{fill:none;stroke:#f4f2ee;stroke-width:1}
+.mon text{font:500 7px var(--body);letter-spacing:.16em;fill:#f4f2ee}
+.metal h3{text-transform:uppercase;letter-spacing:.02em;font-size:30px}
+.metal .lead{color:#d6dae0;font-size:15px;line-height:1.45}
+
+/* ===== refining (08.12): sheets belong to the field, signs like a metro, pop-art screen on the halls ===== */
+.sheet{background:var(--bg2);animation:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-top:1px solid color-mix(in srgb,var(--fg) 55%,transparent);border-radius:0;box-shadow:0 -30px 60px -30px #0008}
+.grab{background:var(--bg2)}
+.sheet h3{background:none;color:var(--fg);-webkit-background-clip:border-box;background-clip:border-box;animation:none;text-transform:uppercase;letter-spacing:.01em}
+.lr p{color:var(--fg)}
+.row{border-top-color:color-mix(in srgb,var(--fg) 22%,transparent)}
+body[data-t=paper] .sheet{--fg:#121a38;color:#121a38}
+/* the metro sign: shape, number, name, level */
+.sign{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid color-mix(in srgb,var(--fg) 40%,transparent);font:500 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mut2)}
+.sign .gl{width:16px;height:16px;flex:none}
+.sign b{font:680 15px/1 var(--disp);font-stretch:140%;letter-spacing:0;color:var(--fg)}
+.sign span:last-child{margin-left:auto;color:var(--mut)}
+.gl{fill:currentColor;stroke:currentColor;stroke-width:1.4}
+.here .dot{width:14px;height:14px;background:none;box-shadow:none;display:grid;place-items:center}
+.here .dot .gl{width:14px;height:14px}
+body .here .dot{color:var(--fg)}
+/* pop-art screen over the halls, strongest at the horizon */
+.loc::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(circle,color-mix(in srgb,var(--fg) 55%,transparent) 0 .9px,transparent 1.3px) 0 0/7px 7px;
+ -webkit-mask:radial-gradient(120% 55% at 50% 45%,#000 0,transparent 70%);mask:radial-gradient(120% 55% at 50% 45%,#000 0,transparent 70%);opacity:.22}
+.row .gl{width:15px;height:15px;flex:none;color:var(--fg)}
+
+/* ===== emblems, a stronger city behind, the hidden planetary layer (08.12) ===== */
+.em{fill:none;stroke:currentColor;stroke-width:1.15;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sign .em{width:22px;height:22px;flex:none}
+.here .dot{width:18px;height:18px}.here .dot .em{width:18px;height:18px}
+.row .em{width:20px;height:20px;flex:none;color:var(--fg)}
+.sign .pl{font:400 15px/1 var(--body);letter-spacing:0;color:var(--fg);opacity:.8}
+/* the halls read clearly again: less veil, more drawing */
+.loc img.on{opacity:.8}
+body[data-t=blue] .loc img.on{opacity:.62}
+.loc::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 40%,transparent) 0,transparent 18%,transparent 52%,color-mix(in srgb,var(--bg) 62%,transparent) 70%,var(--bg) 88%)}
+/* the oracle */
+.oracle{position:absolute;inset:0;z-index:38;display:grid;place-items:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
+.oracle.on{opacity:1}
+.oracle div{padding:26px;max-width:340px}
+.oracle i{display:block;font:300 74px/1 var(--body);font-style:normal;margin-bottom:12px}
+.oracle b{display:block;font:680 26px/1.05 var(--disp);font-stretch:140%;text-transform:uppercase}
+.oracle small{display:block;margin-top:10px;font:500 10.5px/1.4 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--mut2)}
+/* the arrival illusion sits over the city for the length of a ride */
+.trip{position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;opacity:0}
+.sweep{z-index:11}
+#app.riding .rrr{opacity:0!important}
+
+/* ===== cover keeps its meaning (08.12): real colours, a breath of the field, the city shows through the edges ===== */
+.art img{filter:saturate(.9) contrast(1.02)}
+.art::after{mix-blend-mode:normal!important;opacity:.14!important;display:block!important}
+body:not([data-t]) .art::after,body[data-t=""] .art::after{opacity:.08!important}
+.art{opacity:.94;box-shadow:none;background:transparent;
+ -webkit-mask:radial-gradient(farthest-side,#000 72%,rgba(0,0,0,.55) 90%,transparent 100%);mask:radial-gradient(farthest-side,#000 72%,rgba(0,0,0,.55) 90%,transparent 100%)}
+.art canvas{opacity:.85}

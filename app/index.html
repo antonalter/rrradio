@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;500&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..900&family=Martian+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=9">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head><body>
 <main id="app" class="ui">
@@ -31,7 +31,7 @@
   <button class="ib" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4 12h3M17 12h3M12 4v3M12 17v3"/></svg></button>
  </header>
  <nav class="line" aria-label="Stations"><span class="tr"></span></nav>
- <section class="now">
+ <section class="now"><div class="sign"></div>
   <div class="tags"></div>
   <h1 class="ti"></h1>
   <button class="ar" data-act="read"><span class="an"></span><span class="more">story ›</span></button>
@@ -45,12 +45,12 @@
   </div>
  </section>
  <div class="hint hu"></div><div class="hint hd"></div><div class="hint hl"></div><div class="hint hr"></div>
- <div class="toast" role="status"></div>
+ <canvas class="trip" aria-hidden="true"></canvas><div class="toast" role="status"></div>
  <!-- 6. layers above: the city map, sheets, the first run -->
  <section class="map" aria-label="City map"><canvas></canvas><div class="mapui"><div class="mk">rrradio city · depth</div><h2>Where to?</h2><div class="pass"></div><button class="ib close" data-act="mapclose" aria-label="Close">×</button></div></section>
  <section class="info" role="dialog" aria-label="About this artist"><button class="ix" data-act="readclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="m ik"></span><h2 class="inm"></h2><div class="ibio"></div><div class="imt"></div><div class="ism"></div><div class="ilong"></div></section>
  <section class="sheet" role="dialog"><button class="grab" data-act="close" aria-label="Close"></button><div class="sc"></div></section>
  <section class="first"></section>
 </main>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=9"></script>
 </body></html>
