@@ -8,16 +8,16 @@ const API = 'https://rrradio-radio.rrradio.workers.dev';
 const LANDING = 'https://antonalter.github.io/rrradio/';
 /* the city: the line order, and where each station sits on the depth rings (r: 0 centre … 1 Void) */
 const ST = {
-  fresh:  { name: 'Arrivals Hall',        short: 'Arrivals',   c: '#3cc8ff', hall: 'fresh-1-carousel',     pat: 'runway',  r: .95, a: 315, mood: 'всё новое, привозы',   lv: 'точка прибытия' },
-  clock:  { name: 'State Library',        short: 'Library',    c: '#34d98a', hall: 'clock-1-reading-room', pat: 'arches',  r: .55, a: 50,   mood: 'тихо, внимательно',    lv: 'орбита' },
-  global: { name: 'Global Groove Center', short: 'GGC',        c: '#ffb12b', hall: 'global-2-avenue',      pat: 'lattice', r: .55, a: 300, mood: 'весь мир',             lv: 'орбита' },
-  club:   { name: 'Dance Union Square',   short: 'Union Sq',   c: '#ff4fa6', hall: 'club-1-platform',      pat: 'squares', r: 0,   a: 0,   mood: 'танцевать',            lv: 'центр города' },
-  cellar: { name: 'Haunted Powerhouse',   short: 'Powerhouse', c: '#a98bff', hall: 'cellar-1-boiler-hall', pat: 'scan',    r: .55, a: 220, mood: 'темно и громко',       lv: 'орбита' },
-  tube:   { name: 'Lakefield',            short: 'Lakefield',  c: '#6f8dff', hall: 'tube-1-pier',          pat: 'waves',   r: .55, a: 130,  mood: 'вода, гитары, воздух', lv: 'орбита' },
-  taste:  { name: 'Deepot',               short: 'Deepot',     c: '#e0673c', hall: 'taste-1-nave',         pat: 'vault',   r: .95, a: 135, mood: 'глубина диггеров',     lv: 'Void · депо' }
+  fresh:  { name: 'Arrivals Hall',        short: 'Arrivals',   c: '#3cc8ff', hall: 'fresh-1-carousel',     pat: 'runway',  r: .95, a: 315, mood: 'everything new, fresh arrivals',   lv: 'point of arrival' },
+  clock:  { name: 'State Library',        short: 'Library',    c: '#34d98a', hall: 'clock-1-reading-room', pat: 'arches',  r: .55, a: 50,   mood: 'quiet, attentive',    lv: 'orbit' },
+  global: { name: 'Global Groove Center', short: 'GGC',        c: '#ffb12b', hall: 'global-2-avenue',      pat: 'lattice', r: .55, a: 300, mood: 'the whole world',             lv: 'orbit' },
+  club:   { name: 'Dance Union Square',   short: 'Union Sq',   c: '#ff4fa6', hall: 'club-1-platform',      pat: 'squares', r: 0,   a: 0,   mood: 'to dance',            lv: 'city centre' },
+  cellar: { name: 'Haunted Powerhouse',   short: 'Powerhouse', c: '#a98bff', hall: 'cellar-1-boiler-hall', pat: 'scan',    r: .55, a: 220, mood: 'dark and loud',       lv: 'orbit' },
+  tube:   { name: 'Lakefield',            short: 'Lakefield',  c: '#6f8dff', hall: 'tube-1-pier',          pat: 'waves',   r: .55, a: 130,  mood: 'water, guitars, air', lv: 'orbit' },
+  taste:  { name: 'Deepot',               short: 'Deepot',     c: '#e0673c', hall: 'taste-1-nave',         pat: 'vault',   r: .95, a: 135, mood: 'the diggers’ depth',     lv: 'Void · depot' }
 };
 const LINE = ['fresh', 'clock', 'global', 'club', 'cellar', 'tube', 'taste'];
-const DEPTHS = [['Core', .25, 'ваше ядро'], ['Orbit', .55, 'соседи по сцене'], ['Drift', .76, 'дальние связи'], ['Void', .95, 'то, о чём не говорят']];
+const DEPTHS = [['Core', .25, 'your core'], ['Orbit', .55, 'neighbours in the scene'], ['Drift', .76, 'far connections'], ['Void', .95, 'what nobody talks about']];
 
 /* ================= state ================= */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -48,7 +48,7 @@ async function poll() {
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
     if (now && now.id !== before) { if (before) heard(true); showTrack() }
-  } catch (e) { $('.here .nm').textContent = 'эфир недоступен' }
+  } catch (e) { $('.here .nm').textContent = 'radio unavailable' }
 }
 function firstStation() {
   const last = store.get('ch', null); if (ST[last]) return last;
@@ -71,7 +71,7 @@ function graph() {
 function listen() {
   if (!S.ch) return;
   au.src = `${API}/stream/${S.ch}.mp3?t=${Date.now()}`; graph(); actx && actx.resume();
-  au.play().catch(() => toast('Коснитесь ещё раз, чтобы включить звук'));
+  au.play().catch(() => toast('Tap again to turn the sound on'));
   S.on = true; S.t0 = Date.now(); ppIcon(); calmSoon();
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
@@ -105,7 +105,7 @@ function paint() {
   const p = step(-1), n = step(1);
   $('.hu').innerHTML = `<span>↓</span><b>${ST[p].short}</b>`; $('.hu').style.setProperty('--h', col(p));
   $('.hd').innerHTML = `<b>${ST[n].short}</b><span>↑</span>`; $('.hd').style.setProperty('--h', col(n));
-  $('.hl').textContent = S.peek ? 'сейчас' : ''; $('.hr').textContent = 'что дальше';
+  $('.hl').textContent = S.peek ? 'now' : ''; $('.hr').textContent = 'coming up';
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = cssv('--bg') || '#060607';
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
@@ -136,10 +136,10 @@ const mbCache = store.get('mb', {});
 function tags(n) {
   const box = $('.tags'), L = [];
   const heardArtists = new Set(store.get('artists', []));
-  if (S.ch === 'fresh') L.push(['привоз', 'hot']);
-  if (S.ch === 'taste') L.push(['диггер-пик', 'deep']);
-  L.push(heardArtists.has(n.artist) ? ['снова с вами', ''] : ['впервые у вас', 'hot']);
-  if (n.dur > 420) L.push(['долгий трек', '']);
+  if (S.ch === 'fresh') L.push(['arrival', 'hot']);
+  if (S.ch === 'taste') L.push(['digger pick', 'deep']);
+  L.push(heardArtists.has(n.artist) ? ['back again', ''] : ['new to you', 'hot']);
+  if (n.dur > 420) L.push(['long track', '']);
   heardArtists.add(n.artist); store.set('artists', [...heardArtists].slice(-2000));
   const draw = extra => { box.innerHTML = L.concat(extra.map(t => [t, ''])).slice(0, 4).map(([t, c]) => `<button class="tag ${c}" data-tag="${esc(t)}">${esc(t)}</button>`).join('') };
   draw([]);
@@ -164,7 +164,7 @@ function toast(t) { const e = $('.toast'); e.textContent = t; e.classList.add('o
 /* ================= gestures ================= */
 let p0 = null;
 app.addEventListener('pointerdown', e => {
-  if (e.target.closest('button,a,input,.sheet,.map,.first')) { wake(); return }
+  if (e.target.closest('button,a,input,.sheet,.map,.first,.info')) { wake(); return }
   p0 = [e.clientX, e.clientY, Date.now(), app.classList.contains('calm')]; paint(); app.classList.add('touch');
 });
 addEventListener('pointermove', e => { if (!p0) return; if (Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 10) app.classList.remove('calm') });
@@ -184,7 +184,7 @@ addEventListener('keydown', e => {
   if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); peek(k === 'ArrowRight' ? 1 : -1) }
   else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); go(step(k === 'ArrowDown' ? 1 : -1)) }
   else if (k === ' ') { e.preventDefault(); S.on ? stop() : listen() }
-  else if (k === 'm') openMap(); else if (k === 'Escape') { closeSheet(); closeMap() }
+  else if (k === 'm') openMap(); else if (k === 'Escape') { closeInfo(); closeSheet(); closeMap() } else if (k === 'i') sheetRead()
 });
 /* left and right: the live stream has no skip, so you look ahead at what is coming */
 function peek(dir) {
@@ -192,24 +192,24 @@ function peek(dir) {
   const L = upcoming().slice(0, 3), n = clamp(S.peek + dir, 0, L.length);
   if (n === S.peek) { $('.art').animate([{ translate: '0 0' }, { translate: (dir > 0 ? -14 : 14) + 'px 0' }, { translate: '0 0' }], { duration: 240 }); return }
   S.peek = n;
-  if (n) { const t = L[n - 1]; $('.peek .k').textContent = (n === 1 ? 'дальше' : 'потом') + ' · через ' + mmss(t.eta); $('.peek .t').textContent = t.title; $('.peek .a').textContent = t.artist; $('.peek').animate([{ translate: (dir * 110) + '% 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' }) }
+  if (n) { const t = L[n - 1]; $('.peek .k').textContent = (n === 1 ? 'next' : 'later') + ' · in ' + mmss(t.eta); $('.peek .t').textContent = t.title; $('.peek .a').textContent = t.artist; $('.peek').animate([{ translate: (dir * 110) + '% 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' }) }
   app.classList.toggle('peeking', !!n); paint();
 }
 
 /* ================= buttons ================= */
 const ACT = {
   play: () => S.on ? stop() : listen(),
-  like: () => { const b = $('.lk'); b.classList.toggle('on'); const on = b.classList.contains('on'); signal(on ? 'like' : 'unlike'); if (on) toast('♥ Сохранено · станция учтёт'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { } },
-  notvibe: () => { signal('notvibe'); toast('Меньше такого на ' + ST[S.ch].short); S.nv = (S.nv || 0) + 1; if (S.nv === 3) setTimeout(() => sheetDeepot('Хотите, чтобы станция подстроилась под вас?'), 700) },
-  flag: () => sheet(`<h3>Что не так?</h3>${['Не та песня', 'Плохой звук', 'Не для этой станции', 'Повторяется'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
+  like: () => { const b = $('.lk'); b.classList.toggle('on'); const on = b.classList.contains('on'); signal(on ? 'like' : 'unlike'); if (on) toast('♥ Kept · the station will remember'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { } },
+  notvibe: () => { signal('notvibe'); toast('Less of this on ' + ST[S.ch].short); S.nv = (S.nv || 0) + 1; if (S.nv === 3) setTimeout(() => sheetDeepot('Want the station to tune itself to you?'), 700) },
+  flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
   queue: sheetQueue, read: sheetRead, map: openMap, mapclose: closeMap, settings: sheetSettings, close: closeSheet,
-  about: () => sheetDeepot()
+  about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
 app.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (a) { ACT[a.dataset.act] && ACT[a.dataset.act](); return }
-  const f = e.target.closest('[data-flag]'); if (f) { signal('flag', { why: f.dataset.flag }); closeSheet(); toast('Флажок: ' + f.dataset.flag.toLowerCase()); return }
+  const f = e.target.closest('[data-flag]'); if (f) { signal('flag', { why: f.dataset.flag }); closeSheet(); toast('Flag: ' + f.dataset.flag.toLowerCase()); return }
   const g = e.target.closest('[data-go]'); if (g) { closeSheet(); closeMap(); go(g.dataset.go); return }
-  const t = e.target.closest('[data-tag]'); if (t) { signal('tag', { tag: t.dataset.tag }); toast(`«${t.dataset.tag}» — запомнили, копаем туда`); return }
+  const t = e.target.closest('[data-tag]'); if (t) { signal('tag', { tag: t.dataset.tag }); toast(`«${t.dataset.tag}» — noted, digging that way`); return }
   const th = e.target.closest('[data-theme]'); if (th) { document.body.dataset.t = th.dataset.theme; store.set('theme', th.dataset.theme); paint(); showTrack(true); sheetSettings(); return }
   const tg = e.target.closest('[data-tog]'); if (tg) { const k = tg.dataset.tog; S[k] = !S[k]; store.set(k, S[k]); document.body.classList.toggle('novis', !S.vis); sheetSettings(); return }
   const d = e.target.closest('[data-depth]'); if (d) { pickDepth(d.dataset.depth); return }
@@ -285,7 +285,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - lastF) / 1000); lastF = now;
   beats(now); fl *= Math.exp(-dt * 6);
   zc = (zc + dt * (S.ride ? 1.6 : .02)) % 1;
-  document.body.style.setProperty('--f', fl.toFixed(2)); const on = $('.line .nd.on'); on && on.style.setProperty('--f', fl.toFixed(2)); $('.here').style.setProperty('--f', fl.toFixed(2));
+  document.body.style.setProperty('--f', fl.toFixed(2)); document.body.style.setProperty('--b', bass.toFixed(2)); const on = $('.line .nd.on'); on && on.style.setProperty('--f', fl.toFixed(2)); $('.here').style.setProperty('--f', fl.toFixed(2));
   const r = $('.rrr'); const riding = !!S.ride; r.style.opacity = riding ? 1 : 0;
   if (riding) { const u = clamp((now - S.ride.t0) / 1150), sp = Math.sin(Math.PI * u); rx -= dt * (300 + 2000 * sp); if (rx < -700) rx += 700; r.style.transform = `translateX(${rx}px)`; r.style.color = col(S.ride.to); [...r.children].forEach(s => { s.style.transform = `scaleX(${1 + sp})`; s.style.marginRight = sp * 18 + 'px' }) }
   drawFx(now); if ($('.map.on')) drawMap(now);
@@ -295,7 +295,7 @@ function frame(now) {
 /* ================= the city map: the line folds into rings of depth ================= */
 const mc = $('.map canvas'), mx = mc.getContext('2d'); let mapT0 = 0, mapOpen = false;
 function mapSize() { mc.width = innerWidth * DPR; mc.height = innerHeight * DPR; mx.setTransform(DPR, 0, 0, DPR, 0, 0) }
-function openMap() { mapSize(); mapOpen = true; mapT0 = performance.now(); $('.map').classList.add('on'); const seen = store.get('seen', []).length; $('.pass').textContent = `Паспорт города: ${seen} из 7 станций` + (seen < 7 ? ' · ещё не были: ' + LINE.filter(k => !store.get('seen', []).includes(k)).map(k => ST[k].short).join(', ') : ' · весь город ваш'); if (TG) try { TG.BackButton.show() } catch (e) { } }
+function openMap() { mapSize(); mapOpen = true; mapT0 = performance.now(); $('.map').classList.add('on'); const seen = store.get('seen', []).length; $('.pass').textContent = `City passport: ${seen} of 7 stations` + (seen < 7 ? ' · not yet visited: ' + LINE.filter(k => !store.get('seen', []).includes(k)).map(k => ST[k].short).join(', ') : ' · the whole city is yours'); if (TG) try { TG.BackButton.show() } catch (e) { } }
 function closeMap() { $('.map').classList.remove('on'); mapOpen = false; if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
 function mapPos(k, t) {
   const w = innerWidth, h = innerHeight, cx = w / 2, cy = h * .56, R = Math.min(w * .43, h * .36);
@@ -303,16 +303,31 @@ function mapPos(k, t) {
   const s = ST[k], b = [cx + s.r * R * Math.sin(s.a * Math.PI / 180), cy - s.r * R * Math.cos(s.a * Math.PI / 180)];
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, cx, cy, R];
 }
+/* a point on the way between two stations: it slides along the rings (radius and angle change together), never a straight cut */
+let trip = null;
+function ringPt(a, b, u, cx, cy, R) {
+  const A = ST[a], B = ST[b]; let a0 = A.r ? A.a : B.a, a1 = B.r ? B.a : A.a, d = ((a1 - a0 + 540) % 360) - 180;
+  const r = (A.r + (B.r - A.r) * u) * R, g = (a0 + d * u) * Math.PI / 180; return [cx + r * Math.sin(g), cy - r * Math.cos(g)];
+}
 function drawMap(now) {
-  const w = innerWidth, h = innerHeight, t = ease(clamp((now - mapT0) / 650)), x = mx, fg = cssv('--fg') || '#efebe2';
+  const w = innerWidth, h = innerHeight, t = ease(clamp((now - mapT0) / 700)), x = mx, fg = cssv('--fg') || '#efebe2';
   x.clearRect(0, 0, w, h); const [, , cx, cy, R] = mapPos('club', 1);
-  DEPTHS.forEach(([n, r, d], i) => { x.beginPath(); x.arc(cx, cy, r * R * t, 0, 7); x.strokeStyle = rgba(fg, (.16 + i * .06) * t); x.lineWidth = .8; x.stroke(); x.font = "400 9.5px 'Martian Mono'"; x.fillStyle = rgba(fg, .55 * t); x.textAlign = 'center'; x.fillText(n.toUpperCase(), cx, cy - r * R * t - 6) });
-  for (let k = 1; k < 4; k++) { x.beginPath(); x.arc(cx, cy, R * .95 * t + k * 6, 0, 7); x.strokeStyle = rgba('#e0673c', .25 / k * t); x.stroke() }
-  /* the line itself: a thin white thread through the stations, straight at first, then a route through the city */
-  x.beginPath(); LINE.forEach((k, i) => { const p = mapPos(k, t); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]) }); x.strokeStyle = rgba(fg, .85); x.lineWidth = 1; x.stroke();
+  /* the rings breathe with the bass and flash on the beat */
+  DEPTHS.forEach(([n, r], i) => { const rr = r * R * t + bass * 5 * (i + 1) / 4; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.strokeStyle = rgba(fg, (.14 + i * .05 + fl * .18) * t); x.lineWidth = .8 + fl * .6; x.stroke(); x.font = "500 10px Geologica"; x.fillStyle = rgba(fg, .5 * t); x.textAlign = 'center'; x.fillText(n.toUpperCase(), cx, cy - rr - 6) });
+  for (let k = 1; k < 4; k++) { x.beginPath(); x.arc(cx, cy, R * .95 * t + k * (6 + bass * 6), 0, 7); x.strokeStyle = rgba('#f5964a', (.22 + fl * .3) / k * t); x.stroke() }
+  /* the straight line of the player melts away while the stations settle on their rings */
+  if (t < 1) { x.beginPath(); LINE.forEach((k, i) => { const p = mapPos(k, t); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]) }); x.strokeStyle = rgba(fg, .85 * (1 - t)); x.lineWidth = 1; x.stroke() }
+  /* the ride: a soft trail along the rings from here to there */
+  let tu = 0; if (trip) {
+    tu = ease(clamp((now - trip.t0) / 950)); x.beginPath();
+    for (let s = 0; s <= 40; s++) { const p = ringPt(trip.from, trip.to, s / 40 * tu, cx, cy, R); s ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]) }
+    x.strokeStyle = rgba(col(trip.to), .9); x.lineWidth = 1.5; x.stroke();
+    const p = ringPt(trip.from, trip.to, tu, cx, cy, R); x.beginPath(); x.arc(p[0], p[1], 6 + fl * 4, 0, 7); x.fillStyle = col(trip.to); x.fill();
+    if (tu >= 1 && !trip.done) { trip.done = 1; const k = trip.to; setTimeout(() => { closeMap(); trip = null; go(k) }, 120) }
+  }
   LINE.forEach(k => {
     const p = mapPos(k, t), on = k === S.ch, c = col(k);
-    if (on) { x.beginPath(); x.arc(p[0], p[1], 14 + fl * 10, 0, 7); x.strokeStyle = rgba(c, .5); x.stroke() }
+    if (on) { x.beginPath(); x.arc(p[0], p[1], 14 + fl * 10 + bass * 4, 0, 7); x.strokeStyle = rgba(c, .5); x.stroke() }
     x.beginPath(); x.arc(p[0], p[1], on ? 9 : 7, 0, 7); x.fillStyle = on ? c : (cssv('--bg') || '#060607'); x.fill(); x.strokeStyle = c; x.lineWidth = 2; x.stroke();
     x.globalAlpha = t; x.font = "700 15px 'Roboto Flex'"; x.fillStyle = c; x.textAlign = 'center'; x.fillText(ST[k].short, p[0], p[1] + 28);
     const s = station(k); if (s && s.now) { x.font = "300 11px Geologica"; x.fillStyle = rgba(fg, .6); x.fillText(String(s.now.artist).slice(0, 22), p[0], p[1] + 43) }
@@ -320,8 +335,9 @@ function drawMap(now) {
   });
 }
 mc.addEventListener('click', e => {
+  if (trip) return;
   let best = null, bd = 1e9; LINE.forEach(k => { const p = mapPos(k, 1), d = Math.hypot(p[0] - e.clientX, p[1] - e.clientY); if (d < bd) { bd = d; best = k } });
-  if (bd < 46) { closeMap(); go(best); return }
+  if (bd < 46) { if (best === S.ch) closeMap(); else trip = { from: S.ch, to: best, t0: performance.now() }; return }
   const [, , cx, cy, R] = mapPos('club', 1), r = Math.hypot(e.clientX - cx, e.clientY - cy) / R;
   const dep = DEPTHS.reduce((a, d) => Math.abs(d[1] - r) < Math.abs(a[1] - r) ? d : a); if (Math.abs(dep[1] - r) < .1) { closeMap(); pickDepth(dep[0]) }
 });
@@ -331,64 +347,75 @@ function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML =
 function closeSheet() { $('.sheet').classList.remove('on'); if (TG && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 function sheetQueue() {
   const L = upcoming().slice(0, 4);
-  sheet(`<h3>Дальше · ${ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">через ${mmss(t.eta)}</span></div>`).join('') || '<p>Очередь обновляется…</p>'}
-   <h4>Сейчас в городе</h4>${LINE.filter(k => k !== S.ch).map(k => { const s = station(k); return `<button class="row" data-go="${k}" style="--h:${col(k)}"><span class="sw"></span><div><b>${esc(s && s.now ? s.now.title : '—')}</b><small>${esc(s && s.now ? s.now.artist : '')} · ${ST[k].short}</small></div><span class="m">›</span></button>` }).join('')}`);
+  sheet(`<h3>Coming up · ${ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
+   <h4>In the city now</h4>${LINE.filter(k => k !== S.ch).map(k => { const s = station(k); return `<button class="row" data-go="${k}" style="--h:${col(k)}"><span class="sw"></span><div><b>${esc(s && s.now ? s.now.title : '—')}</b><small>${esc(s && s.now ? s.now.artist : '')} · ${ST[k].short}</small></div><span class="m">›</span></button>` }).join('')}`);
 }
-async function sheetRead() {
-  const n = station() && station().now; if (!n) return; signal('read');
-  sheet(`<div class="lr"><div class="hero" style="background-image:url(${API}/api/cover/${n.id})"></div><div class="kick">${esc(ST[S.ch].name)} · сейчас в эфире</div><h3>${esc(n.artist)}</h3><p>Ищу историю…</p></div>`);
-  const w = await wiki(n.artist), t = await mbTags(n.artist);
-  if (!$('.sheet.on') || station().now.id !== n.id) return;
-  const paras = w ? w.extract.split(/(?<=\.)\s+(?=[A-ZА-ЯЁ])/).reduce((a, s) => { const l = a[a.length - 1]; if (l && l.length < 260) a[a.length - 1] = l + ' ' + s; else a.push(s); return a }, []) : [];
-  const q = encodeURIComponent(n.artist);
-  sheet(`<div class="lr"><div class="hero" style="background-image:url(${w && w.img ? w.img : API + '/api/cover/' + n.id})"></div>
-    <div class="kick">${esc(ST[S.ch].name)} · сейчас: ${esc(n.title)}</div><h3>${esc(n.artist)}</h3>
-    ${t.length ? `<div class="tags" style="margin-bottom:16px">${t.map(x => `<button class="tag" data-tag="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
-    ${paras.length ? paras.map(p => `<p>${esc(p)}</p>`).join('') + `<div class="src">Источник: Википедия</div>` : '<p>О этом артисте ещё мало написано. Хороший знак: значит, вы копаете там, где мало кто был.</p>'}
-    <div class="links"><a href="https://bandcamp.com/search?q=${q}" target="_blank" rel="noopener">Bandcamp</a><a href="https://www.discogs.com/search/?q=${q}&type=artist" target="_blank" rel="noopener">Discogs</a>${w ? `<a href="${w.url}" target="_blank" rel="noopener">Википедия</a>` : ''}</div></div>`);
-}
-async function wiki(artist) {
-  const langs = /^ru/.test(navigator.language || '') ? ['ru', 'en'] : ['en'];
-  for (const lang of langs) for (const q of [artist, artist + ' (band)', artist + ' (musician)']) {
+/* the artist page, as in the extension: the name huge, the story sentence by sentence, where to listen, then the whole article */
+let infoFor = '';
+const WK = {}, MUS = /music|band|singer|DJ|producer|composer|artist|rapper|duo|trio|group|songwriter|musician|ensemble|orchestra|record/i;
+async function wiki(a) {
+  if (a in WK) return WK[a]; let out = null;
+  for (const t of [a, a + ' (musician)', a + ' (band)', a + ' (singer)', a + ' (DJ)']) {
     try {
-      const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`); if (!r.ok) continue; const j = await r.json();
-      if (j.type === 'disambiguation' || !j.extract) continue;
-      if (!/(music|band|singer|DJ|producer|composer|group|музык|групп|певи|компози|диджей|продюсер|исполнит)/i.test(j.extract + ' ' + (j.description || ''))) continue;
-      return { extract: j.extract, img: j.originalimage ? j.originalimage.source : j.thumbnail && j.thumbnail.source, url: j.content_urls && j.content_urls.desktop.page };
-    } catch (e) { }
+      const j = await (await fetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info&inprop=url&explaintext=1&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(t))).json(), pg = Object.values(j.query && j.query.pages || {})[0];
+      if (!pg || !pg.extract || pg.extract.length < 200 || /may refer to/i.test(pg.extract.slice(0, 300)) || !MUS.test(pg.extract.slice(0, 700))) continue;
+      const ti = String(pg.title || '').toLowerCase(), al = a.toLowerCase(); if (!ti.includes(al) && !ti.startsWith(al.replace(/^the /, '').slice(0, 12))) continue;
+      out = { text: pg.extract, url: pg.fullurl }; break;
+    } catch (e) { break }
   }
-  return null;
+  return WK[a] = out;
+}
+function closeInfo() { $('.info').classList.remove('on'); if (TG && !$('.sheet.on') && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
+async function sheetRead() {
+  const n = station() && station().now; if (!n) return; const I_ = $('.info'), key = n.artist + '|' + n.id;
+  closeSheet(); signal('read'); I_.scrollTop = 0; if (TG) try { TG.BackButton.show() } catch (e) { }
+  if (infoFor === key) { I_.classList.add('on'); return } infoFor = key;
+  $('.ik').textContent = ST[S.ch].name + ' · now: ' + n.title;
+  $('.inm').innerHTML = n.artist.split(/\s+/).map((w, i) => `<span><i style="transition-delay:${i * 90}ms">${esc(w)}</i></span>`).join('');
+  $('.ibio').innerHTML = ''; $('.imt').innerHTML = ''; $('.ism').innerHTML = ''; $('.ilong').innerHTML = '';
+  I_.classList.remove('on'); void I_.offsetWidth; I_.classList.add('on');
+  const [w, tg] = await Promise.all([wiki(n.artist), mbTags(n.artist)]); if (infoFor !== key) return;
+  const parts = w ? w.text.split(/\n={2,}\s*(.+?)\s*={2,}\n/) : [], lead = parts.length ? parts[0].trim().split(/\n+/) : [];
+  const txt = lead[0] || 'No biography yet. A good sign you are far from the usual paths.';
+  $('.ibio').innerHTML = txt.split(/(?<=[.!?])\s+/).map((s, i) => `<span style="transition-delay:${.25 + i * .16}s">${esc(s)} </span>`).join('');
+  const sq = encodeURIComponent(n.artist + ' ' + n.title), q = encodeURIComponent(n.artist);
+  $('.imt').innerHTML = [`<a href="https://open.spotify.com/search/${sq}" target=_blank rel=noopener>Spotify</a> · <a href="https://music.apple.com/search?term=${sq}" target=_blank rel=noopener>Apple Music</a> · <a href="https://music.youtube.com/search?q=${sq}" target=_blank rel=noopener>YouTube Music</a> · <a href="https://bandcamp.com/search?q=${q}" target=_blank rel=noopener>Bandcamp</a>`, w ? 'Source: Wikipedia' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+  $('.ism').innerHTML = tg.map(t => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+  if (!w) return;
+  let html = lead.slice(1).map(p => `<p>${esc(p)}</p>`).join('');
+  for (let k = 1; k < parts.length; k += 2) { const h = parts[k], b = (parts[k + 1] || '').trim(); if (!b || /^(References|External links|Notes|See also|Further reading|Bibliography|Citations|Sources|Discography)$/i.test(h)) continue; html += `<h4>${esc(h)}</h4>` + b.split(/\n+/).filter(x => x && !/^={3,}/.test(x)).map(p => `<p>${esc(p)}</p>`).join('') }
+  if (html) $('.ilong').innerHTML = `<article><span class=m>The full story</span>${html}<footer>Text from <a href="${esc(w.url)}" target=_blank rel=noopener>Wikipedia</a>, licensed CC BY-SA 4.0. Read the original for references.</footer></article>`;
 }
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
-  sheet(`<h3>Настройки</h3><h4>Тема</h4><div class="seg">${[['', 'Чёрная'], ['blue', 'Синяя'], ['paper', 'Бумага']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Город</h4>${row('vis', 'Визуалы', 'тонкие линии станций, отвечают на музыку')}${row('doors', 'Двери', 'закрываются при переезде, открываются на станции')}
-   <h4>Режим</h4><button class="row" data-act="about"><div><b>Эфир — сейчас</b><small>общий поток для всех, без пропусков</small></div><span class="m">›</span></button>
-   <button class="row" data-act="about"><div><b>Личный режим и глубина</b><small>Core, Orbit, Drift, Void и ваше депо</small></div><span class="m">Deepot ›</span></button>
-   <h4>Помощь</h4><button class="row" onclick="firstRun(true)"><div><b>Как пользоваться</b><small>три касания</small></div></button>
-   ${S.admin ? `<h4>Админ</h4><button class="row" onclick="sheetAdmin()"><div><b>Панель</b><small>сигналы, эфир</small></div><span class="m">›</span></button>` : ''}`);
+  sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['blue', 'Blue'], ['paper', 'Paper']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+   <h4>City</h4>${row('vis', 'Visuals', 'thin station lines that answer the music')}${row('doors', 'Doors', 'close as you ride, open at the station')}
+   <h4>Mode</h4><button class="row" data-act="about"><div><b>Live — now</b><small>one stream for everyone, no skips</small></div><span class="m">›</span></button>
+   <button class="row" data-act="about"><div><b>Personal mode and depth</b><small>Core, Orbit, Drift, Void and your depot</small></div><span class="m">Deepot ›</span></button>
+   <h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
+   ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
 }
 function pickDepth(d) {
   const i = DEPTHS.findIndex(x => x[0] === d); S.depth = d; store.set('depth', d); signal('depth', { v: d });
-  if (i >= 2) sheetDeepot(`${d}: ${DEPTHS[i][2]}. Эта глубина открывается в Deepot.`); else toast(`Глубина: ${d} · ${DEPTHS[i][2]}`);
+  if (i >= 2) sheetDeepot(`${d}: ${DEPTHS[i][2]}. This depth opens in Deepot.`); else toast(`Depth: ${d} · ${DEPTHS[i][2]}`);
 }
 function sheetDeepot(lead) {
   const arr = upcoming('fresh').slice(0, 5), radar = LINE.filter(k => k !== 'fresh').map(k => [k, station(k)]).filter(x => x[1] && x[1].now);
-  sheet(`<div class="metal"><div class="mk">город rrradio · последняя станция</div><h3 style="margin:8px 0 6px">Diggers Depot</h3><div style="font-size:15px;line-height:1.45">${esc(lead || 'Ради этого построен город: находки диггеров, все привозы и ваша глубина. Не только ваш вкус — депо людей, которые копают.')}</div></div>
-   <h4>Глубина</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<button data-depth="${n}" class="${S.depth === n ? 'on' : ''}">${n}${i >= 2 ? ' ◆' : ''}<small>${d}</small></button>`).join('')}</div>
-   <h4>Привозы · Arrivals, в очереди</h4>${arr.map(t => `<div class="row" style="--h:${col('fresh')}"><span class="sw"></span><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">через ${mmss(t.eta)}</span></div>`).join('') || '<p>Привозы обновляются…</p>'}
-   <h4>Радар диггеров · сейчас в городе</h4>${radar.map(([k, s]) => `<button class="row" data-go="${k}" style="--h:${col(k)}"><span class="sw"></span><div><b>${esc(s.now.artist)}</b><small>${esc(s.now.title)} · ${ST[k].short}</small></div><span class="m">›</span></button>`).join('')}
-   <h4>Что даёт Deepot</h4><div class="dp">
-    <div><b>Своё радио</b>настройка по тегам и жанрам, своя очередь</div><div><b>Drift и Void</b>самые дальние находки, далеко от вашего звука</div>
-    <div><b>♥ сохраняется сам</b>в Spotify, Apple Music и YouTube</div><div><b>Ваш месяц</b>что нашли, что выросло, куда ушли</div>
-    <div><b>Истории артистов</b>с источниками, новости ваших артистов</div><div><b>Сколько угодно</b>Not the vibe и перемотка дня</div></div>
-   <h4>Цена · всё честно</h4><div class="price"><a class="hl" href="${LANDING}#depot" target="_blank" rel="noopener"><b>€3</b><small>первые 3 месяца, потом от €3</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€33</b><small>год</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€59</b><small>навсегда</small></a></div>
-   <p style="font-size:13px;color:var(--mut);margin-top:12px">Эфир всегда бесплатный. Оплата через Lemon Squeezy в евро, отмена в один клик, возврат 14 дней. Нет €3 — напишите, пришлём ключ.</p>`);
+  sheet(`<div class="metal"><div class="mk">rrradio city · the last stop</div><h3 style="margin:8px 0 6px">Diggers Depot</h3><div style="font-size:15px;line-height:1.45">${esc(lead || 'The city was built for this: diggers’ finds, every arrival and your own depth. Not just your taste, a depot of people who dig.')}</div></div>
+   <h4>Depth</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<button data-depth="${n}" class="${S.depth === n ? 'on' : ''}">${n}${i >= 2 ? ' ◆' : ''}<small>${d}</small></button>`).join('')}</div>
+   <h4>Arrivals · in the queue</h4>${arr.map(t => `<div class="row" style="--h:${col('fresh')}"><span class="sw"></span><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>Arrivals are updating…</p>'}
+   <h4>Diggers’ radar · in the city now</h4>${radar.map(([k, s]) => `<button class="row" data-go="${k}" style="--h:${col(k)}"><span class="sw"></span><div><b>${esc(s.now.artist)}</b><small>${esc(s.now.title)} · ${ST[k].short}</small></div><span class="m">›</span></button>`).join('')}
+   <h4>What Deepot gives you</h4><div class="dp">
+    <div><b>Your own radio</b>tune it tag by tag and genre by genre, your own queue</div><div><b>Drift &amp; Void</b>the deepest finds, far from your sound</div>
+    <div><b>♥ saves itself</b>to Spotify, Apple Music and YouTube</div><div><b>Your month</b>what you found, what grew, where you went</div>
+    <div><b>Artist stories</b>with sources, news from your artists</div><div><b>As much as you like</b>Not the vibe and day retunes</div></div>
+   <h4>Price · plain and fair</h4><div class="price"><a class="hl" href="${LANDING}#depot" target="_blank" rel="noopener"><b>€3</b><small>first 3 months, then from €3</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€33</b><small>a year</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€59</b><small>for life</small></a></div>
+   <p style="font-size:13px;color:var(--mut);margin-top:12px">The live radio is always free. Paid through Lemon Squeezy in euros, cancel in one click, 14-day refund. Can’t spare €3? Write to us and we’ll send a key.</p>`);
 }
 function sheetAdmin() {
   const L = store.get('signals', []);
-  sheet(`<h3>Панель</h3><h4>Попадание по станциям · этот браузер</h4>${LINE.map(k => { const A = L.filter(x => x.st === k), h = A.filter(x => x.kind === 'heard'), d = h.filter(x => x.done).length, pc = h.length ? Math.round(d / h.length * 100) + '%' : '—', c = kind => A.filter(x => x.kind === kind).length; return `<div class="row" style="--h:${col(k)}"><span class="sw"></span><div><b>${ST[k].name}</b><small>♥ ${c('like')} · ✕ ${c('notvibe')} · ⚑ ${c('flag')} · теги ${c('tag')}</small></div><span class="m">${pc}</span></div>` }).join('')}
-   <h4>Эфир</h4>${LINE.map(k => { const s = station(k); return `<div class="row"><div><b>${ST[k].short}</b><small>${esc(s && s.now ? s.now.artist + ' — ' + s.now.title : '')}</small></div><span class="m">слушают ${s ? s.listeners : 0}</span></div>` }).join('')}`);
+  sheet(`<h3>Panel</h3><h4>Hits by station · this browser</h4>${LINE.map(k => { const A = L.filter(x => x.st === k), h = A.filter(x => x.kind === 'heard'), d = h.filter(x => x.done).length, pc = h.length ? Math.round(d / h.length * 100) + '%' : '—', c = kind => A.filter(x => x.kind === kind).length; return `<div class="row" style="--h:${col(k)}"><span class="sw"></span><div><b>${ST[k].name}</b><small>♥ ${c('like')} · ✕ ${c('notvibe')} · ⚑ ${c('flag')} · tags ${c('tag')}</small></div><span class="m">${pc}</span></div>` }).join('')}
+   <h4>Air</h4>${LINE.map(k => { const s = station(k); return `<div class="row"><div><b>${ST[k].short}</b><small>${esc(s && s.now ? s.now.artist + ' — ' + s.now.title : '')}</small></div><span class="m">listening ${s ? s.listeners : 0}</span></div>` }).join('')}`);
 }
 $('.sheet').addEventListener('pointerdown', e => e.stopPropagation());
 
@@ -397,17 +424,17 @@ function firstRun(force) {
   if (!force && store.get('first', 0)) return false;
   const f = $('.first'); closeSheet(); f.classList.add('on');
   const dots = n => `<div class="dots">${[1, 2, 3].map(i => `<s class="${i <= n ? 'on' : ''}"></s>`).join('')}</div>`;
-  f.innerHTML = `${dots(1)}<div class="st">город rrradio · 1 из 3</div><h2>С чего начнём?</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div>`;
+  f.innerHTML = `${dots(1)}<div class="st">rrradio city · 1 of 3</div><h2>Where shall we start?</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div>`;
   f.onclick = e => {
-    const p = e.target.closest('[data-pick]'); if (p) { if (p.dataset.pick !== S.ch) setStation(p.dataset.pick); f.innerHTML = `${dots(2)}<div class="st">2 из 3</div><h2>Всё — свайпами</h2><div class="gest"><div><i>↕</i>вверх и вниз — станции</div><div><i>↔</i>влево и вправо — что дальше</div><div><i>●</i>касание — кнопки, ещё касание — тишина экрана</div></div><button class="btn pri" data-next>Понятно</button>`; return }
-    if (e.target.closest('[data-next]')) { f.innerHTML = `${dots(3)}<div class="st">3 из 3</div><h2>${ST[S.ch].name}</h2><p>${ST[S.ch].mood}. Эфир живой и общий для всех.</p><button class="btn pri" data-go-listen style="width:100%">Слушать</button>`; return }
+    const p = e.target.closest('[data-pick]'); if (p) { if (p.dataset.pick !== S.ch) setStation(p.dataset.pick); f.innerHTML = `${dots(2)}<div class="st">2 of 3</div><h2>Everything is a swipe</h2><div class="gest"><div><i>↕</i>up and down: stations</div><div><i>↔</i>left and right: what’s coming</div><div><i>●</i>tap: buttons, tap again: a quiet screen</div></div><button class="btn pri" data-next>Got it</button>`; return }
+    if (e.target.closest('[data-next]')) { f.innerHTML = `${dots(3)}<div class="st">3 of 3</div><h2>${ST[S.ch].name}</h2><p>${ST[S.ch].mood}. The radio is live and the same for everyone.</p><button class="btn pri" data-go-listen style="width:100%">Listen</button>`; return }
     if (e.target.closest('[data-go-listen]')) { store.set('first', 1); f.classList.remove('on'); listen() }
   };
   return true;
 }
 
 /* ================= start ================= */
-if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
+if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
 document.body.dataset.t = store.get('theme', '');
 document.body.classList.toggle('novis', !S.vis);
 ppIcon(); size(); requestAnimationFrame(frame);
