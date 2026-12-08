@@ -297,7 +297,7 @@ html,body{margin:0;height:100%;background:#08080a}
 #rr.riding #stage{animation:rr_rumble .16s linear infinite}
 #rr.riding #ttl,#rr.riding .now{transition:opacity .6s}
 #tjr.on,#tmd.on{opacity:1;color:var(--a)}
-/* ---- 6.19.0: same look as the extension, phones and Telegram ---- */
+/* ---- 6.20.0: same look as the extension, phones and Telegram ---- */
 #rr{background:radial-gradient(110% 85% at 88% -12%,var(--gA) 0%,transparent 58%),radial-gradient(95% 75% at -12% 112%,var(--gB) 0%,transparent 62%),radial-gradient(60% 45% at 68% 34%,var(--pearl) 0%,transparent 70%),radial-gradient(45% 35% at 30% 62%,var(--pearl) 0%,transparent 72%),linear-gradient(162deg,var(--bg2) 0%,var(--bg) 52%,var(--gC) 100%)!important}
 html,body{background:var(--rrbg,#25211c)}
 #hall .hw{animation:rrhvin 1.4s ease both}@keyframes rrhvin{from{opacity:0}}
@@ -343,3 +343,27 @@ html.tg #rr #dock{padding-bottom:calc(14px + var(--tg-safe-area-inset-bottom,env
 html.tg #rr #pp{width:68px;height:68px}
 html.tg #rr .ch-m .mr button,html.tg #rr .ch-m2 button{padding:11px 0 12px;font-size:14.5px}
 html.tg #nudge a[download]{display:none}
+
+/* ---- city theme (6.20.0) ---- */
+#rr [data-c]{--sc:var(--fg)}
+#rr #chs button[data-c],#rr .ch-m button[data-c],#rr .ch-m2 button[data-c]{color:var(--sc)!important;opacity:.6;transition:opacity .35s,text-shadow .1s}
+#rr #chs button[data-c].on,#rr .ch-m button[data-c].on,#rr .ch-m2 button[data-c].on{opacity:1;text-shadow:0 0 calc(var(--fl,0)*14px) var(--sc)}
+#rr #chs button[data-c].on::after{box-shadow:0 0 0 3px var(--bg,#060607),0 0 0 4px var(--a),0 0 calc(var(--fl,0)*18px) calc(var(--fl,0)*4px) var(--a)!important}
+#rr #chi{background:var(--a)}
+#rreq{display:inline-flex;gap:2px;align-items:flex-end;height:10px;margin-left:8px;vertical-align:-1px}
+#rreq i{width:2px;height:10px;background:var(--a);transform-origin:50% 100%;transform:scaleY(calc(.1 + var(--fl,0) * var(--b,.5) * .9))}
+#rr #rrpk{position:absolute;z-index:6;left:10%;top:10%;width:80%;aspect-ratio:1;box-sizing:border-box;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:var(--fg);background:var(--bg) repeating-linear-gradient(180deg,transparent 0 13px,color-mix(in srgb,var(--sl,var(--a)) 45%,transparent) 13px 14px);box-shadow:0 0 0 1px var(--line);opacity:0;pointer-events:none;transition:opacity .4s}
+#rr.rrpeek #rrpk{opacity:1}
+#rr #cov{transition:translate .45s cubic-bezier(.5,0,.3,1),opacity .4s}
+#rr.rrpeek #cov{translate:-115% 0;opacity:0}
+#rrpk .k{font:400 10px/1 var(--mono,'Martian Mono',monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--a)}
+#rrpk .t{font:700 clamp(24px,7vw,40px)/1.02 'Roboto Flex',sans-serif;letter-spacing:-.025em;background:var(--bg);padding:2px 0}
+#rrpk .a{font:300 17px/1.2 Geologica,sans-serif;color:var(--a);background:var(--bg)}
+#rrpk .w{font:400 9px var(--mono,'Martian Mono',monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);background:var(--bg)}
+#rr .rrh{position:absolute;z-index:7;display:flex;align-items:center;gap:8px;font:400 9px var(--mono,'Martian Mono',monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--fg);opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+#rr .rrh b{font:500 15px Geologica,sans-serif;letter-spacing:-.01em;text-transform:none}
+#rr.rrtouch .rrh{opacity:.85}
+#rr .rrh.u{top:64px;left:50%;transform:translateX(-50%)}html.tg #rr .rrh.u,html.rrlite #rr .rrh.u{top:30%}#rr .rrh.d{bottom:10px;left:50%;transform:translateX(-50%)}
+#rr .rrh.l,#rr .rrh.r{top:50%;writing-mode:vertical-rl}#rr .rrh.l{left:6px;transform:translateY(-50%) rotate(180deg)}#rr .rrh.r{right:6px;transform:translateY(-50%)}
+html.rrswv #rr #stage{touch-action:none}
+html.rrswh #rr #stage{touch-action:pan-y}

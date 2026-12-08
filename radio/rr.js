@@ -1,20 +1,20 @@
-/* rrradio web player 6.19.0 (tools/webplayer.py): palettes, scene views, light loading, adaptive quality */
+/* rrradio web player 6.20.0 (tools/webplayer.py): palettes, scene views, light loading, adaptive quality */
 var HALLS={},HALLV={},HALLIMG={},HALLSPOTS={"board": [80, 36, 340, 114], "belt": [40, 352, 800, 86], "shelf": [700, 240, 150, 62], "fair": [40, 300, 800, 40], "dungeon": [30, 150, 220, 180], "silvercity": [300, 10, 280, 320], "jacks": [604, 200, 262, 190]};
 const RRW=(()=>{const cs=document.currentScript,base=(cs&&cs.src||location.href).replace(/[^\/]*(\?.*)?$/,'');
  const tg=!!(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.platform&&Telegram.WebApp.platform!=='unknown');
  const lite=tg||matchMedia('(pointer:coarse)').matches;if(lite)document.documentElement.classList.add('rrlite');
  return{base,tg,lite,hv:{},want:{},cbs:{},lf:0}})();
 function hallLoaded(ch){RRW.want[ch]=2;(RRW.cbs[ch]||[]).splice(0).forEach(f=>{try{f()}catch(e){console.warn('rrradio',e)}})}
-function hallNeed(ch,cb){if(RRW.want[ch]===2){cb&&cb();return}if(cb)(RRW.cbs[ch]=RRW.cbs[ch]||[]).push(cb);if(RRW.want[ch])return;RRW.want[ch]=1;const s=document.createElement('script');s.src=RRW.base+'v/'+ch+'.js?6.19.0';s.async=true;s.onerror=()=>{RRW.want[ch]=0};document.head.appendChild(s)}
+function hallNeed(ch,cb){if(RRW.want[ch]===2){cb&&cb();return}if(cb)(RRW.cbs[ch]=RRW.cbs[ch]||[]).push(cb);if(RRW.want[ch])return;RRW.want[ch]=1;const s=document.createElement('script');s.src=RRW.base+'v/'+ch+'.js?6.20.0';s.async=true;s.onerror=()=>{RRW.want[ch]=0};document.head.appendChild(s)}
 /* the scene views: Union Sq, Global and Lakefield open on their first view; all of them change every 20 s */
 const hvN=ch=>(HALLV[ch]||[]).length,hvNB=ch=>['club','global','tube'].includes(ch)&&hvN(ch)>0;
 function hvIdx(ch){let i=RRW.hv[ch]||0;if(i>hvN(ch))i=0;if(hvNB(ch)&&i===0)i=1;return i}
 function hvAtm(){const sv=document.querySelector('#rr #hall svg.hv');if(!sv)return;const d=new Date(),h=d.getHours()+d.getMinutes()/60,ph=h<5||h>=22?[.55,0,0]:h<8?[.4,.5,0]:h<17?[0,0,.14]:[.3,.55,0];['hA1','hA2','hA3'].forEach((c,i)=>{const n=sv.querySelector('.'+c);if(n)n.style.opacity=ph[i]});['hA4','hA5','hA6','hA7'].forEach(c=>{const n=sv.querySelector('.'+c);if(n)n.style.opacity=0})}
 setInterval(hvAtm,60000);
 /* palettes: the same free colours as the extension */
-const PALS={stone:{bg:'#e4d9c6',bg2:'#ece3d3',fg:'#1b160f',mut:'#5e5444',line:'#1b160f26',a:'#c24a15',a2:'#4f63a8',cs:'light',g:["rgba(255,248,232,.55)","rgba(90,70,40,.20)","#cdbfa6","rgba(255,240,215,.16)"],n:'warm stone'},
- cobalt:{bg:'#182553',bg2:'#1f2e64',fg:'#f6eddb',mut:'#b6bad0',line:'#ffffff26',a:'#f5964a',a2:'#8ea2ea',cs:'dark',g:["rgba(245,150,74,.13)","rgba(4,8,30,.50)","#0f1a40","rgba(200,215,255,.10)"],n:'cobalt night'},
- graphite:{bg:'#25211c',bg2:'#2e2923',fg:'#f0e8da',mut:'#ada393',line:'#ffffff22',a:'#f17938',a2:'#c7a76c',cs:'dark',g:["rgba(241,121,56,.11)","rgba(10,8,6,.45)","#1a1713","rgba(255,230,200,.06)"],n:'warm graphite'}};
+const PALS={graphite:{bg:'#060607',bg2:'#0e0e10',fg:'#efebe2',mut:'#8e8b86',line:'#ffffff1c',a:'#efebe2',a2:'#b9b6ae',cs:'dark',g:["rgba(239,235,226,.05)","rgba(0,0,0,.55)","#0a0a0b","rgba(255,255,255,.04)"],n:'black'},
+ stone:{bg:'#e9e2d3',bg2:'#ded6c5',fg:'#162248',mut:'#5f6683',line:'#16224826',a:'#e0622a',a2:'#4f63a8',cs:'light',g:["rgba(255,250,240,.22)","rgba(40,40,60,.12)","#d8cfbd","rgba(255,250,240,.08)"],n:'paper'},
+ cobalt:{bg:'#2034c4',bg2:'#2a3fd0',fg:'#fff6e6',mut:'#c4cbf4',line:'#fff6e630',a:'#ff8a3d',a2:'#ffd36b',cs:'dark',g:["rgba(255,138,61,.12)","rgba(6,10,60,.40)","#1a2aa6","rgba(255,246,230,.08)"],n:'blue'}};
 function palKey(){let k='';try{k=localStorage.getItem('rr-pal')||''}catch(e){}return PALS[k]?k:'graphite'}
 function palApply(){const R=document.getElementById('rr');if(!R)return;const k=palKey(),P=PALS[k];for(const n of['bg','bg2','fg','mut','line','a','a2'])R.style.setProperty('--'+n,P[n]);['gA','gB','gC','pearl'].forEach((n,i)=>R.style.setProperty('--'+n,P.g[i]));R.style.colorScheme=P.cs;R.dataset.pal=k;R.classList.remove('day');document.documentElement.style.background=P.bg;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=P.bg;if(RRW.tg)try{Telegram.WebApp.setHeaderColor(P.bg);Telegram.WebApp.setBackgroundColor(P.bg);Telegram.WebApp.setBottomBarColor&&Telegram.WebApp.setBottomBarColor(P.bg)}catch(e){}}
 function palNext(){const L=Object.keys(PALS),k=L[(L.indexOf(palKey())+1)%L.length];try{localStorage.setItem('rr-pal',k)}catch(e){}palApply();return PALS[k].n}
@@ -384,3 +384,58 @@ if (matchMedia("(max-width:860px)").matches && S.ch === "taste") S.ch = "fresh";
 
 if (RRW.tg) { const W = Telegram.WebApp, open = () => $$("#info.on,#qp.on").length; setInterval(() => { try { open() ? W.BackButton.show() : W.BackButton.hide() } catch (e) { } }, 400);
   try { W.BackButton.onClick(() => { panel("#info", false); panel("#qp", false) }) } catch (e) { } }
+
+/* ---- city theme: station colours, swipes, beat flashes ---- */
+(() => {
+  const ID = { fresh: "arrivals", clock: "library", global: "global", club: "union", cellar: "powerhouse", tube: "lakefield", taste: "deepot" };
+  const HUE = { fresh: 192, clock: 152, global: 36, club: 318, cellar: 96, tube: 18, taste: 40 };
+  const AP = null;
+  const hex = (h, s, l) => { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return "#" + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("") };
+  const mix = (a, b, t) => { const p = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }, A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("") };
+  const col = k => { const a = AP && AP[ID[k]], d = hex(HUE[k], 45, 66); return { st: a && a.station || d, ln: a && a.line || d } };
+  const tc = h => R.dataset.pal === "stone" ? mix(h, "#162248", .42) : R.dataset.pal === "cobalt" ? mix(h, "#fff6e6", .3) : h;
+  const st = $("#stage"); if (!st) return;
+  /* up and down change stations where the player is the whole screen; on the landing the page scrolls */
+  const vert = RRW.tg || /\/(radio|tg)\/?(index\.html)?$/.test(location.pathname) || matchMedia("(display-mode: standalone)").matches;
+  document.documentElement.classList.add(vert ? "rrswv" : "rrswh");
+  const step = n => KEYS[(KEYS.indexOf(S.ch) + n + KEYS.length) % KEYS.length];
+  /* the hints and the coming-up card */
+  st.insertAdjacentHTML("beforeend", `<div class="rrh u"></div><div class="rrh d"></div><div class="rrh l"></div><div class="rrh r"></div><div id=rrpk aria-live=polite><div class=k></div><div class=t></div><div class=a></div><div class=w></div></div>`);
+  const pk = $("#rrpk"), cov = $("#cov"), H = { u: $(".rrh.u"), d: $(".rrh.d"), l: $(".rrh.l"), r: $(".rrh.r") };
+  const why = $("#why"); if (why) why.insertAdjacentHTML("afterend", `<span id=rreq aria-hidden=true>${"<i></i>".repeat(7)}</span>`);
+  const bars = [...document.querySelectorAll("#rreq i")];
+  /* the small things next to the heart: not the vibe and the flag (personal actions: on the live stream they explain, like the heart) */
+  const lk = $("#plk"); if (lk && !$("#rrnv")) lk.insertAdjacentHTML("beforebegin", `<button class="ib pers" id=rrnv data-pers=vibe title="Not the vibe"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button><button class="ib pers" id=rrfl data-pers=flag title="Flag this track (wrong song, bad sound)">${typeof I !== "undefined" && I.flag || "⚑"}</button>`);
+  let peek = 0;
+  const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0") };
+  function upcoming() { const s = station(); if (!s || !s.now) return []; const n = s.now; let acc = Math.max(0, (n.started || 0) + (n.dur || 0) - Date.now() / 1e3); return (s.next || []).slice(0, 3).map(t => { const e = acc; acc += t.dur || 0; return { ...t, eta: e } }) }
+  function showPeek(n) {
+    const L = upcoming(); n = Math.max(0, Math.min(n, L.length)); if (n === peek) { st.animate([{ translate: "0 0" }, { translate: (n ? "-14px" : "14px") + " 0" }, { translate: "0 0" }], { duration: 260 }); return }
+    const dir = n > peek ? 1 : -1; peek = n;
+    if (n) { const t = L[n - 1]; pk.querySelector(".k").textContent = (n === 1 ? "Next" : "Then") + " · in " + mmss(t.eta); pk.querySelector(".t").textContent = t.title || ""; pk.querySelector(".a").textContent = t.artist || ""; pk.querySelector(".w").textContent = (station() || {}).name || "";
+      const c = cov.getBoundingClientRect(), b = st.getBoundingClientRect(); if (c.width > 40) { const w = Math.min(c.width, b.width - 32, b.height - 32), x = Math.max(16, c.left - b.left + (c.width - w) / 2), y = Math.max(16, c.top - b.top + (c.height - w) / 2); Object.assign(pk.style, { left: x + "px", top: y + "px", width: w + "px", height: w + "px" }) } }
+    pk.animate([{ translate: (dir * 110) + "% 0", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
+    R.classList.toggle("rrpeek", !!n) }
+  function hints() { const p = step(-1), n = step(1);
+    H.u.innerHTML = vert ? `<span>↓</span><b style="color:${tc(col(p).st)}">${SHORT[p]}</b>` : ""; H.d.innerHTML = vert ? `<b style="color:${tc(col(n).st)}">${SHORT[n]}</b><span>↑</span>` : "";
+    H.l.textContent = peek ? "now playing" : ""; H.r.textContent = peek < 3 ? "coming up" : "" }
+  let p0 = null;
+  const skip = e => e.target.closest("button,a,input,select,textarea,#info,#qp,#rrpp,#nudge,#hcard,.rail,.ch-m,.ch-m2,#dock [type=range]");
+  R.addEventListener("pointerdown", e => { if (skip(e) || e.button > 0) return; p0 = [e.clientX, e.clientY, Date.now()]; hints(); R.classList.add("rrtouch") });
+  addEventListener("pointerup", e => { R.classList.remove("rrtouch"); if (!p0) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1], dt = Date.now() - p0[2]; p0 = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 44 || dt > 900) return;
+    if (Math.abs(dx) > Math.abs(dy) * 1.2) showPeek(peek + (dx < 0 ? 1 : -1));
+    else if (vert && Math.abs(dy) > Math.abs(dx) * 1.2) { peek && showPeek(0); setC(step(dy < 0 ? 1 : -1)) } });
+  addEventListener("pointercancel", () => { p0 = null; R.classList.remove("rrtouch") });
+  /* colours and flashes */
+  const fb = new Uint8Array(128); let avg = 0, fl = 0, last = 0, sig = "", ch = S.ch;
+  function paint() { R.style.setProperty("--a", tc(col(S.ch).st)); R.style.setProperty("--sl", tc(col(S.ch).ln));
+    document.querySelectorAll("#rr [data-c]").forEach(b => b.style.setProperty("--sc", tc(col(b.dataset.c).st))); sig = S.ch + R.dataset.pal + R.style.getPropertyValue("--a") }
+  function tick(now) { requestAnimationFrame(tick); if (document.hidden) return;
+    if (S.ch !== ch) { ch = S.ch; if (peek) { peek = 0; R.classList.remove("rrpeek") } }
+    if (sig !== S.ch + R.dataset.pal + R.style.getPropertyValue("--a")) paint();
+    if (an && S.on && !au.paused) { an.getByteFrequencyData(fb); const bass = (fb[1] + fb[2] + fb[3] + fb[4]) / 4; avg = avg * .95 + bass * .05;
+      if (bass > avg * 1.22 + 6 && bass > 100 && now - last > 230) { fl = 1; last = now; bars.forEach((b, i) => { const lo = Math.floor(i * i * 1.6) + 1, hi = Math.floor((i + 1) * (i + 1) * 1.6) + 2; let m = 0; for (let j = lo; j < hi && j < 128; j++) m = Math.max(m, fb[j]); b.style.setProperty("--b", (m / 255).toFixed(2)) }) } }
+    fl *= .9; if (fl < .01) fl = 0; R.style.setProperty("--fl", fl.toFixed(3)) }
+  paint(); requestAnimationFrame(tick);
+})();
