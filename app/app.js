@@ -286,7 +286,11 @@ function drawTrip(now) {
   const inv = clamp(1 - Math.abs(u - .47) * 7), F = cssv('--fg') || '#efebe2', B = cssv('--bg') || '#060607', bg = inv > .5 ? F : B, fg = inv > .5 ? B : F;
   tc.style.opacity = Math.min(1, m * 1.7);
   x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.strokeStyle = fg; x.lineCap = 'round';
-  const hair = (a, lw) => { x.globalAlpha = a; x.lineWidth = lw || .8 };
+  /* the tunnel itself: the reference rings race out of the record, faster in the middle of the ride */
+  const ar = $('.art').getBoundingClientRect(), tcx = ar.left + ar.width / 2 || cx, tcy = ar.top + ar.height / 2 || cy;
+  for (let i = 0; i < 34; i++) { const z = ((i / 34) + T * (.45 + 1.4 * m)) % 1, e = Math.pow(z, 2.6), r = 6 + e * D * .95; x.globalAlpha = Math.min(1, z * 2.4) * (.75 - .35 * z); x.lineWidth = .6 + e * 1.6; x.beginPath(); x.arc(tcx, tcy, r, 0, 7); x.stroke() }
+  for (let l = 0; l < 40; l++) { const a = l / 40 * Math.PI * 2 + T * .25; x.globalAlpha = .18; x.lineWidth = .5; x.beginPath(); x.moveTo(tcx, tcy); x.lineTo(tcx + Math.cos(a) * D, tcy + Math.sin(a) * D); x.stroke() }
+  const hair = (a, lw) => { x.globalAlpha = a * .7; x.lineWidth = lw || .8 };
   switch (S.ride.fx) {
     case 'runway': {      /* landing: lane lines meet on the horizon, the lights rush past */
       for (let l = -9; l <= 9; l++) { hair(.55, .7); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + l * w * .3, h * 1.1); x.stroke() }
@@ -309,7 +313,11 @@ function drawTrip(now) {
       for (let l = 0; l < 24; l++) { const a = l / 24 * Math.PI * 2; hair(.35, .6); x.beginPath(); x.moveTo(cx + Math.cos(a) * 6, vy + Math.sin(a) * 3); x.lineTo(cx + Math.cos(a) * D, vy + Math.sin(a) * D * .5); x.stroke() }
       for (let i = 0; i < 26; i++) { const z = 1 - ((i / 26) + T * .8) % 1, e = Math.pow(z, 2.2), r = 4 + e * D * .8; hair(Math.min(1, z * 1.6), .6 + e * 1.2); x.beginPath(); x.ellipse(cx, vy, r, r * .5, 0, 0, 7); x.stroke() } break }
   }
-  x.globalAlpha = 1;
+  /* a liquid-metal glint crosses the tunnel: the same mercury as the landing's depot card */
+  x.globalAlpha = .55 * m; x.globalCompositeOperation = 'screen';
+  const gx = -w + u * w * 3, mg = x.createLinearGradient(gx, 0, gx + w * .9, h * .6);
+  [[0, 'rgba(0,0,0,0)'], [.3, 'rgba(110,214,220,.5)'], [.42, 'rgba(238,241,245,.95)'], [.5, 'rgba(195,166,230,.6)'], [.6, 'rgba(242,201,160,.55)'], [.72, 'rgba(154,163,176,.4)'], [1, 'rgba(0,0,0,0)']].forEach(([o, c]) => mg.addColorStop(o, c));
+  x.fillStyle = mg; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
 }
 /* hold the screen: a ride to somewhere you did not choose, always with a different illusion */
 function oracle() { const L = LINE.filter(k => k !== S.ch), k = L[Math.random() * L.length | 0]; signal('surprise', { to: k }); if (TG) try { TG.HapticFeedback.impactOccurred('heavy') } catch (e) { } const was = store.get('arrive', 'city'); store.set('arrive', 'mixed'); go(k); store.set('arrive', was) }
