@@ -37,7 +37,7 @@ const root = $('#feed'), deckEl = $('.deck');
 const F = {
   cat: [], by: {}, deck: [], i: -1, filter: store.get('filter', null), on: false, started: false,
   w: store.get('w', { st: {}, ar: {} }), likes: store.get('likes', []), nope: store.get('nope', {}), seen: store.get('seen', {}),
-  sp: store.get('sp', {}), n: store.get('n', 0), owner: /owner/.test(location.hash)
+  sp: store.get('sp', {}), n: store.get('n', 0), owner: /owner/.test(location.hash), q: [], qf: null, busy: false, ev: []
 };
 const liked = t => F.likes.some(l => (t.id && l.id === t.id) || (nm(l.a) === nm(t.a) && nm(l.t) === nm(t.t)));
 const save = () => { store.set('w', F.w); store.set('likes', F.likes); store.set('nope', F.nope); store.set('sp', F.sp); store.set('n', F.n) };
@@ -66,11 +66,43 @@ function learn(t, kind, sec) {
   if (kind === 'keep') { va = 1.2; vs = .45 } else if (kind === 'nope') { va = -1.4; vs = -.35 } else if (kind === 'unkeep') { va = -1; vs = -.3 }
   else if (kind === 'end') { va = .5; vs = .15 }
   else if (kind === 'skip') { if (sec < 6) { va = -.35; vs = -.12 } else if (sec < 20) { va = -.1; vs = -.03 } else if (sec >= 40) { va = .35; vs = .12 } else { va = .1; vs = .04 } }
+  const nw = F.w.ar[nm(first(t.a))] == null && !F.sp[nm(first(t.a))];
+  { const e = F.deck.find(x => x.t === t); F.ev.push({ id: t.id, k: kind, sec: Math.round(sec || 0), nw, src: (e && e.src) || '' }); if (F.ev.length >= 5) flushEv() }
   add(F.w.ar, nm(first(t.a)), va); const S = sts(t); S.forEach(s => add(F.w.st, s, vs * 1.5 / S.length));
   const L = store.get('sig', []); L.push({ at: Date.now(), id: t.id, a: t.a, t: t.t, k: kind, sec: Math.round(sec || 0) }); store.set('sig', L.slice(-600));
   save();
 }
+/* ================= the recommendation core: the server ranks, the phone plays ================= */
+function state(n) {
+  return { n, st: F.filter, owner: F.owner, w: F.w, sp: F.sp, nope: Object.keys(F.nope),
+    seen: Object.keys(F.seen).slice(-400), deck: F.deck.map(e => e.t.id).concat(F.q.map(x => x.id)),
+    likes: F.likes.slice(0, 200).map(l => l.a), liked_ids: F.likes.map(l => l.id).filter(Boolean), recent: F.deck.slice(-12).map(e => e.t.a) };
+}
+async function refill() {
+  if (F.busy || F.q.length >= 4 || !F.cat.length) return; F.busy = true; const qf = F.filter;
+  try {
+    const r = await fetch(API + '/api/next', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(state(8)) }).then(r => r.json());
+    if (qf === F.filter) { F.qf = qf; (r.items || []).forEach(x => { if (F.by[x.id]) F.q.push(x) }) }
+  } catch (e) { }
+  F.busy = false;
+}
+function flushEv() {
+  if (!F.ev.length) return; const body = JSON.stringify({ ev: F.ev.splice(0) });
+  try { navigator.sendBeacon ? navigator.sendBeacon(API + '/api/ev', new Blob([body], { type: 'text/plain' })) : fetch(API + '/api/ev', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body }) } catch (e) { }
+}
+addEventListener('pagehide', flushEv);
 function pick() {
+  const inD = new Set(F.deck.map(e => e.t.id));
+  while (F.q.length && F.qf === F.filter) {
+    const x = F.q.shift(), t = F.by[x.id];
+    if (!t || inD.has(t.id) || F.nope[t.id] || (F.filter && !t.st.includes(F.filter))) continue;
+    F.n++; store.set('n', F.n); setTimeout(refill, 0);
+    return { t, k: ST[x.k] ? x.k : mainSt(t), why: x.why || '', at: hook(t), src: 'api' };
+  }
+  setTimeout(refill, 0);
+  const e = pickLocal(); e.src = 'local'; return e;
+}
+function pickLocal() {
   const recent = F.deck.slice(-10).map(e => nm(first(e.t.a))), inDeck = new Set(F.deck.map(e => e.t.id));
   let pool = F.cat.filter(t => !inDeck.has(t.id) && !F.nope[t.id] && (!F.filter || t.st.includes(F.filter)));
   const fresh = pool.filter(t => !F.seen[t.id]); if (fresh.length > 4) pool = fresh;
@@ -257,7 +289,7 @@ function line() {
   $$('.line button').forEach(b => b.onclick = () => {
     const k = b.dataset.st || null;
     if (k === 'taste' && !F.owner) { toast('Deepot opens for supporters · the depth under the city'); return }
-    F.filter = F.filter === k ? null : k; store.set('filter', F.filter); line();
+    F.filter = F.filter === k ? null : k; store.set('filter', F.filter); F.q = []; line();
     toast(F.filter ? ST[F.filter].name : 'For you · the whole city, learning you');
     F.deck = F.deck.slice(0, F.i + 1); F.deck.push(pick()); go(1);
   });
@@ -284,13 +316,26 @@ function sheetLikes() {
    <button class="bt pri" data-act="imp">Bring them in</button>
    ${F.owner ? `<p class="small">Owner: <input class="okey" type="password" placeholder="admin key, once" style="background:var(--bg);color:var(--fg);border:1px solid var(--hair);border-radius:8px;padding:6px"> — Spotify likes also go into the core (wanted + curated).</p>` : ''}
    <div class="stat sin"></div>
+   ${F.owner ? `<h4>Stations · last 14 days</h4><div class="small met">Enter the key above to see how each station lands.</div>` : ''}
    <h4>Take them with you</h4>
    <button class="bt" data-act="toSp">Spotify</button><button class="bt" data-act="toYt">YouTube playlist</button><button class="bt" data-act="dl">Download list</button>
    <div class="stat sout"></div>
    <h4>Kept${sp ? ` · ${sp} from Spotify` : ''}</h4>
    <ul class="lst">${L.slice(0, 400).map((l, i) => `<li style="--c:${(ST[l.st] || {}).c || '#8e8b86'}"><i></i><div>${esc(l.t)} <small>· ${esc(l.a)}</small></div><button data-act="rm" data-i="${i}" aria-label="Remove">×</button></li>`).join('') || '<li><div class="small">Swipe right or double tap a record to keep it.</div></li>'}</ul>
    ${L.length > 400 ? `<p class="small">…and ${L.length - 400} more in the list file.</p>` : ''}`);
-  const k = $('.okey'); if (k) { k.value = store.get('okey', ''); k.onchange = () => store.set('okey', k.value.trim()) }
+  const k = $('.okey'); if (k) { k.value = store.get('okey', ''); k.onchange = () => { store.set('okey', k.value.trim()); metrics() } }
+  metrics();
+}
+/* owner only: how each station lands with listeners — completion, early skips, keeps, and whether new artists are accepted */
+async function metrics() {
+  const el = $('.met'), key = store.get('okey', ''); if (!el || !key) return;
+  try {
+    const m = await fetch(API + '/api/admin/metrics', { headers: { 'X-Key': key } }).then(r => { if (!r.ok) throw 0; return r.json() });
+    const p = v => v == null ? '·' : v + '%';
+    el.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="opacity:.6"><td></td><td>tracks</td><td>plays</td><td>done</td><td>skip&lt;6s</td><td>keep</td><td>new ok</td></tr>` +
+      LINE.filter(s => m.stations[s]).map(s => { const x = m.stations[s]; return `<tr><td style="color:${ST[s].c}">${ST[s].short}</td><td>${x.tracks}</td><td>${x.events}</td><td>${p(x['completion%'])}</td><td>${p(x['early_skip%'])}</td><td>${p(x['keep%'])}</td><td>${p(x['discovery_accept%'])}</td></tr>` }).join('') +
+      `</table><p class="small">Autopilot brought ${m.autopilot_added} tracks · neighbours known for ${m.neighbours.resolved} of ${m.neighbours.artists} artists.</p>`;
+  } catch (e) { el.textContent = 'The key was not accepted.' }
 }
 const post = (p, body, hdr) => fetch(API + p, { method: 'POST', body: JSON.stringify(body), headers: hdr || {} }).then(r => { if (!r.ok) throw new Error(r.status); return r.json() });
 async function importSp(text) {
@@ -381,6 +426,6 @@ async function begin() {
   if (!F.cat.length && !(await load())) { F.started = false; $('.start').classList.remove('off'); return }
   F.deck.push(pick()); F.deck.push(pick()); F.i = 0; render(); playNow();
 }
-line(); counts(); startScreen(); load();
+line(); counts(); startScreen(); load().then(ok => ok && refill());
 requestAnimationFrame(frame);
 addEventListener('resize', () => render());
