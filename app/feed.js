@@ -137,31 +137,31 @@ function pickLocal() {
   return { t: best, k, why, at: hook(best) };
 }
 
-/* ================= sound ================= */
-const A = [new Audio(), new Audio()]; A.forEach(a => { a.crossOrigin = 'anonymous'; a.preload = 'auto'; a.onloadedmetadata = () => { if (a._at != null) { try { a.currentTime = a._at } catch (e) { } a._at = null } } });
-let cur = 0, actx = null, an = null; const fb = new Uint8Array(128), SPEC = new Float32Array(32);
-function graph() {
-  if (actx) return;
-  try { actx = new (window.AudioContext || window.webkitAudioContext)(); an = actx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .75; A.forEach(a => actx.createMediaElementSource(a).connect(an)); an.connect(actx.destination) } catch (e) { }
-}
-function put(a, t, at) { if (a._id === t.id) return; a._id = t.id; a._at = at; a.src = `${API}/api/track/${t.id}.mp3`; a.load() }
-function playNow() {
-  const e = F.deck[F.i]; if (!e) return; const t = e.t; let a = A[cur];
-  if (a._id !== t.id) { const b = A[1 - cur]; if (b._id === t.id) { cur = 1 - cur; a = b } else put(a, t, e.at) }
-  A[1 - cur].pause();
-  if (!e.played && a.readyState > 0 && Math.abs(a.currentTime - e.at) > 3) try { a.currentTime = e.at } catch (x) { }
-  e.played = true; e.t0 = a.currentTime || e.at;
-  a.onended = () => { if (F.deck[F.i] === e) go(1, 'end') };
-  a.play().then(() => { F.on = true; root.classList.remove('paused') }).catch(() => { F.on = false; root.classList.add('paused') });
+/* ================= sound: official players only (players.js) =================
+   The record plays in the service's own player: YouTube on the cover for everyone, or the supporter's own Spotify or
+   Apple Music. Nothing is streamed from our server. */
+const PL = window.RRPlay; const SPEC = new Float32Array(32);
+let loadSeq = 0;
+PL.on('ended', () => { const e = F.deck[F.i]; if (e && e.played) go(1, 'end') });
+PL.on('state', s => { if (s === 'playing') { F.on = true; root.classList.remove('paused') } else if (s === 'paused') { F.on = false; root.classList.add('paused') } });
+PL.on('error', x => {
+  if (x.code === 'fallback') { toast(PL.names[x.svc] + ' is not ready here, playing through YouTube'); return }
+  /* not on the service, or its owner does not allow embedding: move on quietly */
+  const e = F.deck[F.i]; if (e && !e.err) { e.err = 1; e.judged = true; setTimeout(() => { if (F.deck[F.i] === e) go(1, 'gone') }, 400) }
+});
+async function playNow() {
+  const e = F.deck[F.i]; if (!e) return; const t = e.t, my = ++loadSeq;
+  PL.follow(e.el && e.el.querySelector('.cv'));
+  const ok = await PL.load(t, e.played ? 0 : e.at, true); if (my !== loadSeq || !ok) return;
+  e.played = true; e.t0 = e.at;
   F.seen[t.id] = 1; store.set('seen', F.seen);
   if (VIS && t.c) VIS.cover(`${API}/api/cover/${t.id}`);
   $('.prog').style.setProperty('--hook', (t.d ? e.at / t.d * 100 : 0) + '%');
-  media(e); preloadNext();
+  media(e);
 }
-function preloadNext() { const n = F.deck[F.i + 1]; if (n) put(A[1 - cur], n.t, n.at) }
 function pause(v) {
-  const a = A[cur]; if (v == null) v = !a.paused;
-  if (v) { a.pause(); F.on = false; root.classList.add('paused') } else { actx && actx.resume(); a.play().catch(() => { }); F.on = true; root.classList.remove('paused') }
+  if (v == null) v = !PL.paused();
+  if (v) { PL.pause(); F.on = false; root.classList.add('paused') } else { PL.play(); F.on = true; root.classList.remove('paused') }
 }
 function media(e) {
   if (!('mediaSession' in navigator)) return;
@@ -200,9 +200,9 @@ function chrome() {
 }
 function go(dir, why) {
   if (!F.deck.length) return;
-  const e = F.deck[F.i], a = A[cur];
+  const e = F.deck[F.i];
   if (dir < 0 && F.i <= 0) { render(); return }
-  if (e && dir > 0 && !e.judged) learn(e.t, why === 'end' ? 'end' : 'skip', Math.max(0, (a.currentTime || 0) - (e.t0 || 0)));
+  if (e && dir > 0 && !e.judged) learn(e.t, why === 'end' ? 'end' : 'skip', Math.max(0, PL.time() - (e.t0 || 0)));
   if (e) e.judged = e.judged || dir > 0;
   F.i += dir;
   if (!F.deck[F.i]) F.deck.push(pick());
@@ -268,17 +268,17 @@ addEventListener('keydown', ev => {
   else if (k === 'ArrowRight' || k === 'l') keep(false); else if (k === 'ArrowLeft' || k === 'x') nope();
   else if (k === ' ') { ev.preventDefault(); pause() } else if (k === 'Escape') sheet(false); else return;
 });
-$('.prog').addEventListener('click', ev => { const a = A[cur], r = ev.currentTarget.getBoundingClientRect(); if (a.duration) a.currentTime = clamp((ev.clientX - r.left) / r.width, 0, .99) * a.duration });
+$('.prog').addEventListener('click', ev => { const r = ev.currentTarget.getBoundingClientRect(), d = PL.dur(); if (d) PL.seek(clamp((ev.clientX - r.left) / r.width, 0, .99) * d) });
 
 /* ================= buttons ================= */
 const ACT = {
   keep: () => { const e = F.deck[F.i]; if (e && liked(e.t)) unkeep(); else keep(true) },
-  nope, full: () => { const a = A[cur]; try { a.currentTime = 0 } catch (e) { } pause(false); toast('From the start') },
+  nope, full: () => { PL.seek(0); pause(false); toast('From the start') },
   out: () => { const e = F.deck[F.i]; if (!e) return; const q = encodeURIComponent(e.t.a + ' ' + e.t.t); sheetOut(e.t, q) },
   likes: () => sheetLikes(), close: () => sheet(false),
   imp: () => importSp($('.sc textarea').value), toSp: exportSp, toYt: exportYt, dl: exportFile,
   rm: b => { F.likes.splice(+b.dataset.i, 1); counts(); sheetLikes() },
-  go: () => begin()
+  go: () => begin(), via
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (!b) return; ev.preventDefault(); ACT[b.dataset.act] && ACT[b.dataset.act](b) });
 
@@ -305,10 +305,25 @@ function sheetOut(t, q) {
    <a class="bt" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">Open in Spotify</a>
    <a class="bt" target="_blank" rel="noopener" href="${t.yt ? 'https://www.youtube.com/watch?v=' + t.yt : 'https://www.youtube.com/results?search_query=' + q}">Open on YouTube</a>`);
 }
+/* where the sound comes from: YouTube for everyone, your own Spotify or Apple Music for supporters */
+function viaHtml() {
+  const P = window.RRPlay, paid = P.paid();
+  return `<h4>Plays through</h4><div class="via">${['yt', 'spotify', 'apple'].map(k => `<button class="bt${P.kind === k ? ' pri' : ''}" data-act="via" data-k="${k}">${P.names[k]}${k !== 'yt' && !paid ? ' ◆' : ''}</button>`).join('')}</div>
+   <p class="small">${P.kind === 'yt' ? 'Free: the record plays in YouTube’s own player, on the cover.' : `Your own ${P.names[P.kind]} account plays it; you need a subscription there.`}${paid ? '' : ' ◆ Spotify and Apple Music open with Deepot.'}</p>`;
+}
+async function via(b) {
+  const P = window.RRPlay, k = b.dataset.k;
+  if (k !== 'yt' && !P.paid()) { toast('Spotify and Apple Music open with Deepot'); return }
+  if (k !== 'yt' && !P.ready(k)) {
+    try { await P.connect(k) } catch (e) { toast(e.message === 'spotify-not-set-up' || e.message === 'apple-not-set-up' ? P.names[k] + ' is not switched on yet' : 'Could not sign in to ' + P.names[k]); return }
+  }
+  P.use(k); sheetLikes(); if (F.started) { const e = F.deck[F.i]; if (e) { e.played = false; playNow() } }
+}
 function sheetLikes() {
   const L = F.likes, sp = L.filter(l => l.sp).length;
   sheet(`<h3>Your likes · ${L.length}</h3>
    <p class="small">They live on this device. No account, no email, nothing to sign.</p>
+   ${viaHtml()}
    <h4>Bring your Spotify likes</h4>
    <ol><li>On a computer, open Spotify → <b>Liked Songs</b>.</li><li>Click one song, press <b>⌘A</b> then <b>⌘C</b> (Ctrl+A, Ctrl+C on Windows).</li><li>Paste here and press the button.</li></ol>
    <p class="small">On a phone: add your likes to a playlist → Share → Copy link, and paste the link (the first 100 songs come in).</p>
@@ -396,16 +411,14 @@ let toastT = 0; function toast(s) { const t = $('.toast'); t.textContent = s; t.
 
 /* ================= visuals: the player's slow fields, under everything ================= */
 const VIS = typeof RRVis === 'function' ? new RRVis() : null;
-let bass = 0, fl = 0, avg = 0, lastV = 0;
+let bass = 0, fl = 0, lastV = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - lastV < 33) return; lastV = now;
-  if (an && F.on) {
-    an.getByteFrequencyData(fb); const b = (fb[1] + fb[2] + fb[3] + fb[4]) / 4 / 255; bass = bass * .6 + b * .4; avg = avg * .97 + b * .03; fl = fl * .85 + Math.max(0, b - avg - .04) * .9;
-    for (let i = 0; i < 32; i++) { const lo = Math.floor(1 + 96 * Math.pow(i / 32, 1.8)), hi = Math.max(lo + 1, Math.floor(1 + 96 * Math.pow((i + 1) / 32, 1.8))); let v = 0; for (let j = lo; j < hi; j++) v += fb[j]; SPEC[i] = SPEC[i] * .4 + clamp((v / (hi - lo) / 255 - .08) * 1.4, 0, 1) * .6 }
-  } else { bass *= .92; fl *= .9; for (let i = 0; i < 32; i++) SPEC[i] *= .92 }
-  const a = A[cur], e = F.deck[F.i];
-  if (a.duration) $('.prog b').style.width = (a.currentTime / a.duration * 100) + '%';
+  const en = PL.energy(now), e = F.deck[F.i];
+  bass = bass * .6 + en.bass * .4; fl = fl * .85 + en.flux * .15; for (let i = 0; i < 32; i++) SPEC[i] = SPEC[i] * .6 + en.spec[i] * .4;
+  if (e && !e.el) PL.follow(null); else if (e) PL.follow(e.el.querySelector('.cv'));
+  const d = PL.dur(); if (d) $('.prog b').style.width = (PL.time() / d * 100) + '%';
   if (!VIS || !VIS.ok || !e) return;
   const av = (x, y) => { let s = 0; for (let i = x; i < y; i++) s += SPEC[i]; return s / (y - x) };
   const W = root.clientWidth, H = root.clientHeight, v = VIS.draw(now, W, H, e.k, { bass: bass * .8, mid: av(8, 18), high: av(20, 32), flux: fl * .5 }, SPEC, false);
@@ -421,11 +434,11 @@ function startScreen() {
        <div class="g"><div><b>↑</b>next</div><div><b>→</b>keep</div><div><b>←</b>not it</div></div><button class="go" data-act="go">Start listening</button>`;
 }
 async function begin() {
-  if (F.started) return; F.started = true; graph(); actx && actx.resume();
+  if (F.started) return; F.started = true;
   $('.start').classList.add('off');
   if (!F.cat.length && !(await load())) { F.started = false; $('.start').classList.remove('off'); return }
   F.deck.push(pick()); F.deck.push(pick()); F.i = 0; render(); playNow();
 }
-line(); counts(); startScreen(); load().then(ok => ok && refill());
+line(); counts(); startScreen(); load().then(ok => ok && refill()); window.RRPlay.warm();
 requestAnimationFrame(frame);
 addEventListener('resize', () => render());
