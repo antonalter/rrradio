@@ -1,4 +1,4 @@
-/* Data sources for rrreco. All return plain arrays and never throw (empty on failure).
+/* Data sources for rrreco. All return plain arrays and never throw (empty on failure; failures are not cached).
 
    Default source: MusicBrainz + ListenBrainz, the same endpoints the extension
    switched to in 6.15.0. rrreco has no Last.fm code.
@@ -30,10 +30,25 @@ export const mapStore = (m = new Map()) => ({ get: k => m.get(k), put: (k, v) =>
 /* Spacing between requests. MusicBrainz asks for at most 1 request/s per client. */
 export function throttle(ms) { let at = 0; return async () => { const n = Date.now(), w = Math.max(0, at - n); at = Math.max(n, at) + ms; if (w) await new Promise(r => setTimeout(r, w)); }; }
 
-export function brainzSource({ fetchJson, store = mapStore(), lbGap = 250, mbGap = 1100 } = {}) {
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+export function brainzSource({ fetchJson, store = mapStore(), lbGap = 250, mbGap = 1100, retries = 2, backoff = [2500, 6000] } = {}) {
   const cache = memo(store), lbWait = throttle(lbGap), mbWait = throttle(mbGap);
-  const lb = async u => { await lbWait(); return fetchJson(u).catch(() => null); };
-  const mb = async p => { await mbWait(); return fetchJson(MB + p + (p.includes('?') ? '&' : '?') + 'fmt=json').catch(() => null); };
+  /* Live test 9 Dec: MusicBrainz answered 503 to many lookups even at 1.1 s spacing, and ListenBrainz
+     answered 429 after ~100 calls. So: retry busy answers with backoff, and never cache a failure
+     (a thrown error skips memo's store, so the next call tries again). */
+  const BUSY = new Set([429, 502, 503, 504]);
+  const req = async (u, wait) => {
+    for (let i = 0; ; i++) {
+      await wait();
+      try { return await fetchJson(u); }
+      catch (e) { if (!BUSY.has(e) || i >= retries) throw new Error('fetch failed ' + e); await sleep(backoff[i] ?? 8000); }
+    }
+  };
+  const lb = u => req(u, lbWait);
+  const mb = p => req(MB + p + (p.includes('?') ? '&' : '?') + 'fmt=json', mbWait);
+  /* Similar-artist answers carry MBIDs: remember them so walking the graph needs no MusicBrainz search. */
+  const keepId = (name, m) => { if (name && m) store.put('id:' + n_(name), { v: { m, n: name }, t: Date.now() }); };
 
   const id = a => cache('id:' + n_(a), async () => {
     const k = n_(a); if (!k) return null;
@@ -46,26 +61,28 @@ export function brainzSource({ fetchJson, store = mapStore(), lbGap = 250, mbGap
   const similar = async a => (await cache('sim:' + n_(a), async () => {
     const r = await id(a); if (!r?.m) return [];
     const j = await lb(LABS + 'similar-artists/json?artist_mbids=' + r.m + '&algorithm=' + SIM_ALGO);
-    return (Array.isArray(j) ? j : []).filter(x => x?.name && x.artist_mbid !== r.m).map(x => ({ name: x.name, mbid: x.artist_mbid, match: Math.min(1, (x.score || 0) / 200) }));
-  })) || [];
+    const v = (Array.isArray(j) ? j : []).filter(x => x?.name && x.artist_mbid !== r.m).map(x => ({ name: x.name, mbid: x.artist_mbid, match: Math.min(1, (x.score || 0) / 200) }));
+    for (const x of v) await keepId(x.name, x.mbid);
+    return v;
+  }).catch(() => null)) || [];
 
   const artistTags = async a => (await cache('tg:' + n_(a), async () => {
     const r = await id(a); if (!r?.m) return [];
     const j = await lb(LB + 'metadata/artist/?artist_mbids=' + r.m + '&inc=tag');
     const A = Array.isArray(j) ? j[0] : j?.[r.m];
     return [...(A?.tag?.artist || [])].sort((x, y) => (y.count || 0) - (x.count || 0)).map(t => n_(t.tag));
-  })) || [];
+  }).catch(() => null)) || [];
 
   const topTracks = async a => (await cache('top:' + n_(a), async () => {
     const r = await id(a); if (!r?.m) return [];
     const j = await lb(LB + 'lb-radio/artist/' + r.m + '?mode=easy&max_similar_artists=1&max_recordings_per_artist=40&pop_begin=0&pop_end=100');
     const R = (j?.[r.m] || []).slice().sort((x, y) => (y.total_listen_count || 0) - (x.total_listen_count || 0)).slice(0, 40);
     const ids = R.map(x => x.recording_mbid), meta = {};
-    for (let i = 0; i < ids.length; i += 25) Object.assign(meta, await lb(LB + 'metadata/recording/?recording_mbids=' + ids.slice(i, i + 25).join(',')) || {});
+    for (let i = 0; i < ids.length; i += 25) Object.assign(meta, await lb(LB + 'metadata/recording/?recording_mbids=' + ids.slice(i, i + 25).join(',')).catch(() => ({})) || {});
     const seen = new Set(), v = [];
     for (const x of R) { const t = meta[x.recording_mbid]?.recording?.name; if (!t) continue; const b = n_(t).replace(/\s*[([].*$/, ''); if (seen.has(b)) continue; seen.add(b); v.push(t); }
     return v;
-  })) || [];
+  }).catch(() => null)) || [];
 
   /* Tag -> artists, via ListenBrainz tag radio. pop range = page: deeper pages are less popular. [rr]-ish */
   const tagArtists = async (tag, page = 1) => (await cache('tag:' + n_(tag) + ':' + page, async () => {
@@ -74,7 +91,7 @@ export function brainzSource({ fetchJson, store = mapStore(), lbGap = 250, mbGap
     const R = Array.isArray(j) ? j : [], cnt = {};
     for (const x of R) for (const name of [x.artist_credit_name || x.artist_name].filter(Boolean)) cnt[name] = (cnt[name] || 0) + 1;
     return Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).map(name => ({ name }));
-  })) || [];
+  }).catch(() => null)) || [];
 
   return { similar, artistTags, topTracks, tagArtists, id };
 }

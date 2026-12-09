@@ -133,3 +133,21 @@ test('simulated listener: the radio tunes itself toward what they keep', async (
   assert.ok(count(last) > count(first), `kraut ${count(first)} -> ${count(last)}`);
   assert.ok(last.filter(t => t.scene === 'techno').length <= first.filter(t => t.scene === 'techno').length);
 });
+
+test('brainz source retries busy answers, does not cache failures, reuses MBIDs from similar', async () => {
+  let mbCalls = 0, busy = 1, down = true;
+  const fetchJson = async u => {
+    if (u.includes('musicbrainz.org/ws/2/artist')) { mbCalls++; if (busy-- > 0) throw 503; return { artists: [{ id: 'mb-a', name: 'A', score: 100 }] }; }
+    if (u.includes('similar-artists')) return u.includes('mb-a') ? [{ name: 'B', artist_mbid: 'mb-b', score: 100 }] : [];
+    if (u.includes('metadata/artist')) { if (down) throw 500; return [{ tag: { artist: [{ tag: 'techno', count: 1 }] } }]; }
+    return null;
+  };
+  const s = brainzSource({ fetchJson, store: mapStore(), lbGap: 0, mbGap: 0, backoff: [1, 1] });
+  assert.deepEqual((await s.similar('A')).map(x => x.name), ['B'], 'a 503 is retried');
+  assert.equal(mbCalls, 2);
+  assert.deepEqual(await s.artistTags('A'), [], 'a hard failure gives an empty answer');
+  down = false;
+  assert.deepEqual(await s.artistTags('A'), ['techno'], 'and is not cached');
+  await s.similar('B');
+  assert.equal(mbCalls, 2, 'B was resolved from the similar answer, no MusicBrainz search');
+});
