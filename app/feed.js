@@ -32,6 +32,8 @@ const first = a => String(a || '').split(/,\s|\s&\s|\sfeat\.?\s|\sx\s/i)[0];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const emb = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${EMB[k]}"/></svg>`;
 const root = $('#feed'), deckEl = $('.deck');
+/* 6.20: every network call has a deadline, so a slow worker never freezes the queue */
+const tfetch = (u, o = {}, ms = 7000) => fetch(u, Object.assign({}, o, AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {}));
 
 /* ================= state ================= */
 const F = {
@@ -43,14 +45,22 @@ const liked = t => F.likes.some(l => (t.id && l.id === t.id) || (nm(l.a) === nm(
 const save = () => { store.set('w', F.w); store.set('likes', F.likes); store.set('nope', F.nope); store.set('sp', F.sp); store.set('n', F.n) };
 
 /* ================= catalogue ================= */
-async function load() {
+async function load(tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    if (await loadOnce()) return true;
+    if (i < tries - 1) await new Promise(r => setTimeout(r, 1200 * (i + 1)));
+  }
+  toast('The radio is resting. Try again in a minute.'); return false;
+}
+async function loadOnce() {
   try {
-    const d = await fetch(API + '/api/tracks').then(r => r.json());
+    const d = await tfetch(API + '/api/tracks', {}, 12000).then(r => { if (!r.ok) throw r.status; return r.json() });
+    if (!d || !Array.isArray(d.tracks) || !d.tracks.length) return false;
     /* Deepot is the supporters' depth: tracks that live only there stay out of the free feed */
     F.cat = d.tracks.filter(t => t.st.some(s => s !== 'taste') || F.owner);
     F.cat.forEach(t => F.by[t.id] = t);
     return true;
-  } catch (e) { toast('The radio is resting. Try again in a minute.'); return false }
+  } catch (e) { return false }
 }
 const hook = t => { const d = t.d || 0; return d > 100 ? Math.round(clamp(d * .3, 25, d - 60)) : 0 };
 const sts = t => t.st.filter(s => s !== 'taste').length ? t.st.filter(s => s !== 'taste') : t.st;
@@ -81,7 +91,7 @@ function state(n) {
 async function refill() {
   if (F.busy || F.q.length >= 4 || !F.cat.length) return; F.busy = true; const qf = F.filter;
   try {
-    const r = await fetch(API + '/api/next', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(state(8)) }).then(r => r.json());
+    const r = await tfetch(API + '/api/next', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(state(8)) }).then(r => r.json());
     if (qf === F.filter) { F.qf = qf; (r.items || []).forEach(x => { if (F.by[x.id]) F.q.push(x) }) }
   } catch (e) { }
   F.busy = false;
@@ -107,6 +117,7 @@ function pickLocal() {
   let pool = F.cat.filter(t => !inDeck.has(t.id) && !F.nope[t.id] && (!F.filter || t.st.includes(F.filter)));
   const fresh = pool.filter(t => !F.seen[t.id]); if (fresh.length > 4) pool = fresh;
   if (!pool.length) pool = F.cat.filter(t => !inDeck.has(t.id));
+  if (!pool.length) pool = F.cat.slice();   /* 6.20: a tiny catalogue or a strict station never leaves the deck empty */
   F.n++; store.set('n', F.n);
   /* new ground: every sixth record on "For you" comes from the station you have heard least (and haven't rejected) */
   if (!F.filter && F.n > 4 && F.n % 6 === 0) {
@@ -143,6 +154,7 @@ function pickLocal() {
 const PL = window.RRPlay; const SPEC = new Float32Array(32);
 let loadSeq = 0;
 PL.on('ended', () => { const e = F.deck[F.i]; if (e && e.played) go(1, 'end') });
+PL.on('needtap', () => toast('Tap the record once to turn the sound on'));
 PL.on('state', s => { if (s === 'playing') { F.on = true; root.classList.remove('paused') } else if (s === 'paused') { F.on = false; root.classList.add('paused') } });
 PL.on('error', x => {
   if (x.code === 'fallback') { toast(PL.names[x.svc] + ' is not ready here, playing through YouTube'); return }

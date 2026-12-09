@@ -44,7 +44,7 @@
   async function ytId(t) {
     const k = known(t, 'yt'); if (k) return k;
     try {
-      const r = await fetch(API + '/api/links', { method: 'POST', body: JSON.stringify({ items: [{ a: first(t.a), t: t.t }] }) }).then(r => r.json());
+      const r = await fetch(API + '/api/links', { method: 'POST', body: JSON.stringify({ items: [{ a: first(t.a), t: t.t }] }), signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined }).then(r => r.json());
       const v = r && r.yt && r.yt[0]; if (v) { remember(t, 'yt', v); return v }
     } catch (e) { }
     return null;
@@ -67,7 +67,7 @@
             playerVars: { playsinline: 1, controls: 0, rel: 0, iv_load_policy: 3, disablekb: 1, fs: 0, enablejsapi: 1, origin: location.origin },
             events: {
               onReady: () => ok(),
-              onStateChange: e => { const S = YT.PlayerState; if (e.data === S.ENDED) emit('ended'); emit('state', e.data === S.PLAYING ? 'playing' : e.data === S.PAUSED ? 'paused' : e.data === S.BUFFERING ? 'loading' : 'idle') },
+              onStateChange: e => { const S = YT.PlayerState; if (e.data === S.PLAYING) this.unlock(false); if (e.data === S.ENDED) emit('ended'); emit('state', e.data === S.PLAYING ? 'playing' : e.data === S.PAUSED ? 'paused' : e.data === S.BUFFERING ? 'loading' : 'idle') },
               /* 100 not found, 101/150 the owner does not allow embedding: the caller skips the record */
               onError: e => emit('error', { svc: 'yt', code: e.data })
             }
@@ -94,14 +94,19 @@
       this.want = id;
       const o = { videoId: id, startSeconds: Math.max(0, at || 0) };
       play ? this.p.loadVideoById(o) : this.p.cueVideoById(o);
+      /* 6.20: phones (iOS Safari, some webviews) refuse sound started from outside the YouTube frame until the person
+         taps the frame once. If it has not started in 3.5 s, let taps reach the frame and ask for one tap. */
+      clearTimeout(this.lockT);
+      if (play) this.lockT = setTimeout(() => { if (this.want === id && this.p.getPlayerState && this.p.getPlayerState() !== 1 && this.p.getPlayerState() !== 2) { this.unlock(true); emit('needtap') } }, 3500);
       return true;
     },
-    play() { this.p && this.p.playVideo() }, pause() { this.p && this.p.pauseVideo() },
+    unlock(on) { this.locked = on; if (this.host) { this.host.style.pointerEvents = on ? 'auto' : 'none'; this.host.classList.toggle('tap', on) } },
+    play() { this.p && this.p.playVideo() }, pause() { clearTimeout(this.lockT); this.p && this.p.pauseVideo() },
     seek(s) { this.p && this.p.seekTo(Math.max(0, s), true) },
     time() { return this.p && this.p.getCurrentTime ? this.p.getCurrentTime() || 0 : 0 },
     dur() { return this.p && this.p.getDuration ? this.p.getDuration() || 0 : 0 },
     paused() { return !this.p || !this.p.getPlayerState || this.p.getPlayerState() !== 1 },
-    stop() { this.want = null; this.p && this.p.stopVideo && this.p.stopVideo() }
+    stop() { clearTimeout(this.lockT); this.unlock(false); this.want = null; this.p && this.p.stopVideo && this.p.stopVideo() }
   };
 
   /* ---------- Spotify (Premium, Web Playback SDK, PKCE login: no secret on the page) ---------- */

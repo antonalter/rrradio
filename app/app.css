@@ -348,3 +348,4 @@ a.row{text-decoration:none;color:inherit}
 /* the official player sits on the record (players.js places it every frame), under the doors and the ride */
 .rrplay{z-index:5}
 .rrplay iframe{width:100%;height:100%;border:0;display:block}
+.rrplay.tap{box-shadow:0 0 0 2px #fff,0 0 30px rgba(255,255,255,.35)}
