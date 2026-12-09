@@ -1,0 +1,58 @@
+{
+ "id": "/rrradio/app/",
+ "name": "rrradio",
+ "short_name": "rrradio",
+ "description": "A city of music stations: live radio, Deepot for depth, a swipe feed that learns you.",
+ "start_url": "./?src=pwa",
+ "scope": "./",
+ "display": "standalone",
+ "display_override": [
+  "standalone",
+  "minimal-ui"
+ ],
+ "orientation": "any",
+ "background_color": "#060607",
+ "theme_color": "#060607",
+ "categories": [
+  "music",
+  "entertainment"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Swipe feed",
+   "short_name": "Feed",
+   "url": "feed.html?src=pwa",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}
