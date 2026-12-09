@@ -344,3 +344,8 @@ body.plat .loc,body.plat #fx{opacity:0}
 /* the name of the station in the type of the platform's name band */
 .here{font:640 15px var(--disp);font-stretch:118%;font-variation-settings:'wdth' 118;letter-spacing:.005em}
 a.row{text-decoration:none;color:inherit}
+
+/* the official player sits on the record (players.js places it every frame), under the doors and the ride */
+.rrplay{z-index:5}
+.rrplay iframe{width:100%;height:100%;border:0;display:block}
+.rrplay.tap{box-shadow:0 0 0 2px #fff,0 0 30px rgba(255,255,255,.35)}

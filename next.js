@@ -113,7 +113,6 @@
     L.push(["Discogs", f.links.Discogs || `https://www.discogs.com/search/?q=${q(a + " " + t)}&type=all`]);
     if (f.links.SoundCloud) L.push(["SoundCloud", f.links.SoundCloud]);
     L.push(["YouTube", `https://www.youtube.com/results?search_query=${q(a + " " + t)}`]);
-    L.push(["Last.fm", `https://www.last.fm/music/${q(a).replace(/%20/g, "+")}`]);
     L.push(["MusicBrainz", f.mbid ? `https://musicbrainz.org/artist/${f.mbid}` : `https://musicbrainz.org/search?query=${q(a)}&type=artist`]);
     if (f.links.RYM) L.push(["RYM", f.links.RYM]);
     if (f.label) L.push([f.label + " · label", `https://www.discogs.com/search/?q=${q(f.label)}&type=label`]);

@@ -80,7 +80,7 @@ async function poll() {
     S.data = d;
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
-    if (now && now.id !== before) { if (before) heard(true); showTrack() }
+    if (now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
   } catch (e) { $('.here .nm').textContent = 'radio unavailable' }
 }
 function firstStation() {
@@ -95,20 +95,31 @@ function upcoming(k) {
 }
 
 /* ================= sound ================= */
-const au = new Audio(); au.crossOrigin = 'anonymous'; au.preload = 'none';
-let actx = null, an = null; const fb = new Uint8Array(128);
-function graph() {
-  if (actx) return;
-  try { actx = new (window.AudioContext || window.webkitAudioContext)(); const src = actx.createMediaElementSource(au); an = actx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7; src.connect(an); an.connect(actx.destination) } catch (e) { }
+/* The radio stays live and the same for everyone: the server says what is on and since when, and each phone plays that
+   record from the same second in an official player (players.js): YouTube on the record for everyone, the supporter's own
+   Spotify or Apple Music in Deepot. No stream of our own. */
+const PL = window.RRPlay; let playing = null;
+PL.on('ended', () => { playing = null; poll() });
+PL.on('error', x => {
+  if (x.code === 'fallback') toast(PL.names[x.svc] + ' is not ready here, playing through YouTube');
+  else if (S.on) toast('This one is not on ' + PL.names[PL.kind] + ' · the next record comes on its own');
+});
+function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt, sp: n.sp, am: n.am } }   /* GUESS: /api/stations may not send yt yet; players.js looks it up */
+async function tune() {
+  const s = station(), n = s && s.now; if (!S.on || !n) return;
+  if (playing === S.ch + n.id) return; playing = S.ch + n.id;
+  PL.follow($('.art'));
+  const at = Math.max(0, Date.now() / 1e3 - n.started);
+  if (n.dur && at > n.dur - 2) return;                         /* it is about to change: the next poll brings it */
+  await PL.load(onAir(n), at, true);
 }
 function listen() {
   if (!S.ch) return;
-  au.src = `${API}/stream/${S.ch}.mp3?t=${Date.now()}`; graph(); actx && actx.resume();
-  au.play().catch(() => toast('Tap again to turn the sound on'));
-  S.on = true; S.t0 = Date.now(); ppIcon(); calmSoon();
+  S.on = true; S.t0 = Date.now(); playing = null; ppIcon(); calmSoon();
+  tune();
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
-function stop() { au.pause(); au.removeAttribute('src'); au.load(); S.on = false; ppIcon(); wake() }
+function stop() { PL.pause(); playing = null; S.on = false; ppIcon(); wake() }
 function ppIcon() { $('.pp').innerHTML = S.on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>' }
 
 /* ================= signals for the algorithm ================= */
@@ -253,6 +264,7 @@ app.addEventListener('click', e => {
   const tg = e.target.closest('[data-tog]'); if (tg) { const k = tg.dataset.tog; S[k] = !S[k]; store.set(k, S[k]); document.body.classList.toggle('novis', !S.vis); sheetSettings(); return }
   const vw = e.target.closest('[data-view]'); if (vw) { S.view = vw.dataset.view; store.set('view', S.view); S.arrived = performance.now(); sheetSettings(); return }
   const ar = e.target.closest('[data-arrive]'); if (ar) { store.set('arrive', ar.dataset.arrive); sheetSettings(); return }
+  const vi = e.target.closest('[data-via]'); if (vi) { via(vi.dataset.via); return }
   const d = e.target.closest('[data-depth]'); if (d) { pickDepth(d.dataset.depth); return }
 });
 
@@ -350,9 +362,9 @@ function size() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = 
 addEventListener('resize', size);
 let fl = 0, bass = 0, avg = 0, lastOn = 0, zc = 0, lastF = 0;
 function beats(now) {
-  if (!(an && S.on && !au.paused)) { fl *= .9; bass *= .9; return }
-  an.getByteFrequencyData(fb); const b = (fb[1] + fb[2] + fb[3] + fb[4]) / 4; avg = avg * .95 + b * .05; bass = b / 255;
-  if (b > avg * 1.22 + 6 && b > 100 && now - lastOn > 230) { fl = 1; lastOn = now; if (RIP.length < 6) RIP.push({ t: now, k: clamp(b / 200, .4, 1) }) }
+  const en = PL.energy(now); if (!(S.on && en.on)) { fl *= .9; bass *= .9; return }
+  bass = bass * .7 + en.bass * .3;
+  if (en.beat && now - lastOn > 230) { fl = 1; lastOn = now; if (RIP.length < 6) RIP.push({ t: now, k: .7 }) }
 }
 function drawFx(now) {
   const x = fxx; x.clearRect(0, 0, W, H); if (!S.vis || !S.ch) return;
@@ -406,7 +418,7 @@ const toneOf = () => theme() === 'paper' ? 'light' : theme() === 'blue' ? 'colou
 const SC = typeof RRScene === 'function' ? new RRScene({ views: k => VIEWS[k].map(v => 'halls/' + v + '.svg'), name: k => ST[k].name, col: sceneCol, num: k => LINE.indexOf(k) + 1, lv: k => ST[k].lv, nextName: k => ST[LINE[(LINE.indexOf(k) + 1) % LINE.length]].name }) : null;
 const SPEC = new Float32Array(32);
 function spec32(t) {
-  if (an && S.on && !au.paused) { for (let i = 0; i < 32; i++) { const lo = Math.floor(1 + 96 * Math.pow(i / 32, 1.8)), hi = Math.max(lo + 1, Math.floor(1 + 96 * Math.pow((i + 1) / 32, 1.8))); let v = 0; for (let j = lo; j < hi; j++) v += fb[j]; SPEC[i] = SPEC[i] * .35 + clamp((v / (hi - lo) / 255 - .08) * 1.5) * .65 } }
+  const en = PL.energy(performance.now()); if (S.on && en.on) { for (let i = 0; i < 32; i++) SPEC[i] = SPEC[i] * .35 + en.spec[i] * .65 }
   else for (let i = 0; i < 32; i++) SPEC[i] *= .9;
   return SPEC;
 }
@@ -615,13 +627,20 @@ async function sheetRead() {
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['blue', 'Blue'], ['paper', 'Paper'], ['', 'Black']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+   <h4>Plays through</h4><div class="seg">${['yt', 'spotify', 'apple'].map(k => `<button data-via="${k}" class="${PL.kind === k ? 'on' : ''}">${PL.names[k]}${k !== 'yt' && !PL.paid() ? ' ◆' : ''}</button>`).join('')}</div>
+   <p style="font-size:13px;color:var(--mut);margin:8px 0 0">${PL.kind === 'yt' ? 'Free: each record plays in YouTube’s own player, on the record.' : `Your own ${PL.names[PL.kind]} plays it; it needs your subscription there.`}${PL.paid() ? '' : ' ◆ Spotify and Apple Music open with Deepot.'}</p>
    <h4>City</h4>${row('vis', 'Visuals', 'thin station lines that answer the music')}<h4>Arrival</h4><div class="seg">${[['train', 'Train'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${(store.get('arrive', 'train') === 'tunnel' ? 'train' : store.get('arrive', 'train')) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    ${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>At a stop</h4><div class="seg">${[['place', 'The place'], ['platform', 'The platform']].map(([v, n]) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live — now</b><small>one stream for everyone, no skips</small></div><span class="m">›</span></button>
    <a class="row" href="feed.html"><div><b>Swipe — your own</b><small>one record at a time: keep, skip, it learns you · Spotify likes in and out</small></div><span class="m">›</span></a>
    <button class="row" data-act="about"><div><b>Personal mode and depth</b><small>Core, Orbit, Drift, Void and your depot</small></div><span class="m">Deepot ›</span></button>
-   <h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
+   ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
+}
+async function via(k) {
+  if (k !== 'yt' && !PL.paid()) { sheetDeepot('Play the city through your own Spotify or Apple Music.'); return }
+  if (k !== 'yt' && !PL.ready(k)) { try { await PL.connect(k) } catch (e) { toast(/not-set-up/.test(e.message) ? PL.names[k] + ' is not switched on yet' : 'Could not sign in to ' + PL.names[k]); return } }
+  PL.use(k); playing = null; if (S.on) tune(); sheetSettings();
 }
 function pickDepth(d) {
   const i = DEPTHS.findIndex(x => x[0] === d); S.depth = d; store.set('depth', d); signal('depth', { v: d });
@@ -675,7 +694,7 @@ function firstRun(force) {
 if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
 document.body.dataset.t = store.get('theme2', 'blue');
 document.body.classList.toggle('novis', !S.vis);
-ppIcon(); size(); requestAnimationFrame(frame);
+ppIcon(); size(); requestAnimationFrame(frame); PL.warm();
 poll().then(() => firstRun()); setInterval(poll, 10000);
 addEventListener('mousemove', () => { if (!p0) wake() });
 document.fonts && document.fonts.ready.then(() => S.ch && showTrack(true));
