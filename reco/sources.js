@@ -88,8 +88,16 @@ export function brainzSource({ fetchJson, store = mapStore(), lbGap = 250, mbGap
   const tagArtists = async (tag, page = 1) => (await cache('tag:' + n_(tag) + ':' + page, async () => {
     const hi = Math.max(10, 100 - (page - 1) * 25), lo = Math.max(0, hi - 40);
     const j = await lb(LB + 'lb-radio/tags?tag=' + encodeURIComponent(n_(tag)) + '&operator=and&pop_begin=' + lo + '&pop_end=' + hi + '&count=100');
-    const R = Array.isArray(j) ? j : [], cnt = {};
-    for (const x of R) for (const name of [x.artist_credit_name || x.artist_name].filter(Boolean)) cnt[name] = (cnt[name] || 0) + 1;
+    /* Tag radio returns recordings only (recording_mbid, tag_count, percent), not artists, so look the
+       artists up in recording metadata, as rr.js does. Live run 9 Dec: the old parsing found none. */
+    const R = (Array.isArray(j) ? j : []).slice(0, 100), cnt = {}, meta = {};
+    const ids = R.map(x => x.recording_mbid).filter(Boolean);
+    for (let i = 0; i < ids.length; i += 25) Object.assign(meta, await lb(LB + 'metadata/recording/?recording_mbids=' + ids.slice(i, i + 25).join(',') + '&inc=artist').catch(() => ({})) || {});
+    for (const id of ids) {
+      const ar = meta[id]?.artist, name = ar?.name; if (!name) continue;
+      cnt[name] = (cnt[name] || 0) + 1;
+      const one = ar.artists?.length === 1 && ar.artists[0]; if (one?.artist_mbid) await keepId(name, one.artist_mbid);
+    }
     return Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).map(name => ({ name }));
   }).catch(() => null)) || [];
 

@@ -151,3 +151,15 @@ test('brainz source retries busy answers, does not cache failures, reuses MBIDs 
   await s.similar('B');
   assert.equal(mbCalls, 2, 'B was resolved from the similar answer, no MusicBrainz search');
 });
+
+test('tag artists come from recording metadata, as the live API returns recordings only', async () => {
+  const fetchJson = async u => {
+    if (u.includes('lb-radio/tags')) return [{ recording_mbid: 'r1', tag_count: 3 }, { recording_mbid: 'r2' }, { recording_mbid: 'r3' }];
+    if (u.includes('metadata/recording')) return { r1: { artist: { name: 'X', artists: [{ artist_mbid: 'mb-x' }] } }, r2: { artist: { name: 'Y', artists: [] } }, r3: { artist: { name: 'X', artists: [{ artist_mbid: 'mb-x' }] } } };
+    if (u.includes('similar-artists')) return u.includes('mb-x') ? [{ name: 'Z', artist_mbid: 'mb-z' }] : [];
+    throw 404;
+  };
+  const s = brainzSource({ fetchJson, store: mapStore(), lbGap: 0, mbGap: 0 });
+  assert.deepEqual((await s.tagArtists('coldwave', 1)).map(a => a.name), ['X', 'Y']);
+  assert.deepEqual((await s.similar('X')).map(a => a.name), ['Z'], 'X was resolved from tag metadata, no MusicBrainz search');
+});
