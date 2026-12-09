@@ -658,14 +658,15 @@ $('.sheet').addEventListener('pointerdown', e => e.stopPropagation());
 
 /* ================= first run: three taps ================= */
 function firstRun(force) {
+  /* 09.12.2026: one light screen instead of a three-step form. Tap a mood and it plays at once; the gestures are one line;
+     the Spotify door leads to the swipe feed, where likes come in without a login */
   if (!force && store.get('first', 0)) return false;
   const f = $('.first'); closeSheet(); f.classList.add('on');
-  const dots = n => `<div class="dots">${[1, 2, 3].map(i => `<s class="${i <= n ? 'on' : ''}"></s>`).join('')}</div>`;
-  f.innerHTML = `${dots(1)}<div class="st">rrradio city · 1 of 3</div><h2>Where shall we start?</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div>`;
+  f.innerHTML = `<div class="st">rrradio city</div><h2>Tap a mood. It plays.</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div><p class="small" style="opacity:.7;margin:14px 0 10px">swipe ↕ stations · ↔ what’s coming · hold for a surprise</p><div style="display:flex;gap:8px"><a class="btn" href="feed.html" style="flex:1;text-align:center;text-decoration:none;color:inherit">Bring my Spotify likes</a><button class="btn pri" data-go-listen style="flex:1">Just play</button></div>`;
   f.onclick = e => {
-    const p = e.target.closest('[data-pick]'); if (p) { if (p.dataset.pick !== S.ch) setStation(p.dataset.pick); f.innerHTML = `${dots(2)}<div class="st">2 of 3</div><h2>Everything is a swipe</h2><div class="gest"><div><i>↕</i>up and down: stations</div><div><i>↔</i>left and right: what’s coming</div><div><i>●</i>tap: buttons, tap again: a quiet screen</div><div><i>✳</i>hold: a ride to somewhere unexpected</div></div><button class="btn pri" data-next>Got it</button>`; return }
-    if (e.target.closest('[data-next]')) { f.innerHTML = `${dots(3)}<div class="st">3 of 3</div><h2>${ST[S.ch].name}</h2><p>${ST[S.ch].mood}. The radio is live and the same for everyone.</p><button class="btn pri" data-go-listen style="width:100%">Listen</button>`; return }
-    if (e.target.closest('[data-go-listen]')) { store.set('first', 1); f.classList.remove('on'); listen() }
+    const p = e.target.closest('[data-pick]');
+    if (p && p.dataset.pick !== S.ch) setStation(p.dataset.pick);
+    if (p || e.target.closest('[data-go-listen]')) { store.set('first', 1); f.classList.remove('on'); listen() }
   };
   return true;
 }

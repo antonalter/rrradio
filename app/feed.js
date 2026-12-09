@@ -91,11 +91,17 @@ function pick() {
     S.forEach(x => s += (F.w.st[x] || 0) / S.length * 1.2);
     s += (F.w.ar[a] || 0) * 1.5 + Math.min(2, (F.sp[a] || 0) * .7);
     if (recent.includes(a)) s -= 3;
+    /* fresh on air: tracks the autopilot and the waves brought in the last two weeks lean forward, the owner's most of all
+       ("what I should have heard but haven't yet"); his own likes step back so they are not on heavy rotation for him */
+    const age = t.ad ? (Date.now() / 1e3 - t.ad) / 864e2 : 99;
+    if (age < 14 && !F.seen[t.id]) s += (F.owner ? 3.2 : 1.1) * (1 - age / 14);
+    if (F.owner && liked(t)) s -= 2.5;
     s += Math.random() * 1.1;
     if (s > bs) { bs = s; best = t }
   }
   const a = nm(first(best.a)), k = mainSt(best); let why = '';
-  if ((F.w.ar[a] || 0) > .6) why = 'you kept ' + first(best.a); else if (F.sp[a]) why = 'from your Spotify'; else if ((F.w.st[k] || 0) > .8) why = 'your ' + ST[k].short;
+  const ag = best.ad ? (Date.now() / 1e3 - best.ad) / 864e2 : 99;
+  if (ag < 14 && !F.seen[best.id]) why = 'new on air'; else if ((F.w.ar[a] || 0) > .6) why = 'you kept ' + first(best.a); else if (F.sp[a]) why = 'from your Spotify'; else if ((F.w.st[k] || 0) > .8) why = 'your ' + ST[k].short;
   return { t: best, k, why, at: hook(best) };
 }
 
