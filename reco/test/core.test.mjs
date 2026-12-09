@@ -133,3 +133,33 @@ test('simulated listener: the radio tunes itself toward what they keep', async (
   assert.ok(count(last) > count(first), `kraut ${count(first)} -> ${count(last)}`);
   assert.ok(last.filter(t => t.scene === 'techno').length <= first.filter(t => t.scene === 'techno').length);
 });
+
+test('brainz source retries busy answers, does not cache failures, reuses MBIDs from similar', async () => {
+  let mbCalls = 0, busy = 1, down = true;
+  const fetchJson = async u => {
+    if (u.includes('musicbrainz.org/ws/2/artist')) { mbCalls++; if (busy-- > 0) throw 503; return { artists: [{ id: 'mb-a', name: 'A', score: 100 }] }; }
+    if (u.includes('similar-artists')) return u.includes('mb-a') ? [{ name: 'B', artist_mbid: 'mb-b', score: 100 }] : [];
+    if (u.includes('metadata/artist')) { if (down) throw 500; return [{ tag: { artist: [{ tag: 'techno', count: 1 }] } }]; }
+    return null;
+  };
+  const s = brainzSource({ fetchJson, store: mapStore(), lbGap: 0, mbGap: 0, backoff: [1, 1] });
+  assert.deepEqual((await s.similar('A')).map(x => x.name), ['B'], 'a 503 is retried');
+  assert.equal(mbCalls, 2);
+  assert.deepEqual(await s.artistTags('A'), [], 'a hard failure gives an empty answer');
+  down = false;
+  assert.deepEqual(await s.artistTags('A'), ['techno'], 'and is not cached');
+  await s.similar('B');
+  assert.equal(mbCalls, 2, 'B was resolved from the similar answer, no MusicBrainz search');
+});
+
+test('tag artists come from recording metadata, as the live API returns recordings only', async () => {
+  const fetchJson = async u => {
+    if (u.includes('lb-radio/tags')) return [{ recording_mbid: 'r1', tag_count: 3 }, { recording_mbid: 'r2' }, { recording_mbid: 'r3' }];
+    if (u.includes('metadata/recording')) return { r1: { artist: { name: 'X', artists: [{ artist_mbid: 'mb-x' }] } }, r2: { artist: { name: 'Y', artists: [] } }, r3: { artist: { name: 'X', artists: [{ artist_mbid: 'mb-x' }] } } };
+    if (u.includes('similar-artists')) return u.includes('mb-x') ? [{ name: 'Z', artist_mbid: 'mb-z' }] : [];
+    throw 404;
+  };
+  const s = brainzSource({ fetchJson, store: mapStore(), lbGap: 0, mbGap: 0 });
+  assert.deepEqual((await s.tagArtists('coldwave', 1)).map(a => a.name), ['X', 'Y']);
+  assert.deepEqual((await s.similar('X')).map(a => a.name), ['Z'], 'X was resolved from tag metadata, no MusicBrainz search');
+});
