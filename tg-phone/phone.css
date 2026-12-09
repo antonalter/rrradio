@@ -1,0 +1,91 @@
+/* rrradio · phone · the real app inside an iPhone or a Pixel (09.12.2026) */
+:root{--bg:#060607;--bg2:#121215;--fg:#efebe2;--mut:#8e8b86;--hair:rgba(239,235,226,.14);
+ --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--o:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:300 14px/1.4 Geologica,system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;
+ background:radial-gradient(1200px 700px at 50% 110%,#1b1712 0%,transparent 60%),radial-gradient(900px 500px at 50% -20%,#14141a 0%,transparent 70%),var(--bg)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+/* ---------- top bar ---------- */
+.bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;padding:calc(var(--sat) + 14px) 18px 6px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--fg);text-decoration:none;margin-right:auto}
+.brand img{height:18px;display:block}.brand span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.seg{display:flex;padding:3px;border-radius:99px;background:var(--bg2);box-shadow:inset 0 0 0 1px var(--hair)}
+.seg button{padding:6px 13px;border-radius:99px;font-size:13px;color:var(--mut);white-space:nowrap;transition:background .25s,color .25s}
+.seg button.on{background:var(--fg);color:var(--bg);font-weight:400}
+.tools{display:flex;gap:4px;margin-left:auto}
+.ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--mut);transition:color .2s,background .2s}
+.ib:hover{color:var(--fg);background:var(--bg2)}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:760px){.brand,.tools{margin:0}.bar{gap:8px}}
+
+.stage{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;gap:56px;padding:10px 20px}
+.foot{flex:none;margin:0;padding:0 20px calc(var(--sab) + 12px);text-align:center;font-size:12px;color:var(--mut)}
+
+/* ---------- the phone ---------- */
+.dev{margin:0;position:relative;flex:none;width:calc(var(--W) * var(--s));height:calc(var(--H) * var(--s) + 34px);opacity:0;translate:0 18px;transition:opacity .6s var(--o),translate .8s var(--o)}
+.dev.in{opacity:1;translate:0 0}
+.dev figcaption{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:12px;letter-spacing:.04em;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{position:absolute;left:0;top:0;width:var(--W);height:var(--H);transform:scale(var(--s));transform-origin:0 0;
+ border-radius:var(--R);background:var(--frame);padding:var(--bz);
+ box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--frame) 60%,#fff),inset 0 0 0 4px color-mix(in srgb,var(--frame) 80%,#000),0 50px 120px -30px #000,0 0 0 1px #0008}
+.screen{position:relative;width:100%;height:100%;border-radius:var(--r);overflow:hidden;background:#000;isolation:isolate;
+ box-shadow:0 0 0 3px #000}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#060607}
+.btn{position:absolute;width:4px;border-radius:2px;background:color-mix(in srgb,var(--frame) 80%,#000)}
+
+/* status bar, drawn over the app like the system does */
+.status{position:absolute;z-index:3;left:0;right:0;top:0;height:var(--st);display:flex;align-items:center;justify-content:space-between;pointer-events:none;color:#fff;font-weight:500;
+ text-shadow:0 0 6px #0006}
+.status svg{fill:currentColor;display:block}
+.ico{display:flex;align-items:center;gap:6px}
+.bat{position:relative;display:block;border:1.4px solid currentColor;border-radius:4px;opacity:.95}
+.bat b{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;border-radius:1.5px;background:currentColor;width:calc((100% - 3px) * .87)}
+.cut{position:absolute;left:50%;background:#000;translate:-50% 0}
+
+/* Telegram's own full screen buttons */
+.tgbar{position:absolute;z-index:3;left:0;right:0;display:none;justify-content:space-between;padding:0 14px}
+.host-tg .tgbar{display:flex}
+.tgbar button{height:30px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:3px;color:#fff;
+ background:rgba(40,40,44,.55);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);font-size:14px;font-weight:400}
+.tgm{padding:0 12px}.tgm i{width:4px;height:4px;border-radius:50%;background:currentColor}
+.tgm .chev{width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;rotate:45deg;translate:0 -2px;margin-left:9px;order:-1;margin-right:7px}
+.tip{position:absolute;z-index:4;left:50%;top:40%;translate:-50% 0;padding:9px 15px;border-radius:99px;background:rgba(30,30,34,.86);color:#fff;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
+.tip.on{opacity:1}
+
+/* home indicator / gesture bar */
+.nav{position:absolute;z-index:3;left:50%;bottom:8px;translate:-50% 0;height:5px;border-radius:3px;background:#fff;opacity:.8;pointer-events:none;box-shadow:0 0 0 .5px #0004}
+
+/* ---- iPhone 16 Pro: 402 × 874, Dynamic Island ---- */
+.ios{--W:426px;--H:898px;--bz:12px;--R:68px;--r:56px;--st:54px;--frame:#3b3a37}
+.ios .status{padding:0 30px 0 50px;font:600 16.5px/1 -apple-system,'SF Pro Text',system-ui,sans-serif;letter-spacing:-.01em}
+.ios .cut{top:11px;width:124px;height:36px;border-radius:20px}
+.ios .sig{width:18px;height:12px}.ios .wifi{width:16px;height:12px}
+.ios .bat{width:26px;height:12.5px}.ios .pct{display:none}
+.ios .bat::after{content:'';position:absolute;right:-4px;top:3.2px;width:2px;height:4.5px;border-radius:0 2px 2px 0;background:currentColor;opacity:.5}
+.ios .nav{width:140px}
+.ios .tgx{padding:0 14px}
+.ios .b1{left:-3px;top:150px;height:30px}.ios .b2{left:-3px;top:210px;height:62px}.ios .b3{left:-3px;top:286px;height:62px}.ios .b4{right:-3px;top:250px;height:100px}
+
+/* ---- Pixel 9: 412 × 915, punch-hole camera ---- */
+.android{--W:434px;--H:937px;--bz:11px;--R:50px;--r:40px;--st:42px;--frame:#202226}
+.android .status{padding:0 26px 0 28px;font:400 15px/1 'Google Sans','Roboto',system-ui,sans-serif}
+.android .cut{top:13px;width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px #111}
+.android .sig{width:15px;height:12px}.android .wifi{width:16px;height:12px}
+.android .bat{width:12px;height:19px;border-radius:3px;border-width:0;background:rgba(255,255,255,.35)}
+.android .bat b{left:0;right:0;bottom:0;top:auto;width:auto;height:87%;border-radius:2px}
+.android .bat::before{content:'';position:absolute;left:3.5px;top:-2px;width:5px;height:2px;border-radius:1px 1px 0 0;background:rgba(255,255,255,.35)}
+.android .pct{font-size:14px}
+.android .ico{gap:7px}
+.android .nav{width:108px;height:4px;bottom:9px}
+.android .tgx{width:30px;padding:0}
+.android .tgx::before,.android .tgx::after{content:'';position:absolute;width:13px;height:1.7px;background:currentColor;border-radius:1px;rotate:45deg}
+.android .tgx::after{rotate:-45deg}
+.android .b1{right:-3px;top:180px;height:60px}.android .b2{right:-3px;top:290px;height:110px}.android .b3,.android .b4{display:none}
+
+/* touch cursor over the screen */
+.screen{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Ccircle cx='17' cy='17' r='13' fill='%23fff' fill-opacity='.22' stroke='%23fff' stroke-opacity='.7' stroke-width='1.5'/%3E%3C/svg%3E") 17 17,pointer}
+
+/* a short screen (Telegram desktop window): no foot */
+@media (max-height:620px){.foot{display:none}}
