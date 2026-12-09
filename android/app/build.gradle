@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.rrradio.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.rrradio.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 620
+        versionName '6.20'
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('RR_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('RR_KEYSTORE_PASS')
+                keyAlias System.getenv('RR_KEY_ALIAS') ?: 'rrradio'
+                keyPassword System.getenv('RR_KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('RR_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
