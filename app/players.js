@@ -64,10 +64,10 @@
           prev && prev();
           this.p = new YT.Player(host.firstChild, {
             width: '100%', height: '100%',
-            playerVars: { playsinline: 1, controls: 0, rel: 0, iv_load_policy: 3, disablekb: 1, fs: 0, enablejsapi: 1, origin: location.origin },
+            playerVars: { playsinline: 1, controls: 0, rel: 0, iv_load_policy: 3, cc_load_policy: 0, disablekb: 1, fs: 0, enablejsapi: 1, origin: location.origin },
             events: {
               onReady: () => ok(),
-              onStateChange: e => { const S = YT.PlayerState; if (e.data === S.PLAYING) this.unlock(false); if (e.data === S.ENDED) emit('ended'); emit('state', e.data === S.PLAYING ? 'playing' : e.data === S.PAUSED ? 'paused' : e.data === S.BUFFERING ? 'loading' : 'idle') },
+              onStateChange: e => { const S = YT.PlayerState; if (e.data === S.PLAYING) { this.unlock(false); try { this.p.unloadModule('captions'); this.p.unloadModule('cc') } catch (x) { } } if (e.data === S.ENDED) emit('ended'); emit('state', e.data === S.PLAYING ? 'playing' : e.data === S.PAUSED ? 'paused' : e.data === S.BUFFERING ? 'loading' : 'idle') },
               /* 100 not found, 101/150 the owner does not allow embedding: the caller skips the record */
               onError: e => emit('error', { svc: 'yt', code: e.data })
             }
