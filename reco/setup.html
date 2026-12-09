@@ -67,7 +67,6 @@ textarea{min-height:92px;resize:vertical}
  </div>
  <div class="pane" id="p-user" hidden>
   <div class="row"><input id="lbuser" placeholder="ListenBrainz username"></div>
-  <div class="row" style="margin-top:8px"><input id="lfuser" placeholder="Last.fm username"></div>
   <p class="note">Public listening history, no password. Needs the rrradio server (?api=…).</p>
  </div>
  <div class="pane" id="p-spotify" hidden>
@@ -108,18 +107,18 @@ function drawArtists(){$('#artists').replaceChildren(...st.artists.map(a=>chip(a
 $('#artist').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){e.preventDefault();st.artists.push(e.target.value.trim());e.target.value='';drawArtists();check()}};
 $('#scenes').replaceChildren(...Object.keys(SCENES).map(k=>{const b=chip(SCENE_NAME[k],false,()=>{st.scenes.has(k)?st.scenes.delete(k):st.scenes.add(k);b.setAttribute('aria-pressed',st.scenes.has(k));check()});return b}));
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{st.pane=t.dataset.p;document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='p-'+st.pane);check()});
-['#paste','#lbuser','#lfuser'].forEach(s=>$(s).oninput=check);
+['#paste','#lbuser'].forEach(s=>$(s).oninput=check);
 
 function dial(el){el.replaceChildren(...LAYERS.map((L,i)=>{const b=document.createElement('button'),locked=!TIERS[TIER].layers.includes(i);b.innerHTML=`<b>${L.name}</b><span>${locked?'paid':L.hint}</span>`;b.disabled=locked;b.setAttribute('aria-pressed',i===st.layer);b.onclick=()=>{st.layer=i;if(st.p)st.p.layer=i;dial($('#dial'));dial($('#dial2'));if(st.p||st.pid)refill(true)};return b}))}
 dial($('#dial'));
-function check(){$('#go').disabled=!(st.artists.length||st.scenes.size||$('#paste').value.trim()||$('#lbuser').value.trim()||$('#lfuser').value.trim())}
+function check(){$('#go').disabled=!(st.artists.length||st.scenes.size||$('#paste').value.trim()||$('#lbuser').value.trim())}
 
 const post=(path,body)=>fetch(API.replace(/\/$/,'')+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
 let queue=[];
 $('#go').onclick=async()=>{
  $('#go').disabled=true;$('#go').textContent='Tuning…';
  const picks={artists:st.artists,scenes:[...st.scenes]},paste=$('#paste').value.trim();
- if(API){const r=await post('/v1/onboard',{picks,paste,listenbrainz:$('#lbuser').value.trim()||undefined,lastfm:$('#lfuser').value.trim()||undefined,layer:st.layer});st.pid=r.pid;queue=r.tracks||[];showRadio(r.summary)}
+ if(API){const r=await post('/v1/onboard',{picks,paste,listenbrainz:$('#lbuser').value.trim()||undefined,layer:st.layer});st.pid=r.pid;queue=r.tracks||[];showRadio(r.summary)}
  else{st.p=onboard([fromPicks(picks),paste&&fromPaste(paste)],{tier:TIER,layer:st.layer,sources:['picks',paste&&'paste'].filter(Boolean)});queue=(await next(st.p,src,{n:5})).tracks;showRadio(summary(st.p))}
  dial($('#dial2'))};
 async function refill(reset){if(reset)queue=queue.filter(t=>t.done);const r=API?await post('/v1/next',{pid:st.pid,n:5,layer:st.layer}):await next(st.p,src,{n:5});queue.push(...(r.tracks||[]));drawQ();if(!API)drawBars(summary(st.p))}

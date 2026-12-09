@@ -54,11 +54,11 @@ export const LAYERS = [
 export const REWARD = { like: [2, 0], full: [0.55, 0], part: [0.2, 0], skip: [0, 0.3], fast: [0, 0.8], far: [0, 1.6], ban: [0, 3] };
 
 /* Free vs paid. What is gated here is my guess, starting from what rr.js 6.19.1 gates
-   (LOCKED(): 150 vs 1000 history artists) but with Last.fm/Spotify import free, as proposed
+   (LOCKED(): 150 vs 1000 history artists) but with ListenBrainz/Spotify import free, as proposed
    in the project's tiers plan. Depth (Void, more history, more profiles) is what you pay for. [guess] */
 export const TIERS = {
-  free: { historyArtists: 150, lovedTracks: true, layers: [0, 1, 2], profiles: 1, queue: 5, explain: 'short' },
-  paid: { historyArtists: 1000, lovedTracks: true, layers: [0, 1, 2, 3], profiles: 8, queue: 20, explain: 'full' },
+  free: { historyArtists: 150, layers: [0, 1, 2], profiles: 1, queue: 5, explain: 'short' },
+  paid: { historyArtists: 1000, layers: [0, 1, 2, 3], profiles: 8, queue: 20, explain: 'full' },
 };
 
 const DAY = 864e5, HALF = 21; /* taste half-life in days [rr] */
@@ -88,7 +88,7 @@ export function newProfile(tier = 'free') {
     ban: [],          /* normalised artist names never to play */
     plays: [],        /* last plays {s: scene, k: kind, a: artist, n: isNew, t} */
     recent: [],       /* last artists served, to avoid repeats */
-    sources: [],      /* what onboarding used, e.g. ['lastfm:rj', 'paste'] */
+    sources: [],      /* what onboarding used, e.g. ['listenbrainz', 'paste'] */
   };
 }
 

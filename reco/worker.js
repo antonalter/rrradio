@@ -3,20 +3,20 @@
 
    Why a server at all, when core.js also runs in the client:
    - one cache of MusicBrainz/ListenBrainz answers for every listener (fewer calls, faster first track)
-   - API keys (Last.fm, Spotify client secret, Lemon Squeezy) stay in env vars, out of client builds
+   - API keys (Spotify client secret, license checks) stay in env vars, out of client builds
    - one profile follows the listener from Telegram to Chrome to the web
    Clients may still run core.js locally (the extension does today) and sync the profile here.
 
-   POST /v1/onboard   {picks?:{artists,scenes}, paste?, listenbrainz?, lastfm?, spotifyToken?, layer?, license?}
+   POST /v1/onboard   {picks?:{artists,scenes}, paste?, listenbrainz?, spotifyToken?, layer?, license?}
                       -> {pid, summary, tracks}
    POST /v1/next      {pid, n?, layer?}            -> {tracks}
    POST /v1/feedback  {pid, track, kind}           -> {summary}
    GET  /v1/profile?pid=...                        -> {summary, profile}
 
-   Bindings: PROFILES (KV), CACHE (KV). Secrets: LASTFM_KEY, LEMON_STORE_ID, CONTACT (for the User-Agent). */
+   Bindings: PROFILES (KV), CACHE (KV). Secrets: LEMON_STORE_ID, CONTACT (for the User-Agent). */
 import { next, learn, summary, LAYERS } from './core.js';
 import { brainzSource } from './sources.js';
-import { onboard, fromPicks, fromPaste, fromListenBrainz, fromLastfm, fromSpotify } from './onboard.js';
+import { onboard, fromPicks, fromPaste, fromListenBrainz, fromSpotify } from './onboard.js';
 
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } });
 const kvStore = kv => ({ get: k => kv.get(k, 'json'), put: (k, v) => kv.put(k, JSON.stringify(v), { expirationTtl: 60 * 864e2 }) });
@@ -50,7 +50,6 @@ export default {
       if (body.picks) { parts.push(fromPicks(body.picks)); used.push('picks'); }
       if (body.paste) { parts.push(fromPaste(body.paste)); used.push('paste'); }
       if (body.listenbrainz) { parts.push(await fromListenBrainz(body.listenbrainz, { fetchJson, tier })); used.push('listenbrainz'); }
-      if (body.lastfm) { parts.push(await fromLastfm(body.lastfm, { fetchJson, apiKey: env.LASTFM_KEY, tier })); used.push('lastfm'); }
       if (body.spotifyToken) { parts.push(await fromSpotify(body.spotifyToken, { fetchJson })); used.push('spotify'); }
       const p = onboard(parts, { tier, layer: body.layer ?? 1, sources: used });
       const pid = crypto.randomUUID().replace(/-/g, '');

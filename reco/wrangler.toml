@@ -7,4 +7,4 @@ kv_namespaces = [
   { binding = "PROFILES", id = "TODO" },
   { binding = "CACHE", id = "TODO" },
 ]
-# secrets (wrangler secret put ...): LASTFM_KEY, LEMON_STORE_ID, CONTACT
+# secrets (wrangler secret put ...): LEMON_STORE_ID, CONTACT

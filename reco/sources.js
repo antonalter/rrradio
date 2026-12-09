@@ -1,7 +1,7 @@
 /* Data sources for rrreco. All return plain arrays and never throw (empty on failure).
 
    Default source: MusicBrainz + ListenBrainz, the same endpoints the extension
-   switched to in 6.15.0 after Last.fm refused its key (error 33, 19.11.2026).
+   switched to in 6.15.0. rrreco has no Last.fm code.
    MusicBrainz core data is CC0; ListenBrainz similar-artist data is MetaBrainz's.
    Commercial use: MetaBrainz asks commercial users to sign up as supporters (to confirm).
 

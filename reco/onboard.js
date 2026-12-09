@@ -5,7 +5,7 @@
    Order in the UI (fastest and most reliable first):
      1. Pick 3+ artists or scenes (no account; always works)
      2. Paste a playlist or a list of songs (text, any service)
-     3. ListenBrainz or Last.fm username (public history, no login)
+     3. ListenBrainz username (public history, no login)
      4. Spotify login (only 5 test users until Spotify grants extended access; see README) */
 import { newProfile, addSeed, addTag, SCENES, TAG2S, TIERS, nm } from './core.js';
 
@@ -43,7 +43,7 @@ export function fromPaste(text) {
   return { artists, tags: [], known: artists.map(a => a.name) };
 }
 
-/* 3a. ListenBrainz username: public stats, no key needed. */
+/* 3. ListenBrainz username: public stats, no key needed. */
 export async function fromListenBrainz(user, { fetchJson, tier = 'free' }) {
   const lim = TIERS[tier].historyArtists, u = encodeURIComponent(user);
   const [all, recent] = await Promise.all([
@@ -52,26 +52,6 @@ export async function fromListenBrainz(user, { fetchJson, tier = 'free' }) {
   ]);
   const A = all?.payload?.artists || [], R = recent?.payload?.artists || [];
   return { artists: R.map(a => ({ name: a.artist_name, w: 2 })), tags: [], known: A.map(a => a.artist_name) };
-}
-
-/* 3b. Last.fm username. Must run on the server: the key stays in an env var, never in a client build.
-   Last.fm's API terms are non-commercial unless you have an agreement with them (to confirm). */
-export async function fromLastfm(user, { fetchJson, apiKey, tier = 'free' }) {
-  if (!apiKey) return { artists: [], tags: [], known: [], error: 'no Last.fm key on the server' };
-  const lim = TIERS[tier].historyArtists;
-  const q = p => fetchJson('https://ws.audioscrobbler.com/2.0/?' + new URLSearchParams({ ...p, user, api_key: apiKey, format: 'json' })).catch(() => ({}));
-  const [all, recent, tags, loved] = await Promise.all([
-    q({ method: 'user.gettopartists', period: 'overall', limit: lim }),
-    q({ method: 'user.gettopartists', period: '3month', limit: 40 }),
-    q({ method: 'user.gettoptags', limit: 60 }),
-    TIERS[tier].lovedTracks ? q({ method: 'user.getlovedtracks', limit: 100 }) : Promise.resolve({}),
-  ]);
-  if (all?.error) return { artists: [], tags: [], known: [], error: all.message || 'Last.fm error ' + all.error };
-  return {
-    artists: [...(recent.topartists?.artist || []).map(a => ({ name: a.name, w: 2 })), ...(loved.lovedtracks?.track || []).map(t => ({ name: t.artist.name, w: 1 }))],
-    tags: (tags.toptags?.tag || []).map(t => ({ name: t.name, w: 0.5 })),
-    known: (all.topartists?.artist || []).map(a => a.name),
-  };
 }
 
 /* 4. Spotify: the client does the PKCE login (the extension already has it in bg.js) and passes

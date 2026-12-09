@@ -16,7 +16,7 @@ plain-JS modules that run anywhere:
 |---|---|---|
 | `core.js` | Taste model, novelty dial, candidate generation, feedback learning. No network. | everywhere |
 | `sources.js` | MusicBrainz + ListenBrainz adapter with caching and rate limits | everywhere |
-| `onboard.js` | Fast setup: picks, pasted playlist, ListenBrainz/Last.fm username, Spotify | everywhere (Last.fm: server only) |
+| `onboard.js` | Fast setup: picks, pasted playlist, ListenBrainz username, Spotify | everywhere |
 | `worker.js` | Shared service: `/v1/onboard`, `/v1/next`, `/v1/feedback`, `/v1/profile` | Cloudflare Worker |
 | `setup.html` | The 30-second setup screen plus a rate-and-retune queue | browser, Telegram webview |
 | `test/` | 12 tests, `npm test` (Node 20+) | Node |
@@ -24,7 +24,7 @@ plain-JS modules that run anywhere:
 ```
  Chrome extension ─┐                      ┌─ MusicBrainz (artist ids, CC0)
  Web app ──────────┼─> rrreco Worker ─────┼─ ListenBrainz (similar artists, tags, top tracks)
- Telegram app ─────┘   core.js + KV cache └─ Last.fm / Spotify (import only, keys stay on server)
+ Telegram app ─────┘   core.js + KV cache └─ Spotify (import only, secrets stay on server)
 ```
 
 Clients can also run `core.js` locally and only sync the profile (the extension works this way
@@ -53,20 +53,16 @@ most of the queue within 60 tracks.
 1. **Pick** 1+ artists and/or scenes. No account, always works.
 2. **Paste a playlist**: "Artist - Title" lines, "Title by Artist", numbered lists, Exportify CSV.
    Playlist links (Spotify/Apple/YouTube) are skipped for now: TODO, resolve them on the server.
-3. **Username**: ListenBrainz (public, free) or Last.fm (server key).
+3. **Username**: ListenBrainz (public, free).
 4. **Spotify login**: kept, but see the flag below.
 
 ## Flags: please read
 
-- **Last.fm key**: the extension still ships one, XOR-obfuscated in `cfg.js` and decoded in `bg.js`.
-  Anyone can recover it. rr.js notes Last.fm has refused that key since 19.11.2026 (error 33), so it
-  should be revoked and replaced. In rrreco the key lives only in the Worker's `LASTFM_KEY` secret.
-  Last.fm's API terms only allow non-commercial use without a separate deal with them (I couldn't
-  load the terms page to quote it, so confirm before the paid tier uses Last.fm data).
-- **The brief said "Last.fm similar artists", but since 6.15.0 the extension takes similar
-  artists, tags and top tracks from ListenBrainz/MusicBrainz.** rrreco does the same. MusicBrainz
-  core data is CC0. MetaBrainz asks commercial users to contact them; plan on a supporter agreement
-  before charging.
+- **No Last.fm.** rrreco has no Last.fm code (Anton's decision, 9 Dec 2026). Similar artists, tags
+  and top tracks come from ListenBrainz/MusicBrainz, as in the extension since 6.15.0. The extension
+  itself still ships an old Last.fm key, XOR-obfuscated in `cfg.js`, which should be revoked when the
+  extension's Last.fm code is removed. MusicBrainz core data is CC0. MetaBrainz asks commercial users
+  to contact them; plan on a supporter agreement before charging.
 - **Spotify login** is limited to 5 users per app in development mode and needs Premium (Spotify,
   Feb 2026). It can't be the main onboarding path for a public product until Spotify grants extended
   access, which is why paste and picks come first.
@@ -75,7 +71,7 @@ most of the queue within 60 tracks.
   this repo (`~/claude_process/irradiation` on the owner's Mac, per `rr.py`). Moving it into the
   repo would let the extension import `reco/core.js` instead of keeping a second copy.
 - **Tier split** (`TIERS` in core.js) is a guess: free = Core/Orbit/Drift, 150 history artists,
-  imports (Last.fm, Spotify, loved tracks), 1 profile, short "why"; paid = Void, 1000 history
+  imports (ListenBrainz, Spotify), 1 profile, short "why"; paid = Void, 1000 history
   artists, 8 profiles, full explanations. The paid check still uses Lemon Squeezy like bg.js; it is
   one function (`tierFor` in worker.js) to swap for Polar or Telegram Stars.
 
