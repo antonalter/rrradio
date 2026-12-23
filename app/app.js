@@ -26,7 +26,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('rr-app-' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem('rr-app-' + k, JSON.stringify(v)) } catch (e) { } }
 };
-const S = { data: null, ch: null, on: false, own: null, front: false, ride: null, depth: store.get('depth', 'Orbit'), layers: store.get('layers', true), view: store.get('view', 'platform'), admin: /admin/.test(location.hash) };
+const S = { data: null, ch: null, on: false, own: null, front: false, ride: null, depth: store.get('depth', 'Orbit'), layers: store.get('layers', true), view: store.get('view', 'platform'), admin: /admin/.test(location.hash), air: store.get('air', false) };
 const TG = window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram.WebApp.platform !== 'unknown' ? Telegram.WebApp : null;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') };
@@ -80,13 +80,15 @@ function upcoming(k) {
 /* Two ways to listen. Live: the same for everyone, the server says what is on and since when, and each phone plays that record
    from the same second. Your own line: the moment you press back, forward, "not for me", Not the vibe or Focus, the station goes on
    just for you (S.own), and "back to live" returns to the common stream. Both play in YouTube's own player on the screen
-   (players.js). No stream of our own. */
+   (players.js). With the owner's key Live is the station's own stream from the radio server (S.air), as it was before 6.20. */
 const PL = window.RRPlay; let playing = null, misses = 0;
 PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
 PL.on('ended', () => { if (S.own) next('end'); else { playing = null; poll() } });
 PL.on('state', s => { if (s === 'playing') misses = 0 });
-PL.on('error', () => {
+PL.on('remote', k => { if (PL.kind === 'air') k === 'play' ? S.on || listen() : stop() });   /* the lock screen */
+PL.on('error', x => {
   if (!S.on) return;
+  if (x && x.svc === 'air') { stop(); toast(x.code === 'tap' ? 'Tap play once more' : 'The radio server does not answer. Try again in a minute'); return }
   /* not on YouTube, or its owner does not allow embedding. Six in a row is a fault, not a record: stop there */
   if (S.own && ++misses < 6) { const n = nowOn(); setTimeout(() => { if (S.own && nowOn() === n) next('gone') }, 400) }
   else toast(S.own ? 'YouTube is not answering. Try again in a minute' : 'This one is not on YouTube · the next record comes on its own');
@@ -95,9 +97,10 @@ const nowOn = () => S.own ? S.own.L[S.own.i] : (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
   const n = nowOn(); if (!S.on || !n) return;
+  if (S.air && !S.own) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
   const key = S.ch + '|' + n.id + (S.own ? '|' + S.own.i : ''); if (playing === key) return; playing = key;
   PL.follow($('.art'));
-  if (S.own) { S.t0 = Date.now(); await PL.load(onAir(n), 0, true); return }
+  if (S.own) { const from = S.own.at || 0; S.own.at = 0; S.t0 = Date.now(); await PL.load(onAir(n), from, true); return }
   const at = Math.max(0, Date.now() / 1e3 - n.started);
   if (n.dur && at > n.dur - 2) return;                         /* it is about to change: the next poll brings it */
   await PL.load(onAir(n), at, true);
@@ -163,6 +166,13 @@ function refill(O) {
     }).catch(() => { }).finally(() => { if (O.busy === job) O.busy = null });
   job.turn = turn; return O.busy = job;
 }
+/* your own line begins with the record that is on. YouTube just goes on with it; our own stream would run on into the next one,
+   so the record moves over to YouTube at the same second */
+function carry(O) {
+  if (!playing) return;
+  if (PL.kind !== 'air') { playing += '|0'; return }
+  O.at = Math.max(0, Date.now() / 1e3 - O.L[0].started); playing = null; tune();
+}
 const turnTo = (O, focus) => { O.focus = focus; O.q = []; O.turn++ };
 let moving = false;
 async function next(kind = 'skip') {
@@ -187,14 +197,24 @@ function prev() {
 }
 /* My radio: the record goes on, what comes after it is only yours */
 function mine() {
-  if (S.own || !nowOn() || moving) return; const O = ownLine(); if (playing) playing += '|0';
+  if (S.own || !nowOn() || moving) return; const O = ownLine(); carry(O);
   turnTo(O, ''); mode(); refill(O);
+}
+/* the owner's air: the key is checked by the radio server once and stays in this browser */
+async function air(key) {
+  const k = key || taste.get('okey', ''); if (S.air) { S.air = false } else {
+    const ok = await fetch(API + '/api/admin/metrics', { headers: { 'X-Key': k } }).then(r => r.status, () => 0);
+    if (ok !== 200) { toast(ok === 401 ? 'The key was not accepted' : 'The radio server does not answer'); return }
+    taste.set('okey', k); S.air = true;
+  }
+  store.set('air', S.air); sheetSettings(); toast(S.air ? 'Live now comes from the radio server' : 'Live plays through YouTube');
+  if (!S.own) { playing = null; if (S.on) tune(); screen_() }
 }
 function live() { if (!S.own) return; closeSheet(); S.own = null; playing = null; showTrack(true); if (S.on) tune() }
 async function focus() {
   const n = nowOn(); if (!n || moving) return;
   if (S.own && S.own.focus) { turnTo(S.own, ''); mode(); toast('Focus off'); refill(S.own); return }
-  const was = !!S.own, O = ownLine(), a = lead(n.artist); if (!was && playing) playing += '|0';   /* the record keeps playing */
+  const was = !!S.own, O = ownLine(), a = lead(n.artist); if (!was) carry(O);   /* the record keeps playing */
   turnTo(O, a); signal('focus', { artist: a }); mode(); toast('Focus: ' + a + ' and who their listeners play');
   app.classList.add('gather'); try { await refill(O) } finally { app.classList.remove('gather') } if (S.own !== O || O.focus !== a) return;
   if (!O.q.length) { turnTo(O, ''); mode(); toast('No close neighbours of ' + a + ' in the library yet'); refill(O) }
@@ -322,7 +342,7 @@ function like() {
   toast(on ? '♥ Kept · it teaches your line' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
 }
 const ACT = {
-  play: () => S.on ? stop() : listen(), like, next: () => next(), prev, focus, live, mine,
+  play: () => S.on ? stop() : listen(), like, next: () => next(), prev, focus, live, mine, air: () => air(($('.okey') || {}).value),
   nope: () => { const n = nowOn(); if (!n) return; const x = taste.get('nope', {}); x[n.id] = 1; taste.set('nope', x); signal('nope'); toast('You won’t hear this one again'); next('nope') },
   /* away from this sound: the artist steps back for this line, and what was queued after it goes */
   notvibe: () => { const n = nowOn(), O = n && ownLine(); if (!O || moving) return; signal('notvibe'); O.ban.push(lead(n.artist)); turnTo(O, ''); toast('Not the vibe · turning away from this sound'); next('notvibe') },
@@ -660,13 +680,14 @@ async function sheetRead() {
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['blue', 'Blue']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">Each record plays in YouTube’s own player, in the scene. On pause the cover comes back.</p>
+   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">${S.air ? 'Live comes straight from the radio server. My radio plays in YouTube’s own player.' : 'Each record plays in YouTube’s own player, in the scene. On pause the cover comes back.'}</p>
    ${PL.services().includes('apple') ? `<a class="row" href="feed.html" data-out="feed.html"><div><b>Your own Apple Music</b><small>in Swipe: tap the ♥ counter, then Plays through</small></div><span class="m">›</span></a>` : ''}
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live and My radio</b><small>Live is one stream for everyone; My radio is built around what you keep and skip</small></div><span class="m">›</span></button>
    <a class="row" href="feed.html"><div><b>Swipe — your own</b><small>one record at a time: keep, skip, it learns you · Spotify likes in and out</small></div><span class="m">›</span></a>
    <button class="row" data-act="about"><div><b>Personal mode and depth</b><small>Core, Orbit, Drift, Void and your depot</small></div><span class="m">Deepot ›</span></button>
    ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
+   <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream, without YouTube</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
 }
 function pickDepth(d) {

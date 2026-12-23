@@ -1,8 +1,9 @@
 /* rrradio players · 23.12.2026
-   One small interface over the official players, so the city and the feed never touch a media file of their own:
+   One small interface over the official players, one per service:
      YouTube   the IFrame Player API, shown on the record (YouTube's rules want the player seen, ≥200×200)
      Apple     the listener's own Apple Music subscription: MusicKit JS v3. Swipe feed only.
-   rrradio only picks the records; the sound always comes from the service, with its ads, counts and royalties.
+     Air       the station's own stream from the radio server, only behind the owner's key.
+   For listeners rrradio only picks the records; the sound comes from the service, with its ads, counts and royalties.
 
    The services' terms, read 23.12.2026. Check them again before changing any of this:
    - Apple (Developer Program License Agreement 3.3.6 D): no payment for, or indirect monetising of, access to Apple Music,
@@ -20,6 +21,7 @@
    RRPlay.on('ended' | 'state' | 'error', fn)
    RRPlay.volume(0..100)            YouTube only; without a value it tells the saved one
    RRPlay.showing()                 true once a YouTube record is on the screen
+   RRPlay.air(station, now)         the station live from the radio server (owner only), no seeking; now = { id, title, artist, cover }
    RRPlay.energy(now)               { bass, flux, spec[32] } — the services give no audio data, so the visuals get a soft pulse
 
    To switch Apple Music on: put the MusicKit key into the worker (radio/tunnel/worker.js, /api/musickit-token), then set
@@ -154,8 +156,50 @@
     paused() { return !this.mk || !this.mk.isPlaying }, stop() { this.seq++; this.over = true; this.mk && this.mk.stop() }
   };
 
+  /* ---------- the station itself, live from the radio server (23.12.2026) ----------
+     One endless MP3 per station: what everyone hears at this moment, so there is no seeking. Only for the owner's key (app.js):
+     the server's library has no rights marked, so listeners get the same air through YouTube's player. */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const AIR = {
+    a: null, st: null, on: false, tries: 0, seen: 0, last: 0, an: null, cx: null, bins: null, avg: 0,
+    el() {
+      if (this.a) return this.a;
+      const a = this.a = new Audio(); a.preload = 'none'; a.crossOrigin = 'anonymous'; this.volume(get('vol', 100));
+      a.addEventListener('playing', () => { this.tries = 0; if (this.on) emit('state', 'playing') });
+      a.addEventListener('error', () => this.again()); a.addEventListener('ended', () => this.again());
+      /* a stream can also just stand still, without an error */
+      setInterval(() => { if (!this.on || a.paused) return; if (a.currentTime !== this.last) { this.last = a.currentTime; this.seen = Date.now() } else if (Date.now() - this.seen > 12000) this.again() }, 3000);
+      return a;
+    },
+    graph() {   /* iPhones silence sound that goes through Web Audio when the screen locks: there the visuals keep the soft pulse */
+      if (IOS) return; if (this.cx) { this.cx.resume(); return }
+      try { const C = this.cx = new (window.AudioContext || window.webkitAudioContext)(), an = C.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7; C.createMediaElementSource(this.a).connect(an); an.connect(C.destination); this.an = an; this.bins = new Uint8Array(128); C.resume() } catch (e) { }
+    },
+    load(st) { this.st = st; this.on = true; this.tries = 0; return this.start() },
+    start() {
+      const a = this.el(); clearTimeout(this.T); this.seen = Date.now(); a.src = `${API}/stream/${this.st}.mp3?t=${Date.now()}`; this.graph(); emit('state', 'loading');
+      return a.play().then(() => true, e => { if (this.on && e.name === 'NotAllowedError') emit('error', { svc: 'air', code: 'tap' }); return false });
+    },
+    again() { if (!this.on) return; clearTimeout(this.T); if (++this.tries > 3) { emit('error', { svc: 'air', code: 'off' }); return } this.seen = Date.now(); this.T = setTimeout(() => this.on && this.start(), this.tries * 1500) },
+    pause() { this.on = false; clearTimeout(this.T); if (this.a) { this.a.pause(); this.a.removeAttribute('src'); this.a.load() } emit('state', 'paused') },
+    play() { return this.load(this.st) }, stop() { this.pause(); this.meta(null) }, seek() { }, time: () => 0, dur: () => 0,
+    paused() { return !this.on || !this.a || this.a.paused || this.a.readyState < 3 },
+    volume(v) { if (this.a) this.a.volume = Math.max(0, Math.min(1, v / 100)) },
+    /* the lock screen: what is on, play and pause; the live air has no other buttons */
+    meta(t) {
+      const m = navigator.mediaSession; if (!m || !window.MediaMetadata) return;
+      try { m.metadata = t && new MediaMetadata({ title: t.title || '', artist: t.artist || '', album: t.album || 'rrradio', artwork: t.cover ? [{ src: `${API}/api/cover/${t.id}`, sizes: '512x512' }] : [] });
+        for (const k of ['play', 'pause']) m.setActionHandler(k, t && (() => emit('remote', k))) } catch (e) { }
+    },
+    energy() {
+      this.an.getByteFrequencyData(this.bins); const b = this.bins, spec = new Float32Array(32); for (let i = 0; i < 32; i++) spec[i] = (b[i * 3] + b[i * 3 + 1] + b[i * 3 + 2]) / 765;
+      const bass = (b[1] + b[2] + b[3] + b[4]) / 1020, flux = Math.max(0, bass - this.avg); this.avg += (bass - this.avg) * .12;
+      return { on: true, bass, flux: Math.min(1, flux * 3), beat: flux > .12, spec };
+    }
+  };
+
   /* ---------- the one interface ---------- */
-  const B = { yt: YTP, apple: AM };
+  const B = { yt: YTP, apple: AM, air: AIR };
   const RR = {
     kind: 'yt', cfg: CFG,
     names: { yt: 'YouTube', apple: 'Apple Music' },
@@ -172,11 +216,15 @@
     async connect(k) { if (k === 'apple') return AM.login() },
     warm: () => { if (RR.kind === 'apple') RR.prepare(); return YTP.boot() },
     /* 0 to 100, remembered; iPhones and iPads leave the volume to their own buttons */
-    volume(v) { if (v == null) return get('vol', 100); set('vol', v); YTP.volume(v) },
+    volume(v) { if (v == null) return get('vol', 100); set('vol', v); YTP.volume(v); AIR.volume(v) },
+    /* the live air of a station, from the radio server; the next load() goes back to YouTube */
+    air(st, now) { if (RR.kind !== 'air') { try { B[RR.kind].stop() } catch (e) { } RR.kind = 'air' } AIR.meta(now); return AIR.load(st) },
+    airMeta: now => AIR.meta(now),
     showing: () => RR.kind === 'yt' && !!YTP.want && !!YTP.p,
     follow(el) { YTP.el = el; YTP.place() },
     on(n, f) { (ev[n] = ev[n] || []).push(f) },
     async load(t, at, play) {
+      if (RR.kind === 'air') { AIR.stop(); RR.kind = 'yt' }
       try { return await B[RR.kind].load(t, at, play) }
       catch (e) {
         console.warn('rrplay', RR.kind, e);
@@ -189,6 +237,7 @@
     seek: s => B[RR.kind].seek(s), time: () => B[RR.kind].time(), dur: () => B[RR.kind].dur(), paused: () => B[RR.kind].paused(),
     /* no audio data from any service: a slow, musical-looking pulse instead, only while it plays (GUESS: 120 bpm feel) */
     energy(now) {
+      if (RR.kind === 'air' && AIR.an && !AIR.paused()) return AIR.energy();
       const on = !RR.paused(), t = now / 1000, beat = Math.pow(Math.max(0, Math.cos(t * Math.PI * 2)), 8);
       const spec = new Float32Array(32);
       if (on) for (let i = 0; i < 32; i++) spec[i] = Math.max(0, .45 - i / 70 + .18 * Math.sin(t * (1.3 + i * .21) + i) + (i < 6 ? beat * .4 : 0));
