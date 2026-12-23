@@ -18,6 +18,8 @@ async function base(){if(BASE)return BASE;if(!C.remote)return BASE=C.base.replac
  return BASE=WORKER}
 async function api(p,o={}){const b=await base();const r=await fetch(b+p,{...o,headers:{'X-Key':C.key||"",'Content-Type':'application/json',...(o.headers||{})}});
  if(r.status===401)throw new Error('Wrong key');const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
+/* the stream over the internet needs a pass (radio/server.py, may_hear); on this Mac it does not */
+const airq=async()=>{if(/^https?:\/\/(localhost|127\.)/.test(await base()))return'';try{return'?pass='+(await api('/api/admin/pass')).pass}catch{return''}};
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
 async function reach(){const tried=[];const c=[];const b0=await base();c.push(b0);for(const u of ['http://localhost:8800','http://127.0.0.1:8800'])if(!c.includes(u))c.push(u);
  for(const u of c){tried.push(u);try{const r=await fetch(u+'/api/stations',{cache:'no-store'});if(r.ok){BASE=u;return{ok:u,tried}}}catch{}}
@@ -106,7 +108,7 @@ function live(){const m=$('#main');if(!$('#lv')){const A2=document.createElement
   <div class="row" id="lvs">${ST.map(([k,n])=>`<button class="chip ${LV.st===k?'on':''}" data-lst2="${k}">${n}</button>`).join('')}</div>
   <div class="row" style="margin:14px 0"><button class="btn go" data-a="lv-play">Listen</button><audio id="lva" controls preload="none" style="height:36px;max-width:100%"></audio></div><div id="lv"><div id="lvp"></div></div>`}
  $$('#lvs [data-lst2]').forEach(b=>b.classList.toggle('on',b.dataset.lst2===LV.st));lvPanel()}
-async function lvSwitch(k){LV.st=k;LV.sel=null;LV.tid=null;const a=$('#lva');if(a&&!a.paused){a.src=(await base())+`/stream/${k}.mp3`;a.play().catch(()=>{})}live()}
+async function lvSwitch(k){LV.st=k;LV.sel=null;LV.tid=null;const a=$('#lva');if(a&&!a.paused){a.src=(await base())+`/stream/${k}.mp3`+await airq();a.play().catch(()=>{})}live()}
 /* ---------------------------------------------------------------- find tracks for the gaps (ListenBrainz tag radio) */
 const TAGS={fresh:['indie','electronic'],clock:['ambient','modern classical','drone'],global:['afrobeat','cumbia','highlife','world'],club:['house','techno','electro','uk garage'],cellar:['industrial','experimental','noise','dark ambient'],tube:['post-punk','psychedelic','shoegaze','krautrock']};
 const LBA='https://api.listenbrainz.org/1/',lbj=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -219,7 +221,7 @@ const l2=e.target.closest('[data-lst2]');if(l2){lvSwitch(l2.dataset.lst2);return
  const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
  try{
   if(k==='rep-clear'){await chrome.storage.local.set({reports:[]});await repLoad();draw()}
-  else if(k==='lv-play'){const au=$('#lva');au.src=(await base())+`/stream/${LV.st}.mp3`;au.play().catch(x=>flash('Cannot play: '+x.message))}
+  else if(k==='lv-play'){const au=$('#lva');au.src=(await base())+`/stream/${LV.st}.mp3`+await airq();au.play().catch(x=>flash('Cannot play: '+x.message))}
   else if(k==='lv-now'){LV.sel=null;LV.tid=null;lvPanel()}
   else if(k==='lv-save'){const {id}=lvTarget();if(!id)return;if(!LV.ed.stations.length){flash('Pick a station first');return}
    await post('/api/admin/update',{id,artist:$('#lva1').value,title:$('#lva2').value,stations:LV.ed.stations,parts:LV.ed.parts});R[id]=$('#lvr').value;await store();flash('Saved');LV.tid=null;await load()}

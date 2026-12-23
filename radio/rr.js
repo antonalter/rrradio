@@ -302,7 +302,7 @@ function tick() { /* the bar only shows where the track is; a radio can't be scr
 
 /* ============================================================ listening */
 function audioGraph() { if (actx) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); const src = actx.createMediaElementSource(au); an = actx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7; src.connect(an); an.connect(actx.destination); VZ.attach(an) } catch (e) { logErr(e) } }
-function listen() { const s = station(); if (!s) return; au.src = `${BASE}/stream/${s.id}.mp3?t=${Date.now()}${qParam()}`; QW.grace = Date.now() + 12000; audioGraph(); actx?.resume(); au.play().catch(() => { }); S.on = true; $("#gate").classList.add("off"); $("#pp").classList.add("wait"); wake() }
+function listen() { const s = station(); if (!s) return; const ps = airPass(); if (!ps) { airGet(); return } au.src = `${BASE}/stream/${s.id}.mp3?pass=${ps}&t=${Date.now()}${qParam()}`; QW.grace = Date.now() + 12000; audioGraph(); actx?.resume(); au.play().catch(() => { }); S.on = true; $("#gate").classList.add("off"); $("#pp").classList.add("wait"); wake() }
 function stop() { au.pause(); au.removeAttribute("src"); au.load(); S.on = false; $("#pp").classList.add("paused"); R.classList.remove("idle") }
 au.addEventListener("playing", () => { const p = $("#pp"); p.classList.remove("paused", "wait"); lvSet() });
 /* adaptive quality: stalls step down, ten clean minutes step up */
@@ -312,7 +312,7 @@ setInterval(() => { if (!S.on || au.paused || QW.fixed || QW.q === "hi") return;
   if (QW.clean >= 600 && !(c && (c.saveData || /2g/.test(c.effectiveType || "")))) { QW.q = QL[QL.indexOf(QW.q) - 1]; QW.clean = 0; listen() } }, 10000);
 const lvSet = () => { $("#lv").textContent = L("lv") + (QW.q === "hi" ? "" : " · light") };
 
-let retry = 0; const recover = () => { if (!S.on) return; $("#pp").classList.add("wait"); setTimeout(() => S.on && listen(), Math.min(8000, 1000 * ++retry)) };
+let retry = 0; const recover = () => { if (!S.on) return; if (!retry) try { localStorage.removeItem("rr-play-pass") } catch (e) { } /* refused maybe: a new pass */ $("#pp").classList.add("wait"); setTimeout(() => S.on && listen(), Math.min(8000, 1000 * ++retry)) };
 au.addEventListener("error", recover); au.addEventListener("ended", recover);
 function setC(c) { if (c === S.ch) return; if (RRW.tg) try { Telegram.WebApp.HapticFeedback.selectionChanged() } catch (e) { } seenSt.add(c); if (seenSt.size === 3) setTimeout(() => nudge("tour"), 4000); S.mvD = KEYS.indexOf(c) >= KEYS.indexOf(S.ch) ? 1 : -1; S.mvT = performance.now(); S.ch = c; keep("rr-ch", c); sweep(station()?.name || SHORT[c]); render(); if (S.on) listen() }
 au.volume = (+(keep("rr-vol") ?? 80)) / 100; $("#vl").value = Math.round(au.volume * 100); $("#vl").oninput = e => { au.volume = e.target.value / 100; keep("rr-vol", e.target.value) };
@@ -372,6 +372,19 @@ addEventListener("pointermove", wake);
 palApply(); $("#tvp").classList.toggle("on", !!S.vz);
 hallNeed(S.ch); if (!RRW.lite) setTimeout(() => KEYS.forEach(k => hallNeed(k)), 8000); VZ.init(); poll(); setInterval(poll, 10000); setInterval(tick, 500); addEventListener("resize", () => render());
 
+/* 24.12.2026: the radio server plays only to the owner. The admin key goes in a header and buys a pass for two days; the pass goes
+   in the address (an <audio> tag cannot send headers, and the key itself must never be in an address). Same storage as site/app. */
+function airPass() { try { const p = JSON.parse(localStorage.getItem("rr-play-pass") || "null"); return p && p.exp * 1000 - Date.now() > 6e4 ? p.pass : "" } catch (e) { return "" } }
+function airKey() { try { return JSON.parse(localStorage.getItem("rr-feed-okey") || '""') || JSON.parse(localStorage.getItem("rrd_adm") || "{}").key || "" } catch (e) { return "" } }
+async function airBuy(key) {
+  try { const r = await fetch(BASE + "/api/admin/pass", { headers: { "X-Key": key }, cache: "no-store" }); if (!r.ok) return r.status;
+    localStorage.setItem("rr-play-pass", JSON.stringify(await r.json())); localStorage.setItem("rr-feed-okey", JSON.stringify(key)); return 200 } catch (e) { return 0 } }
+async function airGet() { const k = airKey(); if (!k) { stop(); airAsk(); return } const c = await airBuy(k); if (c === 200) listen(); else { stop(); c === 401 ? airAsk() : flash("The radio server does not answer") } }
+function airAsk() { persPop("air"); const p = $("#rrpp"); clearTimeout(p._t);
+  p.innerHTML = `<button class="ib x" title="Close">${I.x}</button><h3>This stream is for the owner</h3><p>Enter the admin key once and it plays here. Everyone else hears the same air in the <a href="../app/" style="color:inherit">rrradio app</a>.</p><form class=b><input type=password autocomplete=off aria-label="Admin key" placeholder="admin key" style="flex:1;min-width:0;padding:10px 14px;border-radius:99px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:16px"><button>Open</button></form>`;
+  p.querySelector(".x").onclick = () => p.classList.remove("on");
+  p.querySelector("form").onsubmit = async e => { e.preventDefault(); const c = await airBuy(p.querySelector("input").value.trim()); if (c === 200) { p.classList.remove("on"); listen() } else flash(c === 401 ? "The key was not accepted" : "The radio server does not answer") } }
+if (airKey() && !airPass()) airBuy(airKey());   /* early, so that Play has it: iPhones want the sound right after the tap */
 /* the popup for the dimmed buttons */
 function depUrl() { return RRW.tg ? "https://antonalter.github.io/rrradio/#depot" : /\/radio\/?$/.test(location.pathname) ? "../#depot" : /\/tg\/?$/.test(location.pathname) ? "../#depot" : "#depot" }
 function persPop(k) { let p = $("#rrpp"); if (!p) { p = document.createElement("div"); p.id = "rrpp"; p.setAttribute("role", "dialog"); R.appendChild(p);

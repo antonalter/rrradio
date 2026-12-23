@@ -83,11 +83,12 @@ function upcoming(k) {
    even loaded (S.air); for everyone else each phone plays the record from the same second in YouTube's own player (players.js). */
 const PL = window.RRPlay; let playing = null;
 PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
+PL.airKey = () => taste.get('okey', '') || deskKey();
 PL.on('ended', () => { playing = null; poll() });
 PL.on('remote', k => { if (PL.kind === 'air') k === 'play' ? S.on || listen() : stop() });   /* the lock screen */
 PL.on('error', x => {
   if (!S.on) return;
-  if (x && x.svc === 'air') { stop(); toast(x.code === 'tap' ? 'Tap play once more' : 'The radio server does not answer. Try again in a minute'); return }
+  if (x && x.svc === 'air') { stop(); toast(x.code === 'tap' ? 'Tap play once more' : x.code === 'key' ? 'The key was not accepted. Settings, Owner' : 'The radio server does not answer. Try again in a minute'); return }
   toast('This record cannot be played here · the next one comes on its own');
 });
 const nowOn = () => (station() || {}).now;
@@ -145,10 +146,10 @@ async function air(key) {
   if (S.air) { setAir(false); toast('Live plays in the scene'); return }
   const k = key || taste.get('okey', '') || deskKey(), ok = await checkKey(k);
   if (ok !== 200) { toast(ok === 401 ? 'The key was not accepted' : 'The radio server does not answer'); return }
-  taste.set('okey', k); setAir(true); toast('Live now comes from the radio server');
+  taste.set('okey', k); await PL.airReady(); setAir(true); toast('Live now comes from the radio server');
 }
 /* the owner who opened the desk in this browser needs no second key; switched off by hand, it stays off */
-async function airByDesk() { const k = deskKey(); if (S.air || !k || store.get('air', null) !== null) return; if (await checkKey(k) === 200 && !S.air) { taste.set('okey', k); setAir(true) } }
+async function airByDesk() { const k = deskKey(); if (S.air || !k || store.get('air', null) !== null) return; if (await checkKey(k) === 200 && !S.air) { taste.set('okey', k); await PL.airReady(); setAir(true) } }
 
 /* ================= signals for the algorithm ================= */
 function signal(kind, extra) {
@@ -655,7 +656,7 @@ if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableV
 document.body.dataset.t = store.get('theme2', '');
 /* inside the home page and nothing chosen yet: as light or dark as the page around it */
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
-ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (!S.air) PL.warm(); airByDesk();
+ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (S.air) PL.airReady(); else PL.warm(); airByDesk();
 const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', EMBED);   /* the first screen of the site's home page */
 poll().then(() => EMBED || firstRun()); setInterval(poll, 10000);
 /* a link to a station (#clock), and the stop cards of the home page around the embedded app */

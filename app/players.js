@@ -22,6 +22,7 @@
    RRPlay.volume(0..100)            YouTube only; without a value it tells the saved one
    RRPlay.showing()                 true once a YouTube record is on the screen
    RRPlay.air(station, now)         the station live from the radio server (owner only), no seeking; now = { id, title, artist, cover }
+   RRPlay.airKey = () => key        the page gives the owner's key; the player trades it for a two-day pass (airReady() does it early)
    RRPlay.energy(now)               { bass, flux, spec[32] } — the services give no audio data, so the visuals get a soft pulse
 
    To switch Apple Music on: put the MusicKit key into the worker (radio/tunnel/worker.js, /api/musickit-token), then set
@@ -175,12 +176,24 @@
       if (IOS) return; if (this.cx) { this.cx.resume(); return }
       try { const C = this.cx = new (window.AudioContext || window.webkitAudioContext)(), an = C.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7; C.createMediaElementSource(this.a).connect(an); an.connect(C.destination); this.an = an; this.bins = new Uint8Array(128); C.resume() } catch (e) { }
     },
+    /* the server plays only to the owner. The key goes in a header and buys a pass for two days; the pass goes in the address,
+       because <audio> cannot send headers and the key itself must not be in an address. Kept here, so that Play starts at once. */
+    pass() { const p = get('pass', null); return p && p.exp * 1000 - Date.now() > 6e4 ? p : null },
+    fetchPass() {
+      return this.pq = this.pq || fetch(API + '/api/admin/pass', { headers: { 'X-Key': RR.airKey() }, cache: 'no-store' })
+        .then(r => { if (r.status === 401) { set('pass', null); return 'key' } if (!r.ok) return 'off'; return r.json().then(p => { set('pass', p); return '' }) })
+        .catch(() => 'off').finally(() => { this.pq = null });
+    },
     load(st) { this.st = st; this.on = true; this.tries = 0; return this.start() },
-    start() {
-      const a = this.el(); clearTimeout(this.T); this.seen = Date.now(); a.src = `${API}/stream/${this.st}.mp3?t=${Date.now()}`; this.graph(); emit('state', 'loading');
+    async start() {
+      const a = this.el(); clearTimeout(this.T); this.seen = Date.now(); this.graph();
+      const my = this.turn = (this.turn || 0) + 1, had = this.pass();
+      if (!had) { emit('state', 'loading'); const e = await this.fetchPass(); if (!this.on || my !== this.turn) return false; if (e === 'key') { emit('error', { svc: 'air', code: 'key' }); return false } if (e) { this.again(); return false } }
+      else if (had.exp * 1000 - Date.now() < 864e5) this.fetchPass();   /* the last day: a fresh one for next time */
+      a.src = `${API}/stream/${this.st}.mp3?pass=${this.pass().pass}&t=${Date.now()}`; emit('state', 'loading');
       return a.play().then(() => true, e => { if (this.on && e.name === 'NotAllowedError') emit('error', { svc: 'air', code: 'tap' }); return false });
     },
-    again() { if (!this.on) return; clearTimeout(this.T); if (++this.tries > 3) { emit('error', { svc: 'air', code: 'off' }); return } this.seen = Date.now(); this.T = setTimeout(() => this.on && this.start(), this.tries * 1500) },
+    again() { if (!this.on) return; clearTimeout(this.T); if (this.tries === 1) set('pass', null); /* refused maybe: a new pass */ if (++this.tries > 3) { emit('error', { svc: 'air', code: 'off' }); return } this.seen = Date.now(); this.T = setTimeout(() => this.on && this.start(), this.tries * 1500) },
     pause() { this.on = false; clearTimeout(this.T); if (this.a) { this.a.pause(); this.a.removeAttribute('src'); this.a.load() } emit('state', 'paused') },
     play() { return this.load(this.st) }, stop() { this.pause(); this.meta(null) }, seek() { }, time: () => 0, dur: () => 0,
     paused() { return !this.on || !this.a || this.a.paused || this.a.readyState < 3 },
@@ -220,6 +233,8 @@
     /* the live air of a station, from the radio server; the next load() goes back to YouTube */
     air(st, now) { if (RR.kind !== 'air') { try { B[RR.kind].stop() } catch (e) { } RR.kind = 'air' } AIR.meta(now); return AIR.load(st) },
     airMeta: now => AIR.meta(now),
+    airKey: () => '',                                      /* the page sets it: where the owner's key is kept */
+    airReady: () => AIR.pass() || AIR.fetchPass(),         /* get the pass before Play is pressed (iPhones want sound right after the tap) */
     showing: () => RR.kind === 'yt' && !!YTP.want && !!YTP.p,
     follow(el) { YTP.el = el; YTP.place() },
     on(n, f) { (ev[n] = ev[n] || []).push(f) },
