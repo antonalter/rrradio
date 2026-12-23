@@ -1,6 +1,6 @@
 /* rrradio app · the design of extension 6.26 since 23.12.2026
    One shell for the site and Telegram. Plain JS, no build step.
-   Sections: config · state · radio data · sound · taste · your own line · signals · station and track · gestures · buttons · ride · stage · train · map · sheets · first run · start */
+   Sections: config · state · radio data · sound · taste · signals · station and track · gestures · buttons · ride · stage · train · map · sheets · first run · start */
 'use strict';
 
 /* ================= config ================= */
@@ -26,7 +26,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('rr-app-' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem('rr-app-' + k, JSON.stringify(v)) } catch (e) { } }
 };
-const S = { data: null, ch: null, on: false, own: null, front: false, ride: null, depth: store.get('depth', 'Orbit'), layers: store.get('layers', true), view: store.get('view', 'platform'), admin: /admin/.test(location.hash), air: store.get('air', false) };
+const S = { data: null, ch: null, on: false, front: false, ride: null, layers: store.get('layers', true), view: store.get('view', 'platform'), admin: /admin/.test(location.hash), air: store.get('air', false) };
 const TG = window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram.WebApp.platform !== 'unknown' ? Telegram.WebApp : null;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') };
@@ -62,7 +62,7 @@ async function poll() {
     S.data = d;
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
-    if (!S.own && now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
+    if (now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
   } catch (e) { if (!S.ch) $('.ti').textContent = 'The radio is resting. Back in a minute' }
 }
 function firstStation() {
@@ -77,42 +77,37 @@ function upcoming(k) {
 }
 
 /* ================= sound ================= */
-/* Two ways to listen. Live: the same for everyone, the server says what is on and since when, and each phone plays that record
-   from the same second. Your own line: the moment you press back, forward, "not for me", Not the vibe or Focus, the station goes on
-   just for you (S.own), and "back to live" returns to the common stream. Both play in YouTube's own player on the screen
-   (players.js). With the owner's key Live is the station's own stream from the radio server (S.air), as it was before 6.20. */
-const PL = window.RRPlay; let playing = null, misses = 0;
+/* One way to listen, since 23.12.2026 again (Anton): the linear air. It is the same for everyone, the server says what is on and
+   since when, and nothing here can change, skip or rewind the record; a listener only changes the station. The personal radio
+   lives in the extension. With the owner's key the sound is the station's own stream from the radio server and YouTube is not
+   even loaded (S.air); for everyone else each phone plays the record from the same second in YouTube's own player (players.js). */
+const PL = window.RRPlay; let playing = null;
 PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
-PL.on('ended', () => { if (S.own) next('end'); else { playing = null; poll() } });
-PL.on('state', s => { if (s === 'playing') misses = 0 });
+PL.on('ended', () => { playing = null; poll() });
 PL.on('remote', k => { if (PL.kind === 'air') k === 'play' ? S.on || listen() : stop() });   /* the lock screen */
 PL.on('error', x => {
   if (!S.on) return;
   if (x && x.svc === 'air') { stop(); toast(x.code === 'tap' ? 'Tap play once more' : 'The radio server does not answer. Try again in a minute'); return }
-  /* not on YouTube, or its owner does not allow embedding. Six in a row is a fault, not a record: stop there */
-  if (S.own && ++misses < 6) { const n = nowOn(); setTimeout(() => { if (S.own && nowOn() === n) next('gone') }, 400) }
-  else toast(S.own ? 'YouTube is not answering. Try again in a minute' : 'This one is not on YouTube · the next record comes on its own');
+  toast('This record cannot be played here · the next one comes on its own');
 });
-const nowOn = () => S.own ? S.own.L[S.own.i] : (station() || {}).now;
+const nowOn = () => (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
   const n = nowOn(); if (!S.on || !n) return;
-  if (S.air && !S.own) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
-  const key = S.ch + '|' + n.id + (S.own ? '|' + S.own.i : ''); if (playing === key) return; playing = key;
+  if (S.air) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
+  const key = S.ch + '|' + n.id; if (playing === key) return; playing = key;
   PL.follow($('.art'));
-  if (S.own) { const from = S.own.at || 0; S.own.at = 0; S.t0 = Date.now(); await PL.load(onAir(n), from, true); return }
   const at = Math.max(0, Date.now() / 1e3 - n.started);
   if (n.dur && at > n.dur - 2) return;                         /* it is about to change: the next poll brings it */
   await PL.load(onAir(n), at, true);
 }
 function listen() {
   if (!S.ch) return;
-  const same = S.own && playing;                               /* your own line goes on from where you paused it */
   S.on = true; S.t0 = Date.now(); ppIcon();
-  if (same) PL.play(); else { playing = null; tune() }
+  playing = null; tune();
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
-function stop() { PL.pause(); if (!S.own) playing = null; S.on = false; ppIcon() }
+function stop() { PL.pause(); playing = null; S.on = false; ppIcon() }
 /* YouTube's player stands in the scene only while it plays: the cover hangs on the wall until then, and again on pause.
    While it stands there nothing may lie over it, so the story, the sheets and the map open beside it or under it (--pr, --pb) */
 function screen_() {
@@ -138,92 +133,27 @@ function learn(n, kind) {
   const seen = taste.get('seen', {}); seen[n.id] = 1; taste.set('seen', seen);
 }
 
-/* ================= your own line ================= */
-const asTrack = x => ({ id: x.id, artist: x.a, title: x.t, dur: x.d, cover: true, why: x.why || '' });
-function ownLine() {
-  if (S.own) return S.own;
-  const n = nowOn(); if (!n) return null;
-  return S.own = { L: [n], i: 0, q: upcoming(), focus: '', ban: [], turn: 0, busy: null };
+/* ================= the owner's air ================= */
+/* the key is checked by the radio server once and stays in this browser; the desk on this site keeps the same key */
+const deskKey = () => { try { return JSON.parse(localStorage.getItem('rrd_adm') || '{}').key || '' } catch (e) { return '' } };
+const checkKey = k => fetch(API + '/api/admin/metrics', { headers: { 'X-Key': k } }).then(r => r.status, () => 0);
+function setAir(on) {
+  if (S.air === on) return; S.air = on; store.set('air', on); if ($('.sheet.on .okey,.sheet.on [data-act=air]')) sheetSettings();
+  playing = null; if (S.on) tune(); screen_();
 }
-/* the server ranks its library for this listener (/api/next, the same core as the feed). Focus sends one artist as the whole
-   taste: the answer is that artist, their neighbours and the neighbours' neighbours, by who is listened to together */
-function refill(O) {
-  if (O.busy && O.busy.turn === O.turn) return O.busy;          /* O.turn moves on when the wish changes: older answers are dropped */
-  const F = O.focus, turn = O.turn, ids = () => O.L.concat(O.q).map(t => t.id), w = taste.get('w', { st: {}, ar: {} });
-  const deep = F ? '' : S.depth, kept = taste.get('likes', []).map(l => lead(l.a)), far = deep === 'Drift';
-  const body = { n: F || deep ? 20 : 8, st: F ? null : S.ch, w: F ? { st: {}, ar: { [nm(F)]: 4 } } : far ? { st: w.st, ar: {} } : w, sp: F || far ? {} : taste.get('sp', {}), likes: F ? [F] : far ? [] : taste.get('likes', []).slice(0, 200).map(l => l.a), liked_ids: [],
-    nope: Object.keys(taste.get('nope', {})), seen: Object.keys(taste.get('seen', {})).slice(-400), deck: ids(), recent: O.L.slice(-12).map(t => t.artist), ban: far ? O.ban.concat(kept, Object.keys(w.ar || {})) : O.ban };
-  const job = fetch(API + '/api/next', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined })
-    .then(r => r.json()).then(r => {
-      if (O.turn !== turn) return;
-      const have = new Set(ids()); let I = (r.items || []).filter(x => !have.has(x.id));
-      if (F) I = I.filter(x => /^(close to|neighbour of|you kept)/.test(x.why || ''));   /* only what is really near; the rest is padding */
-      /* depth: Core keeps to the artists you keep and the closest to them, Orbit to their neighbours, Drift leaves them all behind.
-         The rest of the answer stands behind these, so a new listener's line never runs dry */
-      const near = { Core: /^(you kept|from your|close to)/, Orbit: /^(neighbour of|close to)/ }[deep];
-      if (near) I = I.filter(x => near.test(x.why || '')).concat(I.filter(x => !near.test(x.why || '')));
-      O.q.push(...(F ? I : I.slice(0, 8)).map(asTrack));
-    }).catch(() => { }).finally(() => { if (O.busy === job) O.busy = null });
-  job.turn = turn; return O.busy = job;
-}
-/* your own line begins with the record that is on. YouTube just goes on with it; our own stream would run on into the next one,
-   so the record moves over to YouTube at the same second */
-function carry(O) {
-  if (!playing) return;
-  if (PL.kind !== 'air') { playing += '|0'; return }
-  O.at = Math.max(0, Date.now() / 1e3 - O.L[0].started); playing = null; tune();
-}
-const turnTo = (O, focus) => { O.focus = focus; O.q = []; O.turn++ };
-let moving = false;
-async function next(kind = 'skip') {
-  const n = nowOn(); if (!n || S.ride || moving) return;
-  if (kind !== 'gone') { heard(kind === 'end'); learn(n, kind) }
-  const O = ownLine(); moving = true;
-  try {
-    if (O.i === O.L.length - 1) {
-      if (!O.q.length) { app.classList.add('tuning'); await refill(O) }
-      if (S.own !== O) return;                                 /* the listener went elsewhere meanwhile */
-      if (!O.q.length && O.focus) { toast('That is all near ' + O.focus + ' · back to ' + ST[S.ch].short); turnTo(O, ''); await refill(O); if (S.own !== O) return }
-      const t = O.q.shift(); if (!t) { toast('Nothing more for you right now · back to live'); live(); return }
-      O.L.push(t);
-    }
-    O.i++; S.on = true; playing = null; ppIcon(); showTrack(true); tune(); if (O.q.length < 3) refill(O);
-  } finally { moving = false; app.classList.remove('tuning') }
-}
-function prev() {
-  if (!nowOn() || S.ride || moving) return; const O = ownLine();
-  if (O.i > 0 && PL.time() < 4) O.i--; else if (playing && playing.endsWith('|' + O.i)) { PL.seek(0); if (!S.on) listen(); return }
-  S.on = true; playing = null; ppIcon(); showTrack(true); tune();
-}
-/* My radio: the record goes on, what comes after it is only yours */
-function mine() {
-  if (S.own || !nowOn() || moving) return; const O = ownLine(); carry(O);
-  turnTo(O, ''); mode(); refill(O);
-}
-/* the owner's air: the key is checked by the radio server once and stays in this browser */
 async function air(key) {
-  const k = key || taste.get('okey', ''); if (S.air) { S.air = false } else {
-    const ok = await fetch(API + '/api/admin/metrics', { headers: { 'X-Key': k } }).then(r => r.status, () => 0);
-    if (ok !== 200) { toast(ok === 401 ? 'The key was not accepted' : 'The radio server does not answer'); return }
-    taste.set('okey', k); S.air = true;
-  }
-  store.set('air', S.air); sheetSettings(); toast(S.air ? 'Live now comes from the radio server' : 'Live plays through YouTube');
-  if (!S.own) { playing = null; if (S.on) tune(); screen_() }
+  if (S.air) { setAir(false); toast('Live plays in the scene'); return }
+  const k = key || taste.get('okey', '') || deskKey(), ok = await checkKey(k);
+  if (ok !== 200) { toast(ok === 401 ? 'The key was not accepted' : 'The radio server does not answer'); return }
+  taste.set('okey', k); setAir(true); toast('Live now comes from the radio server');
 }
-function live() { if (!S.own) return; closeSheet(); S.own = null; playing = null; showTrack(true); if (S.on) tune() }
-async function focus() {
-  const n = nowOn(); if (!n || moving) return;
-  if (S.own && S.own.focus) { turnTo(S.own, ''); mode(); toast('Focus off'); refill(S.own); return }
-  const was = !!S.own, O = ownLine(), a = lead(n.artist); if (!was) carry(O);   /* the record keeps playing */
-  turnTo(O, a); signal('focus', { artist: a }); mode(); toast('Focus: ' + a + ' and who their listeners play');
-  app.classList.add('gather'); try { await refill(O) } finally { app.classList.remove('gather') } if (S.own !== O || O.focus !== a) return;
-  if (!O.q.length) { turnTo(O, ''); mode(); toast('No close neighbours of ' + a + ' in the library yet'); refill(O) }
-}
+/* the owner who opened the desk in this browser needs no second key; switched off by hand, it stays off */
+async function airByDesk() { const k = deskKey(); if (S.air || !k || store.get('air', null) !== null) return; if (await checkKey(k) === 200 && !S.air) { taste.set('okey', k); setAir(true) } }
 
 /* ================= signals for the algorithm ================= */
 function signal(kind, extra) {
   const n = nowOn(); const L = store.get('signals', []);
-  L.push({ t: Date.now(), st: S.ch, id: n && n.id, artist: n && n.artist, title: n && n.title, kind, depth: S.depth, ...extra });
+  L.push({ t: Date.now(), st: S.ch, id: n && n.id, artist: n && n.artist, title: n && n.title, kind, ...extra });
   store.set('signals', L.slice(-800));
 }
 function heard(done) { if (!S.on) return; signal('heard', { done: !!done, sec: Math.round((Date.now() - (S.t0 || Date.now())) / 1000) }); S.t0 = Date.now() }
@@ -232,7 +162,7 @@ function heard(done) { if (!S.on) return; signal('heard', { done: !!done, sec: M
 const lineEl = $('.line');
 LINE.forEach((k, i) => { const b = document.createElement('button'); b.className = 'nd'; b.dataset.k = k; b.title = ST[k].name; b.innerHTML = `<span>${ST[k].short}</span><i></i>`; b.onclick = e => { e.stopPropagation(); go(k) }; lineEl.appendChild(b) });
 function setStation(k) {
-  S.ch = k; store.set('ch', k); S.own = null; if (S.stay) { S.stay = false; mine() }   /* My radio stays yours at the next station */
+  S.ch = k; store.set('ch', k);
   const seen = new Set(store.get('seen', [])); seen.add(k); store.set('seen', [...seen]);
   paint(); showTrack(true);
 }
@@ -242,13 +172,8 @@ function paint() {
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = cssv('--bg') || '#060607';
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
-/* the line above the title: live, your own line, or focus */
-function mode() {
-  const b = $('.mode'), O = S.own; app.classList.toggle('own', !!O); $('.fo').classList.toggle('on', !!(O && O.focus)); $('.fo').setAttribute('aria-pressed', !!(O && O.focus));
-  b.innerHTML = `<i></i><b>${O && O.focus ? 'Focus · ' + esc(O.focus) : ST[S.ch].name}</b>`;
-  $$('.lm button').forEach(x => { const on = (x.dataset.act === 'mine') === !!O; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on) });
-  $$('.dep button').forEach(x => { const on = !!O && !O.focus && x.dataset.depth === S.depth; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on) });
-}
+/* the line above the title */
+function mode() { $('.mode').innerHTML = `<i></i><b>${ST[S.ch].name}</b><span>live</span>` }
 let shown = null;
 function showTrack(force) {
   const n = nowOn(); mode(); if (!n) return;
@@ -274,7 +199,7 @@ function cover(n) {
 }
 function progress() {
   const n = nowOn(); if (!n) return;
-  const mine = S.own && (!playing || playing.endsWith('|' + S.own.i)), dur = (S.own && PL.dur()) || n.dur || 0, el = S.own ? (mine ? PL.time() : 0) : Date.now() / 1e3 - n.started;
+  const dur = n.dur || 0, el = Date.now() / 1e3 - n.started;
   $('.prog b').style.width = (dur ? clamp(el / dur) * 100 : 0) + '%'; $('.p0').textContent = mmss(el); $('.p1').textContent = mmss(dur);
 }
 
@@ -303,7 +228,7 @@ async function mbTags(artist) {
 let toastT = 0;
 function toast(t) { const e = $('.toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200) }
 
-/* ================= gestures on the scene: up and down change the station, left and right the record ================= */
+/* ================= gestures on the scene: up and down change the station, to the left is what comes next ================= */
 let p0 = null;
 const stage = $('.stage');
 stage.addEventListener('pointerdown', e => { p0 = e.target.closest('.nd,#cview') ? null : [e.clientX, e.clientY, Date.now(), !!e.target.closest('#poster')] });
@@ -312,7 +237,7 @@ addEventListener('pointerup', e => {
   const move = Math.hypot(dx, dy);
   if (move < 12) { if (dt >= 650) { swallow(); oracle() } else if (!onPoster) { if (S.front) face(false); else if (!S.on) listen() } return }
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 44 || dt > 900) return; swallow();
-  if (Math.abs(dx) > Math.abs(dy) * 1.2) dx < 0 ? next() : prev();
+  if (Math.abs(dx) > Math.abs(dy) * 1.2) { if (dx < 0) sheetQueue() }
   else if (Math.abs(dy) > Math.abs(dx) * 1.2) go(step(dy < 0 ? 1 : -1));
 });
 /* a swipe or a long press that began on the cover is not a press on the cover */
@@ -323,29 +248,26 @@ addEventListener('keydown', e => {
   const k = e.key, onButton = e.target.closest && e.target.closest('button,a');
   if (k === 'Escape') { if (S.front && !$('.info.on,.sheet.on,.map.on')) face(false); closeInfo(); closeSheet(); closeMap(); return }
   if ($('.info.on,.sheet.on,.map.on,.first.on')) return;
-  if (k === 'ArrowRight') { e.preventDefault(); next() } else if (k === 'ArrowLeft') { e.preventDefault(); prev() }
+  if (k === 'ArrowRight') { e.preventDefault(); sheetQueue() }
   else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); go(step(k === 'ArrowDown' ? 1 : -1)) }
   else if (k === ' ' && !onButton) { e.preventDefault(); S.on ? stop() : listen() }
-  else if (k === 'm') openMap(); else if (k === 'i') sheetRead(); else if (k === 'f') focus();
+  else if (k === 'm') openMap(); else if (k === 'i') sheetRead();;
 });
 /* the record on the tunnel wall: press it and it comes to you, press again and it goes back */
 const poster = $('#poster');
 function face(on) { S.front = on; app.classList.toggle('front', on); poster.setAttribute('aria-expanded', on); poster.title = on ? 'Put the cover back on the wall' : 'Look at the cover' }
 poster.addEventListener('click', () => { if (Date.now() - noClick > 400) face(!S.front) });
-$('.prog').addEventListener('click', e => { if (!S.own) return; const r = $('.prog i').getBoundingClientRect(), d = PL.dur(); if (d) { PL.seek(clamp((e.clientX - r.left) / r.width, 0, .99) * d); progress() } });
 
 /* ================= buttons ================= */
 function like() {
   const n = nowOn(); if (!n) return; let L = taste.get('likes', []); const on = !isKept(n);
   if (on) L.unshift({ id: n.id, a: n.artist, t: n.title, st: S.ch, yt: n.yt || '', src: 'city', ts: Date.now() }); else L = L.filter(l => !(l.id === n.id || (nm(l.a) === nm(n.artist) && nm(l.t) === nm(n.title))));
   taste.set('likes', L); learn(n, on ? 'keep' : 'unkeep'); signal(on ? 'like' : 'unlike'); $('.lk').classList.toggle('on', on); $('.lk').setAttribute('aria-pressed', on);
-  toast(on ? '♥ Kept · it teaches your line' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
+  toast(on ? '♥ Kept · the station will remember' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
 }
 const ACT = {
-  play: () => S.on ? stop() : listen(), like, next: () => next(), prev, focus, live, mine, air: () => air(($('.okey') || {}).value),
-  nope: () => { const n = nowOn(); if (!n) return; const x = taste.get('nope', {}); x[n.id] = 1; taste.set('nope', x); signal('nope'); toast('You won’t hear this one again'); next('nope') },
-  /* away from this sound: the artist steps back for this line, and what was queued after it goes */
-  notvibe: () => { const n = nowOn(), O = n && ownLine(); if (!O || moving) return; signal('notvibe'); O.ban.push(lead(n.artist)); turnTo(O, ''); toast('Not the vibe · turning away from this sound'); next('notvibe') },
+  play: () => S.on ? stop() : listen(), like, air: () => air(($('.okey') || {}).value),
+  notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
   queue: sheetQueue, read: sheetRead, map: openMap, mapclose: closeMap, settings: sheetSettings, close: closeSheet,
   view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); S.arrived = performance.now(); viewLabel() },
@@ -362,13 +284,12 @@ app.addEventListener('click', e => {
   const ar = e.target.closest('[data-arrive]'); if (ar) { store.set('arrive', ar.dataset.arrive); sheetSettings(); return }
   /* Apple's sign-in needs a real browser window, so from Telegram this row opens there */
   const ou = e.target.closest('[data-out]'); if (ou && TG && TG.openLink) { e.preventDefault(); TG.openLink(new URL(ou.dataset.out, document.baseURI).href); return }
-  const d = e.target.closest('[data-depth]'); if (d) { pickDepth(d.dataset.depth); return }
 });
 
 /* ================= the ride: doors close, the train runs, doors open ================= */
 function go(k) {
   if (!k || k === S.ch || S.ride) return;
-  heard(false); closeSheet(); S.stay = !!S.own; S.own = null; face(false);
+  heard(false); closeSheet(); face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
   if (S.on) { S.ch = k; playing = null; tune(); S.ch = from }                         /* the sound changes at once */
   if (TG) try { TG.HapticFeedback.selectionChanged() } catch (e) { }
@@ -630,15 +551,15 @@ mc.addEventListener('click', e => {
   let best = null, bd = 1e9; LINE.forEach(k => { const p = mapPos(k, 1), d = Math.hypot(p[0] - e.offsetX, p[1] - e.offsetY); if (d < bd) { bd = d; best = k } });
   if (bd < 46) { if (best === S.ch) closeMap(); else trip = { from: S.ch, to: best, t0: performance.now() }; return }
   const [, , cx, cy, R] = mapPos('club', 1), r = Math.hypot(e.offsetX - cx, e.offsetY - cy) / R;
-  const dep = DEPTHS.reduce((a, d) => Math.abs(d[1] - r) < Math.abs(a[1] - r) ? d : a); if (Math.abs(dep[1] - r) < .1) { closeMap(); pickDepth(dep[0]) }
+  if (Math.abs(DEPTHS[3][1] - r) < .1) { closeMap(); sheetDeepot() }
 });
 
 /* ================= sheets ================= */
 function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML = html; s.scrollTop = 0; s.classList.add('on'); if (TG) try { TG.BackButton.show() } catch (e) { } }
 function closeSheet() { $('.sheet').classList.remove('on'); if (TG && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 function sheetQueue() {
-  const O = S.own, L = O ? O.L.slice(O.i + 1).concat(O.q).slice(0, 12) : upcoming().slice(0, 4);
-  sheet(`<h3>Coming up · ${O && O.focus ? 'Focus' : ST[S.ch].short}</h3>${O ? '<p class="small">Only for you. <button class="tx" data-act="live">Back to live</button></p>' : ''}${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">${O ? esc(t.why || '') : 'in ' + mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
+  const L = upcoming().slice(0, 4);
+  sheet(`<h3>Coming up · ${ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
    <h4>In the city now</h4>${LINE.filter(k => k !== S.ch).map(k => { const s = station(k); return `<button class="row" data-go="${k}" >${emb(k)}<div><b>${esc(s && s.now ? s.now.title : '—')}</b><small>${esc(s && s.now ? s.now.artist : '')} · ${ST[k].short}</small></div><span class="m">›</span></button>` }).join('')}`);
 }
 /* the artist page, as in the extension: the name huge, the story sentence by sentence, where to listen, then the whole article */
@@ -669,8 +590,7 @@ async function sheetRead() {
   const parts = w ? w.text.split(/\n={2,}\s*(.+?)\s*={2,}\n/) : [], lead = parts.length ? parts[0].trim().split(/\n+/) : [];
   const txt = lead[0] || 'No biography yet. A good sign you are far from the usual paths.';
   $('.ibio').innerHTML = txt.split(/(?<=[.!?])\s+/).map((s, i) => `<span style="transition-delay:${.25 + i * .16}s">${esc(s)} </span>`).join('');
-  const sq = encodeURIComponent(n.artist + ' ' + n.title), q = encodeURIComponent(n.artist);
-  $('.imt').innerHTML = [`<a href="https://open.spotify.com/search/${sq}" target=_blank rel=noopener>Spotify</a> · <a href="https://music.apple.com/search?term=${sq}" target=_blank rel=noopener>Apple Music</a> · <a href="https://music.youtube.com/search?q=${sq}" target=_blank rel=noopener>YouTube Music</a> · <a href="https://bandcamp.com/search?q=${q}" target=_blank rel=noopener>Bandcamp</a>`, w ? 'Source: Wikipedia' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+  $('.imt').innerHTML = w ? '<span>Source: Wikipedia</span>' : '';
   $('.ism').innerHTML = tg.map(t => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join('');
   if (!w) return;
   let html = lead.slice(1).map(p => `<p>${esc(p)}</p>`).join('');
@@ -680,22 +600,11 @@ async function sheetRead() {
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['blue', 'Blue']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">${S.air ? 'Live comes straight from the radio server. My radio plays in YouTube’s own player.' : 'Each record plays in YouTube’s own player, in the scene. On pause the cover comes back.'}</p>
-   ${PL.services().includes('apple') ? `<a class="row" href="feed.html" data-out="feed.html"><div><b>Your own Apple Music</b><small>in Swipe: tap the ♥ counter, then Plays through</small></div><span class="m">›</span></a>` : ''}
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Mode</h4><button class="row" data-act="about"><div><b>Live and My radio</b><small>Live is one stream for everyone; My radio is built around what you keep and skip</small></div><span class="m">›</span></button>
-   <a class="row" href="feed.html"><div><b>Swipe — your own</b><small>one record at a time: keep, skip, it learns you · Spotify likes in and out</small></div><span class="m">›</span></a>
-   <button class="row" data-act="about"><div><b>Personal mode and depth</b><small>Core, Orbit, Drift, Void and your depot</small></div><span class="m">Deepot ›</span></button>
+   <h4>Mode</h4><button class="row" data-act="about"><div><b>Live, now</b><small>one air for everyone, no skips</small></div><span class="m">›</span></button>
    ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
-   <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream, without YouTube</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}
+   <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
-}
-function pickDepth(d) {
-  const i = DEPTHS.findIndex(x => x[0] === d); signal('depth', { v: d });
-  if (i >= 3) { sheetDeepot(`${d}: ${DEPTHS[i][2]}. This depth opens in Deepot.`); return }
-  S.depth = d; store.set('depth', d); closeSheet(); if (moving) return;
-  if (!S.own) mine(); else { turnTo(S.own, ''); mode(); refill(S.own) }
-  toast(`${d} · ${DEPTHS[i][2]}`);
 }
 const vol = $('.vol input'); vol.value = PL.volume(); vol.addEventListener('input', () => PL.volume(+vol.value));
 /* the Deepot monument: an obelisk to the diggers, drawn in hairlines, rays from the top, a sun ring, the plinth with its inscription */
@@ -710,7 +619,7 @@ const MONUMENT = (() => {
 function sheetDeepot(lead) {
   const arr = upcoming('fresh').slice(0, 5), radar = LINE.filter(k => k !== 'fresh').map(k => [k, station(k)]).filter(x => x[1] && x[1].now);
   sheet(`<div class="metal">${MONUMENT}<div class="mk">rrradio city · the last stop</div><h3 style="margin:8px 0 6px">Diggers Depot</h3><div class="lead">${esc(lead || 'The city was built for this: diggers’ finds, every arrival and your own depth. Not just your taste, a depot of people who dig.')}</div></div>
-   <h4>Depth</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<button data-depth="${n}" class="${S.depth === n ? 'on' : ''}">${n}${i >= 3 ? ' ◆' : ''}<small>${d}</small></button>`).join('')}</div>
+   <h4>Depth</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<div><b>${n}${i >= 3 ? ' ◆' : ''}</b><small>${d}</small></div>`).join('')}</div><p class="small">Depth belongs to your own radio in the browser extension. The city is live, the same for everyone.</p>
    <h4>Arrivals · in the queue</h4>${arr.map(t => `<div class="row">${emb('fresh')}<div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>Arrivals are updating…</p>'}
    <h4>Diggers’ radar · in the city now</h4>${radar.map(([k, s]) => `<button class="row" data-go="${k}" >${emb(k)}<div><b>${esc(s.now.artist)}</b><small>${esc(s.now.title)} · ${ST[k].short}</small></div><span class="m">›</span></button>`).join('')}
    <h4>What Deepot gives you</h4><div class="dp">
@@ -729,11 +638,10 @@ $('.sheet').addEventListener('pointerdown', e => e.stopPropagation());
 
 /* ================= first run: three taps ================= */
 function firstRun(force) {
-  /* 09.12.2026: one light screen instead of a three-step form. Tap a mood and it plays at once; the gestures are one line;
-     the Spotify door leads to the swipe feed, where likes come in without a login */
+  /* 09.12.2026: one light screen instead of a three-step form. Tap a mood and it plays at once; the gestures are one line */
   if (!force && store.get('first', 0)) return false;
   const f = $('.first'); closeSheet(); f.classList.add('on');
-  f.innerHTML = `<div class="st">rrradio city</div><h2>Tap a mood. It plays.</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div><p class="small" style="opacity:.7;margin:14px 0 10px">swipe the picture: ↕ stations · ↔ records · hold for a surprise</p><div style="display:flex;gap:8px"><a class="btn" href="feed.html" style="flex:1;text-align:center;text-decoration:none;color:inherit">Bring my Spotify likes</a><button class="btn pri" data-go-listen style="flex:1">Just play</button></div>`;
+  f.innerHTML = `<div class="st">rrradio city</div><h2>Tap a mood. It plays.</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div><p class="small" style="opacity:.7;margin:14px 0 10px">swipe the picture: ↕ stations · ← coming up · hold for a surprise</p><button class="btn pri" data-go-listen style="width:100%">Just play</button>`;
   f.onclick = e => {
     const p = e.target.closest('[data-pick]');
     if (p && p.dataset.pick !== S.ch) setStation(p.dataset.pick);
@@ -747,7 +655,7 @@ if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableV
 document.body.dataset.t = store.get('theme2', '');
 /* inside the home page and nothing chosen yet: as light or dark as the page around it */
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
-ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); PL.warm();
+ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (!S.air) PL.warm(); airByDesk();
 const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', EMBED);   /* the first screen of the site's home page */
 poll().then(() => EMBED || firstRun()); setInterval(poll, 10000);
 /* a link to a station (#clock), and the stop cards of the home page around the embedded app */
