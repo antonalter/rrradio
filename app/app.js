@@ -17,7 +17,7 @@ const ST = {
   taste:  { name: 'Deepot',               short: 'Deepot', h: 40,   r: .95, a: 135, mood: 'the diggers’ depth',     lv: 'Void · depot' }
 };
 const LINE = ['fresh', 'clock', 'global', 'club', 'cellar', 'tube', 'taste'];
-const DEPTHS = [['Core', .25, 'your core'], ['Orbit', .55, 'neighbours in the scene'], ['Drift', .76, 'far connections'], ['Void', .95, 'what nobody talks about']];
+const DEPTHS = [['Core', .25, 'the artists you keep'], ['Orbit', .55, 'their neighbours'], ['Drift', .76, 'far connections'], ['Void', .95, 'what nobody talks about']];
 
 /* ================= state ================= */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -26,7 +26,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('rr-app-' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem('rr-app-' + k, JSON.stringify(v)) } catch (e) { } }
 };
-const S = { data: null, ch: null, on: false, own: null, front: false, ride: null, depth: store.get('depth', 'Core'), layers: store.get('layers', true), view: store.get('view', 'platform'), admin: /admin/.test(location.hash) };
+const S = { data: null, ch: null, on: false, own: null, front: false, ride: null, depth: store.get('depth', 'Orbit'), layers: store.get('layers', true), view: store.get('view', 'platform'), admin: /admin/.test(location.hash) };
 const TG = window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram.WebApp.platform !== 'unknown' ? Telegram.WebApp : null;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') };
@@ -110,7 +110,14 @@ function listen() {
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
 function stop() { PL.pause(); if (!S.own) playing = null; S.on = false; ppIcon() }
-function ppIcon() { const b = $('.pp'); b.innerHTML = S.on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'; b.title = S.on ? 'Pause' : 'Play'; b.setAttribute('aria-label', b.title) }
+/* YouTube's player stands in the scene only while it plays: the cover hangs on the wall until then, and again on pause.
+   While it stands there nothing may lie over it, so the story, the sheets and the map open beside it or under it (--pr, --pb) */
+function screen_() {
+  const on = S.on && PL.showing(); app.classList.toggle('screen', on); if (!on) return; if (S.front) face(false);
+  const r = $('.art').getBoundingClientRect(), side = innerWidth - r.right >= 420 || innerWidth > innerHeight;
+  app.classList.toggle('beside', side); app.style.setProperty('--pb', Math.round(r.bottom + 12) + 'px'); app.style.setProperty('--pr', Math.round(r.right + 16) + 'px');
+}
+function ppIcon() { const b = $('.pp'); b.innerHTML = S.on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'; b.title = S.on ? 'Pause' : 'Play'; b.setAttribute('aria-label', b.title); screen_() }
 
 /* ================= taste: one memory with the swipe feed (feed.js), on this device ================= */
 const taste = {
@@ -140,14 +147,19 @@ function ownLine() {
 function refill(O) {
   if (O.busy && O.busy.turn === O.turn) return O.busy;          /* O.turn moves on when the wish changes: older answers are dropped */
   const F = O.focus, turn = O.turn, ids = () => O.L.concat(O.q).map(t => t.id), w = taste.get('w', { st: {}, ar: {} });
-  const body = { n: F ? 20 : 8, st: F ? null : S.ch, w: F ? { st: {}, ar: { [nm(F)]: 4 } } : w, sp: F ? {} : taste.get('sp', {}), likes: F ? [F] : taste.get('likes', []).slice(0, 200).map(l => l.a), liked_ids: [],
-    nope: Object.keys(taste.get('nope', {})), seen: Object.keys(taste.get('seen', {})).slice(-400), deck: ids(), recent: O.L.slice(-12).map(t => t.artist), ban: O.ban };
+  const deep = F ? '' : S.depth, kept = taste.get('likes', []).map(l => lead(l.a)), far = deep === 'Drift';
+  const body = { n: F || deep ? 20 : 8, st: F ? null : S.ch, w: F ? { st: {}, ar: { [nm(F)]: 4 } } : far ? { st: w.st, ar: {} } : w, sp: F || far ? {} : taste.get('sp', {}), likes: F ? [F] : far ? [] : taste.get('likes', []).slice(0, 200).map(l => l.a), liked_ids: [],
+    nope: Object.keys(taste.get('nope', {})), seen: Object.keys(taste.get('seen', {})).slice(-400), deck: ids(), recent: O.L.slice(-12).map(t => t.artist), ban: far ? O.ban.concat(kept, Object.keys(w.ar || {})) : O.ban };
   const job = fetch(API + '/api/next', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined })
     .then(r => r.json()).then(r => {
       if (O.turn !== turn) return;
       const have = new Set(ids()); let I = (r.items || []).filter(x => !have.has(x.id));
       if (F) I = I.filter(x => /^(close to|neighbour of|you kept)/.test(x.why || ''));   /* only what is really near; the rest is padding */
-      O.q.push(...I.map(asTrack));
+      /* depth: Core keeps to the artists you keep and the closest to them, Orbit to their neighbours, Drift leaves them all behind.
+         The rest of the answer stands behind these, so a new listener's line never runs dry */
+      const near = { Core: /^(you kept|from your|close to)/, Orbit: /^(neighbour of|close to)/ }[deep];
+      if (near) I = I.filter(x => near.test(x.why || '')).concat(I.filter(x => !near.test(x.why || '')));
+      O.q.push(...(F ? I : I.slice(0, 8)).map(asTrack));
     }).catch(() => { }).finally(() => { if (O.busy === job) O.busy = null });
   job.turn = turn; return O.busy = job;
 }
@@ -173,7 +185,12 @@ function prev() {
   if (O.i > 0 && PL.time() < 4) O.i--; else if (playing && playing.endsWith('|' + O.i)) { PL.seek(0); if (!S.on) listen(); return }
   S.on = true; playing = null; ppIcon(); showTrack(true); tune();
 }
-function live() { closeSheet(); S.own = null; playing = null; showTrack(true); if (S.on) tune() }
+/* My radio: the record goes on, what comes after it is only yours */
+function mine() {
+  if (S.own || !nowOn() || moving) return; const O = ownLine(); if (playing) playing += '|0';
+  turnTo(O, ''); mode(); refill(O);
+}
+function live() { if (!S.own) return; closeSheet(); S.own = null; playing = null; showTrack(true); if (S.on) tune() }
 async function focus() {
   const n = nowOn(); if (!n || moving) return;
   if (S.own && S.own.focus) { turnTo(S.own, ''); mode(); toast('Focus off'); refill(S.own); return }
@@ -195,7 +212,7 @@ function heard(done) { if (!S.on) return; signal('heard', { done: !!done, sec: M
 const lineEl = $('.line');
 LINE.forEach((k, i) => { const b = document.createElement('button'); b.className = 'nd'; b.dataset.k = k; b.title = ST[k].name; b.innerHTML = `<span>${ST[k].short}</span><i></i>`; b.onclick = e => { e.stopPropagation(); go(k) }; lineEl.appendChild(b) });
 function setStation(k) {
-  S.ch = k; store.set('ch', k); S.own = null;
+  S.ch = k; store.set('ch', k); S.own = null; if (S.stay) { S.stay = false; mine() }   /* My radio stays yours at the next station */
   const seen = new Set(store.get('seen', [])); seen.add(k); store.set('seen', [...seen]);
   paint(); showTrack(true);
 }
@@ -208,7 +225,9 @@ function paint() {
 /* the line above the title: live, your own line, or focus */
 function mode() {
   const b = $('.mode'), O = S.own; app.classList.toggle('own', !!O); $('.fo').classList.toggle('on', !!(O && O.focus)); $('.fo').setAttribute('aria-pressed', !!(O && O.focus));
-  b.innerHTML = O ? `<b>${O.focus ? 'Focus · ' + esc(O.focus) : 'Your line'}</b><span>back to live ›</span>` : `<i></i><b>Live</b><span>${ST[S.ch].name}</span>`; b.disabled = !O;
+  b.innerHTML = `<i></i><b>${O && O.focus ? 'Focus · ' + esc(O.focus) : ST[S.ch].name}</b>`;
+  $$('.lm button').forEach(x => { const on = (x.dataset.act === 'mine') === !!O; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on) });
+  $$('.dep button').forEach(x => { const on = !!O && !O.focus && x.dataset.depth === S.depth; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on) });
 }
 let shown = null;
 function showTrack(force) {
@@ -218,7 +237,7 @@ function showTrack(force) {
   $('.an').textContent = n.artist || ''; $('.lk').classList.toggle('on', isKept(n)); $('.lk').setAttribute('aria-pressed', isKept(n));
   cover(n); why(n); progress();
 }
-/* the cover: on the tunnel wall (POST) and on the screen until YouTube's picture is there */
+/* the cover, on the tunnel wall */
 const POST = { id: null, im: null, prev: null, t0: 0 };
 function plate(n) {   /* no cover found: a printed one */
   const e = document.createElement('canvas'), g = e.getContext('2d'); e.width = e.height = 512; g.fillStyle = col(S.ch); g.fillRect(0, 0, 512, 512); g.fillStyle = 'rgba(8,8,10,.92)'; g.textBaseline = 'top';
@@ -226,12 +245,12 @@ function plate(n) {   /* no cover found: a printed one */
   wrap(n.artist, '500 34px Geologica, sans-serif', wrap(n.title, '700 64px "Roboto Flex", sans-serif', 40, 70, 4) + 14, 42, 2); return e;
 }
 function cover(n) {
-  const id = n.id + S.ch, im = $('.art img'), hang = pic => { if (cover.id !== id || POST.id === id) return; Object.assign(POST, { id, prev: POST.im, im: pic, t0: performance.now() }); $('#poster').setAttribute('aria-label', `Cover: ${n.title}, ${n.artist}`) };
-  if (cover.id === id) return; cover.id = id; im.classList.remove('on');
-  if (!n.cover) { im.removeAttribute('src'); hang(plate(n)); return }
+  const id = n.id + S.ch, hang = pic => { if (cover.id !== id || POST.id === id) return; Object.assign(POST, { id, prev: POST.im, im: pic, t0: performance.now() }); $('#poster').setAttribute('aria-label', `Cover: ${n.title}, ${n.artist}`) };
+  if (cover.id === id) return; cover.id = id;
+  if (!n.cover) { hang(plate(n)); return }
   const p = new Image(), url = `${API}/api/cover/${n.id}`;
-  p.onload = () => { const z = Math.min(p.naturalWidth, p.naturalHeight), s = Math.min(1000, z), c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(p, (p.naturalWidth - z) / 2, (p.naturalHeight - z) / 2, z, z, 0, 0, s, s); hang(c); if (cover.id === id) { im.src = url; im.classList.add('on') } };
-  p.onerror = () => { if (cover.id === id) im.removeAttribute('src'); hang(plate(n)) }; p.src = url;
+  p.onload = () => { const z = Math.min(p.naturalWidth, p.naturalHeight), s = Math.min(1000, z), c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(p, (p.naturalWidth - z) / 2, (p.naturalHeight - z) / 2, z, z, 0, 0, s, s); hang(c) };
+  p.onerror = () => hang(plate(n)); p.src = url;
 }
 function progress() {
   const n = nowOn(); if (!n) return;
@@ -303,7 +322,7 @@ function like() {
   toast(on ? '♥ Kept · it teaches your line' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
 }
 const ACT = {
-  play: () => S.on ? stop() : listen(), like, next: () => next(), prev, focus, live,
+  play: () => S.on ? stop() : listen(), like, next: () => next(), prev, focus, live, mine,
   nope: () => { const n = nowOn(); if (!n) return; const x = taste.get('nope', {}); x[n.id] = 1; taste.set('nope', x); signal('nope'); toast('You won’t hear this one again'); next('nope') },
   /* away from this sound: the artist steps back for this line, and what was queued after it goes */
   notvibe: () => { const n = nowOn(), O = n && ownLine(); if (!O || moving) return; signal('notvibe'); O.ban.push(lead(n.artist)); turnTo(O, ''); toast('Not the vibe · turning away from this sound'); next('notvibe') },
@@ -329,7 +348,7 @@ app.addEventListener('click', e => {
 /* ================= the ride: doors close, the train runs, doors open ================= */
 function go(k) {
   if (!k || k === S.ch || S.ride) return;
-  heard(false); closeSheet(); S.own = null; face(false);
+  heard(false); closeSheet(); S.stay = !!S.own; S.own = null; face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
   if (S.on) { S.ch = k; playing = null; tune(); S.ch = from }                         /* the sound changes at once */
   if (TG) try { TG.HapticFeedback.selectionChanged() } catch (e) { }
@@ -419,11 +438,11 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden || (LITE && now - lastF < 31)) return;
   const dt = Math.min(.05, (now - lastF) / 1000); lastF = now;
-  beats(now); fl *= Math.exp(-dt * 6);
+  screen_(); beats(now); fl *= Math.exp(-dt * 6);
   document.body.style.setProperty('--f', fl.toFixed(2)); document.body.style.setProperty('--b', bass.toFixed(2));
   const r = $('.rrr'), riding = S.ride && !inScene(S.ride.fx); r.style.opacity = riding ? 1 : 0;
   if (riding) { const u = clamp((now - S.ride.t0) / S.ride.ms), sp = Math.sin(Math.PI * u); rx -= dt * (300 + 2000 * sp); if (rx < -700) rx += 700; r.style.transform = `translateX(${rx}px)`; r.style.color = col(S.ride.to); [...r.children].forEach(s => { s.style.transform = `scaleX(${1 + sp})`; s.style.marginRight = sp * 18 + 'px' }) }
-  drawStage(now); drawTrip(now); if ($('.map.on')) drawMap(now);
+  drawStage(now); drawTrip(now); if ($('.map.on')) { if (Math.abs(mc.width - mc.clientWidth * DPR) > 2) mapSize(); drawMap(now) }
   if ((now / 1000 | 0) !== frame.s) { frame.s = now / 1000 | 0; progress() }
 }
 /* each place opens on its first hall, the one from the old radio, then the new views */
@@ -470,7 +489,7 @@ function drawStage(now) {
   if (!riding) cam.yaw += Math.sin(now / 1000 * .6) * .01;                                  /* standing: the gaze drifts a little */
   const inset = H < 300 ? 8 : W < 600 ? 34 : 14, since = R ? 0 : (now - (S.arrived || 0)) / 1000;
   sceneDraw(sx, W, H, cam, { f: Math.min(W * .55, H * .92) * (1 + .45 * pa), acc: col(riding ? R.to : at), zs, vel,
-    poster: POST.im && { im: POST.im, prev: POST.prev, mix: smooth(clamp((now - POST.t0) / 900)), front: smooth(front), size: Math.min(W * .74, (H - 2 * inset) * .94) },
+    poster: POST.im && !app.classList.contains('screen') && { im: POST.im, prev: POST.prev, mix: smooth(clamp((now - POST.t0) / 900)), front: smooth(front), size: Math.min(W * .74, (H - 2 * inset) * .94) },
     place: { a: pa, k: at, v: R ? 0 : since / VIEW_S, zoom: 1.12 - .12 * pa },
     ring: { cx: W / 2, cy: H / 2, r: Math.min(W, H) * .3, a: clamp((pa - .5) * 2), k: at, since } });
   /* the real button lies exactly over the drawing */
@@ -543,12 +562,12 @@ const rgbaHex = (hx, a) => { const n = parseInt(hexOr(hx, '#efebe2').slice(1), 1
 
 /* ================= the city map: the line folds into rings of depth ================= */
 const mc = $('.map canvas'), mx = mc.getContext('2d'); let mapT0 = 0, mapOpen = false;
-function mapSize() { mc.width = innerWidth * DPR; mc.height = innerHeight * DPR; mx.setTransform(DPR, 0, 0, DPR, 0, 0) }
+function mapSize() { mc.width = mc.clientWidth * DPR; mc.height = mc.clientHeight * DPR; mx.setTransform(DPR, 0, 0, DPR, 0, 0) }
 function openMap() { mapSize(); mapOpen = true; mapT0 = performance.now(); $('.map').classList.add('on'); const seen = store.get('seen', []).length; $('.pass').textContent = `City passport: ${seen} of 7 stations` + (seen < 7 ? ' · not yet visited: ' + LINE.filter(k => !store.get('seen', []).includes(k)).map(k => ST[k].short).join(', ') : ' · the whole city is yours'); if (TG) try { TG.BackButton.show() } catch (e) { } }
 function closeMap() { $('.map').classList.remove('on'); mapOpen = false; if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
 function mapPos(k, t) {
-  const w = innerWidth, h = innerHeight, cx = w / 2, cy = h * .56, R = Math.min(w * .43, h * .36);
-  const L = lineEl.getBoundingClientRect(), i = LINE.indexOf(k), a = [L.left + i / 6 * L.width, L.top + 17];
+  const w = mc.clientWidth, h = mc.clientHeight, cx = w / 2, cy = h * .56, R = Math.min(w * .43, h * .36);
+  const L = lineEl.getBoundingClientRect(), M = mc.getBoundingClientRect(), i = LINE.indexOf(k), a = [L.left - M.left + i / 6 * L.width, L.top - M.top + 17];
   const s = ST[k], b = [cx + s.r * R * Math.sin(s.a * Math.PI / 180), cy - s.r * R * Math.cos(s.a * Math.PI / 180)];
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, cx, cy, R];
 }
@@ -559,7 +578,7 @@ function ringPt(a, b, u, cx, cy, R) {
   const r = (A.r + (B.r - A.r) * u) * R, g = (a0 + d * u) * Math.PI / 180; return [cx + r * Math.sin(g), cy - r * Math.cos(g)];
 }
 function drawMap(now) {
-  const w = innerWidth, h = innerHeight, t = ease(clamp((now - mapT0) / 700)), x = mx, fg = cssv('--fg') || '#efebe2';
+  const w = mc.clientWidth, h = mc.clientHeight, t = ease(clamp((now - mapT0) / 700)), x = mx, fg = cssv('--fg') || '#efebe2';
   x.clearRect(0, 0, w, h); const [, , cx, cy, R] = mapPos('club', 1);
   /* the rings breathe with the bass and flash on the beat */
   DEPTHS.forEach(([n, r], i) => { const rr = r * R * t + bass * 5 * (i + 1) / 4; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.strokeStyle = rgba(fg, (.14 + i * .05 + fl * .18) * t); x.lineWidth = .8 + fl * .6; x.stroke(); x.font = "500 10px Geologica"; x.fillStyle = rgba(fg, .5 * t); x.textAlign = 'center'; x.fillText(n.toUpperCase(), cx, cy - rr - 6) });
@@ -588,9 +607,9 @@ function drawMap(now) {
 }
 mc.addEventListener('click', e => {
   if (trip) return;
-  let best = null, bd = 1e9; LINE.forEach(k => { const p = mapPos(k, 1), d = Math.hypot(p[0] - e.clientX, p[1] - e.clientY); if (d < bd) { bd = d; best = k } });
+  let best = null, bd = 1e9; LINE.forEach(k => { const p = mapPos(k, 1), d = Math.hypot(p[0] - e.offsetX, p[1] - e.offsetY); if (d < bd) { bd = d; best = k } });
   if (bd < 46) { if (best === S.ch) closeMap(); else trip = { from: S.ch, to: best, t0: performance.now() }; return }
-  const [, , cx, cy, R] = mapPos('club', 1), r = Math.hypot(e.clientX - cx, e.clientY - cy) / R;
+  const [, , cx, cy, R] = mapPos('club', 1), r = Math.hypot(e.offsetX - cx, e.offsetY - cy) / R;
   const dep = DEPTHS.reduce((a, d) => Math.abs(d[1] - r) < Math.abs(a[1] - r) ? d : a); if (Math.abs(dep[1] - r) < .1) { closeMap(); pickDepth(dep[0]) }
 });
 
@@ -641,19 +660,23 @@ async function sheetRead() {
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['blue', 'Blue']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">Each record plays in YouTube’s own player, on the screen next to its title.</p>
+   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">Each record plays in YouTube’s own player, in the scene. On pause the cover comes back.</p>
    ${PL.services().includes('apple') ? `<a class="row" href="feed.html" data-out="feed.html"><div><b>Your own Apple Music</b><small>in Swipe: tap the ♥ counter, then Plays through</small></div><span class="m">›</span></a>` : ''}
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Mode</h4><button class="row" data-act="about"><div><b>Live — now</b><small>one stream for everyone; press forward and it becomes your own line</small></div><span class="m">›</span></button>
+   <h4>Mode</h4><button class="row" data-act="about"><div><b>Live and My radio</b><small>Live is one stream for everyone; My radio is built around what you keep and skip</small></div><span class="m">›</span></button>
    <a class="row" href="feed.html"><div><b>Swipe — your own</b><small>one record at a time: keep, skip, it learns you · Spotify likes in and out</small></div><span class="m">›</span></a>
    <button class="row" data-act="about"><div><b>Personal mode and depth</b><small>Core, Orbit, Drift, Void and your depot</small></div><span class="m">Deepot ›</span></button>
    ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
 }
 function pickDepth(d) {
-  const i = DEPTHS.findIndex(x => x[0] === d); S.depth = d; store.set('depth', d); signal('depth', { v: d });
-  if (i >= 3) sheetDeepot(`${d}: ${DEPTHS[i][2]}. This depth opens in Deepot.`); else toast(`Depth: ${d} · ${DEPTHS[i][2]}`);
+  const i = DEPTHS.findIndex(x => x[0] === d); signal('depth', { v: d });
+  if (i >= 3) { sheetDeepot(`${d}: ${DEPTHS[i][2]}. This depth opens in Deepot.`); return }
+  S.depth = d; store.set('depth', d); closeSheet(); if (moving) return;
+  if (!S.own) mine(); else { turnTo(S.own, ''); mode(); refill(S.own) }
+  toast(`${d} · ${DEPTHS[i][2]}`);
 }
+const vol = $('.vol input'); vol.value = PL.volume(); vol.addEventListener('input', () => PL.volume(+vol.value));
 /* the Deepot monument: an obelisk to the diggers, drawn in hairlines, rays from the top, a sun ring, the plinth with its inscription */
 const MONUMENT = (() => {
   let rays = ''; for (let i = 0; i < 25; i++) { const a = (-160 + i * 140 / 24) * Math.PI / 180; rays += `<line x1="160" y1="58" x2="${(160 + Math.cos(a) * 190).toFixed(1)}" y2="${(58 + Math.sin(a) * 190).toFixed(1)}"/>` }

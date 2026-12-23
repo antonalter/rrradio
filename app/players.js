@@ -18,6 +18,8 @@
    RRPlay.load(track, at, play)     track = { id, a, t, yt?, am? }; at = seconds to start from; resolves when it is loading
    RRPlay.play() .pause() .toggle() .seek(s) .time() .dur() .paused()
    RRPlay.on('ended' | 'state' | 'error', fn)
+   RRPlay.volume(0..100)            YouTube only; without a value it tells the saved one
+   RRPlay.showing()                 true once a YouTube record is on the screen
    RRPlay.energy(now)               { bass, flux, spec[32] } — the services give no audio data, so the visuals get a soft pulse
 
    To switch Apple Music on: put the MusicKit key into the worker (radio/tunnel/worker.js, /api/musickit-token), then set
@@ -68,7 +70,7 @@
             width: '100%', height: '100%',
             playerVars: { playsinline: 1, controls: 0, rel: 0, iv_load_policy: 3, cc_load_policy: 0, disablekb: 1, fs: 0, enablejsapi: 1, origin: location.origin },
             events: {
-              onReady: () => ok(),
+              onReady: () => { this.volume(get('vol', 100)); ok() },
               onStateChange: e => { const S = YT.PlayerState; if (e.data === S.PLAYING) { this.unlock(false); try { this.p.unloadModule('captions'); this.p.unloadModule('cc') } catch (x) { } } if (e.data === S.ENDED) emit('ended'); emit('state', e.data === S.PLAYING ? 'playing' : e.data === S.PAUSED ? 'paused' : e.data === S.BUFFERING ? 'loading' : 'idle') },
               /* 100 not found, 101/150 the owner does not allow embedding: the caller skips the record */
               onError: e => emit('error', { svc: 'yt', code: e.data })
@@ -107,6 +109,7 @@
     seek(s) { this.p && this.p.seekTo(Math.max(0, s), true) },
     time() { return this.p && this.p.getCurrentTime ? this.p.getCurrentTime() || 0 : 0 },
     dur() { return this.p && this.p.getDuration ? this.p.getDuration() || 0 : 0 },
+    volume(v) { this.p && this.p.setVolume && this.p.setVolume(v) },
     paused() { return !this.p || !this.p.getPlayerState || this.p.getPlayerState() !== 1 },
     stop() { clearTimeout(this.lockT); this.unlock(false); this.want = null; this.p && this.p.stopVideo && this.p.stopVideo() }
   };
@@ -168,6 +171,9 @@
     },
     async connect(k) { if (k === 'apple') return AM.login() },
     warm: () => { if (RR.kind === 'apple') RR.prepare(); return YTP.boot() },
+    /* 0 to 100, remembered; iPhones and iPads leave the volume to their own buttons */
+    volume(v) { if (v == null) return get('vol', 100); set('vol', v); YTP.volume(v) },
+    showing: () => RR.kind === 'yt' && !!YTP.want && !!YTP.p,
     follow(el) { YTP.el = el; YTP.place() },
     on(n, f) { (ev[n] = ev[n] || []).push(f) },
     async load(t, at, play) {
