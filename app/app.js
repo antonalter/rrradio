@@ -96,15 +96,15 @@ function upcoming(k) {
 
 /* ================= sound ================= */
 /* The radio stays live and the same for everyone: the server says what is on and since when, and each phone plays that
-   record from the same second in an official player (players.js): YouTube on the record for everyone, the supporter's own
-   Spotify or Apple Music in Deepot. No stream of our own. */
+   record from the same second in YouTube's own player, on the record (players.js). Apple Music is only in the swipe feed:
+   its terms want the listener to be able to skip, and the live city has no skip. No stream of our own. */
 const PL = window.RRPlay; let playing = null;
+PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
 PL.on('ended', () => { playing = null; poll() });
 PL.on('error', x => {
-  if (x.code === 'fallback') toast(PL.names[x.svc] + ' is not ready here, playing through YouTube');
-  else if (S.on) toast('This one is not on ' + PL.names[PL.kind] + ' · the next record comes on its own');
+  if (S.on) toast('This one is not on ' + PL.names[PL.kind] + ' · the next record comes on its own');
 });
-function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt, sp: n.sp, am: n.am } }   /* GUESS: /api/stations may not send yt yet; players.js looks it up */
+function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* GUESS: /api/stations may not send yt yet; players.js looks it up */
 async function tune() {
   const s = station(), n = s && s.now; if (!S.on || !n) return;
   if (playing === S.ch + n.id) return; playing = S.ch + n.id;
@@ -264,7 +264,8 @@ app.addEventListener('click', e => {
   const tg = e.target.closest('[data-tog]'); if (tg) { const k = tg.dataset.tog; S[k] = !S[k]; store.set(k, S[k]); document.body.classList.toggle('novis', !S.vis); sheetSettings(); return }
   const vw = e.target.closest('[data-view]'); if (vw) { S.view = vw.dataset.view; store.set('view', S.view); S.arrived = performance.now(); sheetSettings(); return }
   const ar = e.target.closest('[data-arrive]'); if (ar) { store.set('arrive', ar.dataset.arrive); sheetSettings(); return }
-  const vi = e.target.closest('[data-via]'); if (vi) { via(vi.dataset.via); return }
+  /* Apple's sign-in needs a real browser window, so from Telegram this row opens there */
+  const ou = e.target.closest('[data-out]'); if (ou && TG && TG.openLink) { e.preventDefault(); TG.openLink(new URL(ou.dataset.out, document.baseURI).href); return }
   const d = e.target.closest('[data-depth]'); if (d) { pickDepth(d.dataset.depth); return }
 });
 
@@ -627,8 +628,8 @@ async function sheetRead() {
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['blue', 'Blue'], ['paper', 'Paper'], ['', 'Black']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Plays through</h4><div class="seg">${['yt', 'spotify', 'apple'].map(k => `<button data-via="${k}" class="${PL.kind === k ? 'on' : ''}">${PL.names[k]}${k !== 'yt' && !PL.paid() ? ' ◆' : ''}</button>`).join('')}</div>
-   <p style="font-size:13px;color:var(--mut);margin:8px 0 0">${PL.kind === 'yt' ? 'Free: each record plays in YouTube’s own player, on the record.' : `Your own ${PL.names[PL.kind]} plays it; it needs your subscription there.`}${PL.paid() ? '' : ' ◆ Spotify and Apple Music open with Deepot.'}</p>
+   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">Each record plays in YouTube’s own player, on the record.</p>
+   ${PL.services().includes('apple') ? `<a class="row" href="feed.html" data-out="feed.html"><div><b>Your own Apple Music</b><small>in Swipe: tap the ♥ counter, then Plays through</small></div><span class="m">›</span></a>` : ''}
    <h4>City</h4>${row('vis', 'Visuals', 'thin station lines that answer the music')}<h4>Arrival</h4><div class="seg">${[['train', 'Train'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${(store.get('arrive', 'train') === 'tunnel' ? 'train' : store.get('arrive', 'train')) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    ${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>At a stop</h4><div class="seg">${[['place', 'The place'], ['platform', 'The platform']].map(([v, n]) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live — now</b><small>one stream for everyone, no skips</small></div><span class="m">›</span></button>
@@ -636,11 +637,6 @@ function sheetSettings() {
    <button class="row" data-act="about"><div><b>Personal mode and depth</b><small>Core, Orbit, Drift, Void and your depot</small></div><span class="m">Deepot ›</span></button>
    ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
-}
-async function via(k) {
-  if (k !== 'yt' && !PL.paid()) { sheetDeepot('Play the city through your own Spotify or Apple Music.'); return }
-  if (k !== 'yt' && !PL.ready(k)) { try { await PL.connect(k) } catch (e) { toast(/not-set-up/.test(e.message) ? PL.names[k] + ' is not switched on yet' : 'Could not sign in to ' + PL.names[k]); return } }
-  PL.use(k); playing = null; if (S.on) tune(); sheetSettings();
 }
 function pickDepth(d) {
   const i = DEPTHS.findIndex(x => x[0] === d); S.depth = d; store.set('depth', d); signal('depth', { v: d });

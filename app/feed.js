@@ -149,8 +149,7 @@ function pickLocal() {
 }
 
 /* ================= sound: official players only (players.js) =================
-   The record plays in the service's own player: YouTube on the cover for everyone, or the supporter's own Spotify or
-   Apple Music. Nothing is streamed from our server. */
+   The record plays in the service's own player: YouTube on the cover, or the listener's own Apple Music. Nothing is streamed from our server. */
 const PL = window.RRPlay; const SPEC = new Float32Array(32);
 let loadSeq = 0;
 PL.on('ended', () => { const e = F.deck[F.i]; if (e && e.played) go(1, 'end') });
@@ -164,11 +163,12 @@ PL.on('error', x => {
 async function playNow() {
   const e = F.deck[F.i]; if (!e) return; const t = e.t, my = ++loadSeq;
   PL.follow(e.el && e.el.querySelector('.cv'));
-  const ok = await PL.load(t, e.played ? 0 : e.at, true); if (my !== loadSeq || !ok) return;
-  e.played = true; e.t0 = e.at;
+  const at = PL.kind === 'apple' ? 0 : e.at;   /* Apple's terms ask for full songs: no jump to the hook there */
+  const ok = await PL.load(t, e.played ? 0 : at, true); if (my !== loadSeq || !ok) return;
+  e.played = true; e.t0 = at;
   F.seen[t.id] = 1; store.set('seen', F.seen);
   if (VIS && t.c) VIS.cover(`${API}/api/cover/${t.id}`);
-  $('.prog').style.setProperty('--hook', (t.d ? e.at / t.d * 100 : 0) + '%');
+  $('.prog').style.setProperty('--hook', (t.d ? at / t.d * 100 : 0) + '%');
   media(e);
 }
 function pause(v) {
@@ -314,22 +314,23 @@ function sheet(html) {
 }
 function sheetOut(t, q) {
   sheet(`<h3>${esc(t.t)}</h3><p>${esc(t.a)}</p>
-   <a class="bt" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">Open in Spotify</a>
+   <a class="bt" target="_blank" rel="noopener" href="https://open.spotify.com/${t.sp ? 'track/' + t.sp : 'search/' + q}">Open in Spotify</a>
+   <a class="bt" target="_blank" rel="noopener" href="https://music.apple.com/search?term=${q}">Open in Apple Music</a>
    <a class="bt" target="_blank" rel="noopener" href="${t.yt ? 'https://www.youtube.com/watch?v=' + t.yt : 'https://www.youtube.com/results?search_query=' + q}">Open on YouTube</a>`);
 }
-/* where the sound comes from: YouTube for everyone, your own Spotify or Apple Music for supporters */
+/* where the sound comes from: YouTube, or the listener's own Apple Music. Both free: see the terms in players.js */
 function viaHtml() {
-  const P = window.RRPlay, paid = P.paid();
-  return `<h4>Plays through</h4><div class="via">${['yt', 'spotify', 'apple'].map(k => `<button class="bt${P.kind === k ? ' pri' : ''}" data-act="via" data-k="${k}">${P.names[k]}${k !== 'yt' && !paid ? ' ◆' : ''}</button>`).join('')}</div>
-   <p class="small">${P.kind === 'yt' ? 'Free: the record plays in YouTube’s own player, on the cover.' : `Your own ${P.names[P.kind]} account plays it; you need a subscription there.`}${paid ? '' : ' ◆ Spotify and Apple Music open with Deepot.'}</p>`;
+  const L = PL.services(); PL.prepare();
+  return `<h4>Plays through</h4>${L.length > 1 ? `<div class="via">${L.map(k => `<button class="bt${PL.kind === k ? ' pri' : ''}" data-act="via" data-k="${k}">${PL.names[k]}</button>`).join('')}</div>` : ''}
+   <p class="small">${PL.kind === 'yt' ? 'The record plays in YouTube’s own player, on the cover.' : 'Your own Apple Music plays it, from the first second. It needs your subscription there.'} To hear it in Spotify${L.length > 1 ? '' : ' or Apple Music'}, press “open” next to the record.</p>`;
 }
 async function via(b) {
-  const P = window.RRPlay, k = b.dataset.k;
-  if (k !== 'yt' && !P.paid()) { toast('Spotify and Apple Music open with Deepot'); return }
-  if (k !== 'yt' && !P.ready(k)) {
-    try { await P.connect(k) } catch (e) { toast(e.message === 'spotify-not-set-up' || e.message === 'apple-not-set-up' ? P.names[k] + ' is not switched on yet' : 'Could not sign in to ' + P.names[k]); return }
+  const k = b.dataset.k;
+  if (k !== 'yt' && PL.embedded()) { toast('Open rrradio in your browser to connect ' + PL.names[k]); return }
+  if (k !== 'yt' && !PL.ready(k)) {
+    try { await PL.connect(k) } catch (e) { toast(e.message === 'apple-not-set-up' ? PL.names[k] + ' is not switched on yet' : 'Could not sign in to ' + PL.names[k]); return }
   }
-  P.use(k); sheetLikes(); if (F.started) { const e = F.deck[F.i]; if (e) { e.played = false; playNow() } }
+  PL.use(k); sheetLikes(); if (F.started) { const e = F.deck[F.i]; if (e) { e.played = false; playNow() } }
 }
 function sheetLikes() {
   const L = F.likes, sp = L.filter(l => l.sp).length;

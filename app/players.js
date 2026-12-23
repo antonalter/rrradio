@@ -1,31 +1,33 @@
-/* rrradio players · 09.12.2026 (first version)
+/* rrradio players · 23.12.2026
    One small interface over the official players, so the city and the feed never touch a media file of their own:
-     YouTube   the free way: the IFrame Player API, shown on the record (YouTube's rules want the player seen, ≥200×200)
-     Spotify   for supporters who have Spotify Premium: the Web Playback SDK, their own account
-     Apple     for supporters who have Apple Music: MusicKit JS v3, their own account
+     YouTube   the IFrame Player API, shown on the record (YouTube's rules want the player seen, ≥200×200)
+     Apple     the listener's own Apple Music subscription: MusicKit JS v3. Swipe feed only.
    rrradio only picks the records; the sound always comes from the service, with its ads, counts and royalties.
 
-   RRPlay.use(kind)                 'yt' | 'spotify' | 'apple'  (falls back to 'yt' when a paid one is locked or not set up)
+   The services' terms, read 23.12.2026. Check them again before changing any of this:
+   - Apple (Developer Program License Agreement 3.3.6 D): no payment for, or indirect monetising of, access to Apple Music,
+     so Apple is never behind Deepot. The listener starts playback and has play, pause and skip, so it is not offered in the
+     live city, which has no skip.
+   - Spotify (Developer Policy, in force 07.01.2027, III.5 and IV.2): a streaming app may not be commercial and may not be
+     combined with another service's streams. So there is no Spotify player here; records open in Spotify by a link.
+
+   RRPlay.services()                the players on offer here: ['yt'] or ['yt', 'apple']
+   RRPlay.use(kind)                 'yt' | 'apple'  (falls back to 'yt' when Apple is not switched on)
+   RRPlay.prepare()                 load MusicKit before the tap on "Apple Music", so its sign-in window is not blocked
    RRPlay.follow(el)                the element the YouTube player sits on (the record); it tracks its box every frame
-   RRPlay.load(track, at, play)     track = { id, a, t, yt?, sp?, am? }; at = seconds to start from; resolves when it is loading
+   RRPlay.load(track, at, play)     track = { id, a, t, yt?, am? }; at = seconds to start from; resolves when it is loading
    RRPlay.play() .pause() .toggle() .seek(s) .time() .dur() .paused()
    RRPlay.on('ended' | 'state' | 'error', fn)
    RRPlay.energy(now)               { bass, flux, spec[32] } — the services give no audio data, so the visuals get a soft pulse
-   RRPlay.paid()                    supporter or owner (GUESS: the Deepot key is not wired into the web app yet, see below)
 
-   GUESSES and things to set up, marked GUESS in the code:
-   - Spotify needs a client id from developer.spotify.com with this page as a redirect URI. New apps start in development
-     mode (25 named users); for the public, Spotify's extended quota is needed.
-   - Apple needs a MusicKit developer token (a JWT signed with a MusicKit key). It must be made on a server; this file asks
-     the worker for it at /api/musickit-token, which does not exist yet.
-   - Which tracks have a YouTube id: tracks from /api/tracks carry `yt` when the server knows it; the rest are looked up
-     through /api/links (the same call the feed already uses for the YouTube export). */
+   To switch Apple Music on: put the MusicKit key into the worker (radio/tunnel/worker.js, /api/musickit-token), then set
+   CFG.apple to true below. */
 'use strict';
 (function () {
   const API = 'https://rrradio-radio.rrradio.workers.dev';
   const CFG = Object.assign({
-    spotifyClientId: '',                                   /* GUESS: fill in from the Spotify developer dashboard */
-    appleTokenUrl: API + '/api/musickit-token',            /* GUESS: the worker endpoint still has to be written */
+    apple: false,                                          /* true once the worker has the MusicKit key */
+    appleTokenUrl: API + '/api/musickit-token',
     appName: 'rrradio'
   }, window.RR_PLAY_CFG || {});
   const K = 'rr-play-';
@@ -109,134 +111,63 @@
     stop() { clearTimeout(this.lockT); this.unlock(false); this.want = null; this.p && this.p.stopVideo && this.p.stopVideo() }
   };
 
-  /* ---------- Spotify (Premium, Web Playback SDK, PKCE login: no secret on the page) ---------- */
-  const SP = {
-    pl: null, dev: null, st: null, ready: null, last: 0,
-    token: get('sp-tok', null),
-    async login() {
-      if (!CFG.spotifyClientId) throw new Error('spotify-not-set-up');
-      const v = [...crypto.getRandomValues(new Uint8Array(48))].map(b => ('0' + b.toString(16)).slice(-2)).join('');
-      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
-      const ch = btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      sessionStorage.setItem('rr-sp-v', v); sessionStorage.setItem('rr-sp-back', location.href);
-      const q = new URLSearchParams({ client_id: CFG.spotifyClientId, response_type: 'code', redirect_uri: redirect(), code_challenge_method: 'S256', code_challenge: ch,
-        scope: 'streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state' });
-      location.href = 'https://accounts.spotify.com/authorize?' + q;
-    },
-    async tokenCall(body) {
-      const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: CFG.spotifyClientId }, body)) });
-      if (!r.ok) throw new Error('spotify-token ' + r.status);
-      const j = await r.json(); this.token = { a: j.access_token, r: j.refresh_token || (this.token && this.token.r), exp: Date.now() + (j.expires_in - 60) * 1000 }; set('sp-tok', this.token); return this.token.a;
-    },
-    async access() {
-      if (!this.token) throw new Error('spotify-login');
-      if (Date.now() < this.token.exp) return this.token.a;
-      return this.tokenCall({ grant_type: 'refresh_token', refresh_token: this.token.r });
-    },
-    async api(path, opt) {
-      const a = await this.access();
-      const r = await fetch('https://api.spotify.com/v1' + path, Object.assign({}, opt, { headers: { Authorization: 'Bearer ' + a, 'Content-Type': 'application/json' } }));
-      if (r.status === 204) return null; if (!r.ok) throw new Error('spotify ' + r.status); return r.json();
-    },
-    boot() {
-      if (this.ready) return this.ready;
-      this.ready = new Promise((ok, no) => {
-        window.onSpotifyWebPlaybackSDKReady = () => {
-          this.pl = new Spotify.Player({ name: 'rrradio', volume: .9, getOAuthToken: cb => this.access().then(cb, () => emit('error', { svc: 'spotify', code: 'login' })) });
-          this.pl.addListener('ready', ({ device_id }) => { this.dev = device_id; ok() });
-          this.pl.addListener('not_ready', () => { this.dev = null });
-          ['initialization_error', 'authentication_error', 'account_error'].forEach(n => this.pl.addListener(n, e => { emit('error', { svc: 'spotify', code: n, msg: e && e.message }); no(e) }));
-          this.pl.addListener('player_state_changed', s => {
-            const was = this.st; this.st = s; this.at = performance.now(); if (!s) return;
-            /* the SDK has no "ended": the track was playing, now it is paused back at 0 */
-            if (was && !was.paused && s.paused && s.position === 0 && was.position > 0) emit('ended');
-            emit('state', s.paused ? 'paused' : s.loading ? 'loading' : 'playing');
-          });
-          this.pl.connect();
-        };
-        script('https://sdk.scdn.co/spotify-player.js').catch(no);
-      });
-      return this.ready;
-    },
-    async find(t) {
-      const k = known(t, 'sp'); if (k) return k;
-      const q = `track:${t.t.replace(/[()[\]"]/g, ' ')} artist:${first(t.a)}`;
-      const r = await this.api('/search?type=track&limit=1&q=' + encodeURIComponent(q));
-      const v = r && r.tracks && r.tracks.items[0] && r.tracks.items[0].id; if (v) remember(t, 'sp', v); return v;
-    },
-    async load(t, at, play) {
-      await this.boot(); this.pl.activateElement && this.pl.activateElement();
-      const id = await this.find(t); if (!id) { emit('error', { svc: 'spotify', code: 'none' }); return false }
-      await this.api('/me/player/play?device_id=' + this.dev, { method: 'PUT', body: JSON.stringify({ uris: ['spotify:track:' + id], position_ms: Math.round((at || 0) * 1000) }) });
-      if (!play) setTimeout(() => this.pause(), 300);
-      return true;
-    },
-    play() { this.pl && this.pl.resume() }, pause() { this.pl && this.pl.pause() }, seek(s) { this.pl && this.pl.seek(Math.round(s * 1000)) },
-    time() { const s = this.st; if (!s) return 0; return (s.position + (s.paused ? 0 : performance.now() - this.at)) / 1000 },
-    dur() { return this.st ? this.st.duration / 1000 : 0 }, paused() { return !this.st || this.st.paused },
-    stop() { this.pause() }
-  };
-  /* back from Spotify's login: swap the code for a token, then return to where the person was */
-  function redirect() { return location.origin + location.pathname }
-  async function spotifyReturn() {
-    const q = new URLSearchParams(location.search), code = q.get('code'), v = sessionStorage.getItem('rr-sp-v');
-    if (!code || !v) return;
-    try { await SP.tokenCall({ grant_type: 'authorization_code', code, redirect_uri: redirect(), code_verifier: v }); RR.use('spotify') } catch (e) { console.warn(e) }
-    sessionStorage.removeItem('rr-sp-v'); const back = sessionStorage.getItem('rr-sp-back') || redirect(); history.replaceState(null, '', back.replace(/[?&]code=[^&#]*/, ''));
-  }
-
   /* ---------- Apple Music (MusicKit JS v3) ---------- */
   const AM = {
-    mk: null, ready: null,
+    mk: null, ready: null, seq: 0, over: true,
     boot() {
       if (this.ready) return this.ready;
       this.ready = (async () => {
         const tok = await fetch(CFG.appleTokenUrl).then(r => { if (!r.ok) throw new Error('apple-not-set-up'); return r.json() }).then(j => j.token);
-        await new Promise((ok, no) => { document.addEventListener('musickitloaded', ok, { once: true }); script('https://js-cdn.music.apple.com/musickit/v3/musickit.js').catch(no); if (window.MusicKit && MusicKit.configure) ok() });
+        if (!window.MusicKit) await new Promise((ok, no) => { document.addEventListener('musickitloaded', ok, { once: true }); script('https://js-cdn.music.apple.com/musickit/v3/musickit.js').catch(no) });
         this.mk = await MusicKit.configure({ developerToken: tok, app: { name: CFG.appName, build: '1' } });
         this.mk.addEventListener('playbackStateDidChange', ({ state }) => {
           const P = MusicKit.PlaybackStates;
-          if (state === P.completed || state === P.ended) emit('ended');
+          /* the end of a record comes as "ended" and then "completed": tell the page once */
+          if ((state === P.completed || state === P.ended) && !this.over) { this.over = true; emit('ended') }
           emit('state', state === P.playing ? 'playing' : state === P.paused ? 'paused' : state === P.loading || state === P.waiting ? 'loading' : 'idle');
         });
       })();
+      this.ready.catch(() => { this.ready = null });   /* a failed start can be tried again */
       return this.ready;
     },
-    async login() { await this.boot(); await this.mk.authorize(); set('apple-ok', 1); RR.use('apple') },
+    async login() { await this.boot(); await this.mk.authorize(); if (!this.mk.isAuthorized) throw new Error('apple-login'); set('apple-ok', 1) },
     async find(t) {
       const k = known(t, 'am'); if (k) return k;
-      const r = await this.mk.api.music('/v1/catalog/{{storefrontId}}/search', { term: first(t.a) + ' ' + t.t, types: 'songs', limit: 1 });
-      const s = r && r.data && r.data.results && r.data.results.songs && r.data.results.songs.data[0]; const v = s && s.id; if (v) remember(t, 'am', v); return v;
+      const r = await this.mk.api.music('/v1/catalog/{{storefrontId}}/search', { term: first(t.a) + ' ' + t.t, types: 'songs', limit: 5 });
+      const L = (r && r.data && r.data.results && r.data.results.songs && r.data.results.songs.data) || [], a = nm(first(t.a));
+      const s = L.find(x => nm(x.attributes && x.attributes.artistName).includes(a)); const v = s && s.id; if (v) remember(t, 'am', v); return v;
     },
     async load(t, at, play) {
-      await this.boot(); if (!this.mk.isAuthorized) await this.mk.authorize();
-      const id = await this.find(t); if (!id) { emit('error', { svc: 'apple', code: 'none' }); return false }
-      await this.mk.setQueue({ song: id, startPlaying: !!play }); if (at) await this.mk.seekToTime(at);
+      const my = ++this.seq; this.over = true;
+      await this.boot(); if (!this.mk.isAuthorized) throw new Error('apple-login');
+      const id = await this.find(t); if (my !== this.seq) return false;
+      if (!id) { this.mk.stop(); emit('error', { svc: 'apple', code: 'none' }); return false }
+      await this.mk.setQueue({ song: id, startPlaying: !!play }); if (my !== this.seq) return false;
+      this.over = false; if (at) await this.mk.seekToTime(at);
       return true;
     },
     play() { this.mk && this.mk.play() }, pause() { this.mk && this.mk.pause() }, seek(s) { this.mk && this.mk.seekToTime(s) },
     time() { return this.mk ? this.mk.currentPlaybackTime || 0 : 0 }, dur() { return this.mk ? this.mk.currentPlaybackDuration || 0 : 0 },
-    paused() { return !this.mk || !this.mk.isPlaying }, stop() { this.mk && this.mk.stop() }
+    paused() { return !this.mk || !this.mk.isPlaying }, stop() { this.seq++; this.over = true; this.mk && this.mk.stop() }
   };
 
   /* ---------- the one interface ---------- */
-  const B = { yt: YTP, spotify: SP, apple: AM };
+  const B = { yt: YTP, apple: AM };
   const RR = {
     kind: 'yt', cfg: CFG,
-    names: { yt: 'YouTube', spotify: 'Spotify', apple: 'Apple Music' },
-    /* GUESS: who is a supporter. The extension checks a Gumroad key; the web app has no key yet, so: the owner link,
-       or a plan saved on this device by a future checkout. Spotify and Apple stay paid features by choice, not by law:
-       the person's own subscription is what makes that playback licensed. */
-    paid: () => /owner|admin/.test(location.hash) || get('plan', '') === 'deepot',
-    ready: k => k === 'yt' || (k === 'spotify' ? !!(CFG.spotifyClientId && SP.token) : k === 'apple' ? !!get('apple-ok', 0) : false),
+    names: { yt: 'YouTube', apple: 'Apple Music' },
+    services: () => CFG.apple ? ['yt', 'apple'] : ['yt'],
+    /* Telegram's and the Android app's built-in browsers have no pop-up windows, and Apple's sign-in is one */
+    embedded: () => !!window.TelegramWebviewProxy || /; wv\)/.test(navigator.userAgent),
+    ready: k => k === 'yt' || (k === 'apple' && CFG.apple && !!(AM.mk && AM.mk.isAuthorized)),
+    prepare() { if (CFG.apple && !RR.embedded()) AM.boot().catch(e => console.warn('rrplay apple', e)) },
     use(k) {
-      if (!B[k]) k = 'yt';
-      if (k !== 'yt' && !RR.paid()) k = 'yt';
+      if (!RR.services().includes(k)) k = 'yt';
       if (k !== RR.kind) { try { B[RR.kind].stop() } catch (e) { } }
       RR.kind = k; set('kind', k); return k;
     },
-    async connect(k) { if (k === 'spotify') return SP.login(); if (k === 'apple') return AM.login() },
-    warm: () => YTP.boot(),
+    async connect(k) { if (k === 'apple') return AM.login() },
+    warm: () => { if (RR.kind === 'apple') RR.prepare(); return YTP.boot() },
     follow(el) { YTP.el = el; YTP.place() },
     on(n, f) { (ev[n] = ev[n] || []).push(f) },
     async load(t, at, play) {
@@ -258,7 +189,7 @@
       return { on, bass: on ? .25 + beat * .45 : 0, flux: on ? beat * .6 : 0, beat: on && beat > .9, spec };
     }
   };
-  RR.kind = (() => { const k = get('kind', 'yt'); return B[k] && (k === 'yt' || RR.paid()) ? k : 'yt' })();
-  RR.back = spotifyReturn();
+  RR.kind = CFG.apple && get('kind', 'yt') === 'apple' && !RR.embedded() ? 'apple' : 'yt';
+  try { localStorage.removeItem(K + 'sp-tok') } catch (e) { }   /* the Spotify sign-in is gone: leave no old token behind */
   window.RRPlay = RR;
 })();
