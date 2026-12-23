@@ -1,6 +1,6 @@
-/* rrradio app · prototype 1 (08.12.2026)
-   One shell for the site, Telegram and (later) the extension. Plain JS, no build step, no patches.
-   Sections: config · state · radio data · sound · station and track · chrome · gestures · ride · visuals · map · sheets · first run · start */
+/* rrradio app · the design of extension 6.26 since 23.12.2026
+   One shell for the site and Telegram. Plain JS, no build step.
+   Sections: config · state · radio data · sound · taste · your own line · signals · station and track · gestures · buttons · ride · stage · train · map · sheets · first run · start */
 'use strict';
 
 /* ================= config ================= */
@@ -8,13 +8,13 @@ const API = 'https://rrradio-radio.rrradio.workers.dev';
 const LANDING = 'https://antonalter.github.io/rrradio/';
 /* the city: the line order, and where each station sits on the depth rings (r: 0 centre … 1 Void) */
 const ST = {
-  fresh:  { name: 'Arrivals Hall',        short: 'Arrivals',   g: 'ring', c: '#3cc8ff', hall: 'fresh-1-carousel',     pat: 'runway',  r: .95, a: 315, mood: 'everything new, fresh arrivals',   lv: 'point of arrival' },
-  clock:  { name: 'State Library',        short: 'Library',    g: 'square', c: '#34d98a', hall: 'clock-1-reading-room', pat: 'arches',  r: .55, a: 50,   mood: 'quiet, attentive',    lv: 'orbit' },
-  global: { name: 'Global Groove Center', short: 'GGC',        g: 'triangle', c: '#ffb12b', hall: 'global-2-avenue',      pat: 'lattice', r: .55, a: 300, mood: 'the whole world',             lv: 'orbit' },
-  club:   { name: 'Dance Union Square',   short: 'Union Sq',   g: 'disc', c: '#ff4fa6', hall: 'club-1-platform',      pat: 'squares', r: 0,   a: 0,   mood: 'to dance',            lv: 'city centre' },
-  cellar: { name: 'Haunted Powerhouse',   short: 'Powerhouse', g: 'half', c: '#a98bff', hall: 'cellar-1-boiler-hall', pat: 'scan',    r: .55, a: 220, mood: 'dark and loud',       lv: 'orbit' },
-  tube:   { name: 'Lakefield',            short: 'Lakefield',  g: 'bars', c: '#6f8dff', hall: 'tube-1-pier',          pat: 'waves',   r: .55, a: 130,  mood: 'water, guitars, air', lv: 'orbit' },
-  taste:  { name: 'Deepot',               short: 'Deepot',     g: 'obelisk', c: '#e0673c', hall: 'taste-1-nave',         pat: 'vault',   r: .95, a: 135, mood: 'the diggers’ depth',     lv: 'Void · depot' }
+  fresh:  { name: 'Arrivals Hall',        short: 'Arrivals', h: 192,  r: .95, a: 315, mood: 'everything new, fresh arrivals',   lv: 'point of arrival' },
+  clock:  { name: 'State Library',        short: 'Library', h: 152,  r: .55, a: 50,   mood: 'quiet, attentive',    lv: 'orbit' },
+  global: { name: 'Global Groove Center', short: 'GGC', h: 36, r: .55, a: 300, mood: 'the whole world',             lv: 'orbit' },
+  club:   { name: 'Dance Union Square',   short: 'Union Sq', h: 318, r: 0,   a: 0,   mood: 'to dance',            lv: 'city centre' },
+  cellar: { name: 'Haunted Powerhouse',   short: 'Powerhouse', h: 96,    r: .55, a: 220, mood: 'dark and loud',       lv: 'orbit' },
+  tube:   { name: 'Lakefield',            short: 'Lakefield', h: 18,   r: .55, a: 130,  mood: 'water, guitars, air', lv: 'orbit' },
+  taste:  { name: 'Deepot',               short: 'Deepot', h: 40,   r: .95, a: 135, mood: 'the diggers’ depth',     lv: 'Void · depot' }
 };
 const LINE = ['fresh', 'clock', 'global', 'club', 'cellar', 'tube', 'taste'];
 const DEPTHS = [['Core', .25, 'your core'], ['Orbit', .55, 'neighbours in the scene'], ['Drift', .76, 'far connections'], ['Void', .95, 'what nobody talks about']];
@@ -26,7 +26,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('rr-app-' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem('rr-app-' + k, JSON.stringify(v)) } catch (e) { } }
 };
-const S = { data: null, ch: null, on: false, peek: 0, ride: null, depth: store.get('depth', 'Core'), vis: store.get('vis', true), doors: store.get('doors', true), layers: store.get('layers', true), view: store.get('view', 'place'), admin: /admin/.test(location.hash) };
+const S = { data: null, ch: null, on: false, own: null, front: false, ride: null, depth: store.get('depth', 'Core'), layers: store.get('layers', true), view: store.get('view', 'platform'), admin: /admin/.test(location.hash) };
 const TG = window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram.WebApp.platform !== 'unknown' ? Telegram.WebApp : null;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') };
@@ -34,9 +34,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` };
 const mix = (a, b, t) => { const p = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }, A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('') };
 const theme = () => document.body.dataset.t || '';
-/* no neon: the city is one colour field; stations are told apart by Bauhaus shapes, only the Deepot monument is brick */
+/* every station has its own light, as on the old radio; Deepot is brick */
+const hsl = (h, s, l) => '#' + [0, 8, 4].map(n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }).join('');
 const DEEP = () => theme() === 'paper' ? '#b4471f' : theme() === 'blue' ? '#ff8a5c' : '#d9653b';
-const col = k => k === 'taste' ? DEEP() : (cssv('--fg') || '#efebe2');
+const col = k => k === 'taste' ? DEEP() : hsl(ST[k].h, .55, theme() === 'paper' ? .36 : .74);
 /* station emblems, hairline, 24×24: not pictures of things, signs of places */
 const EMB = {
   fresh: 'M12 12 L1 3 M12 12 L1 21 M12 12 L23 3 M12 12 L23 21 M12 12 L6 1 M12 12 L18 1 M12 12 L6 23 M12 12 L18 23 M14.2 12 A2.2 2.2 0 1 1 9.8 12 A2.2 2.2 0 1 1 14.2 12',
@@ -47,27 +48,8 @@ const EMB = {
   tube: 'M15.5 7 A3.5 3.5 0 1 1 8.5 7 A3.5 3.5 0 1 1 15.5 7 M1 13 H23 M8.5 16 H15.5 M9.8 18.6 H14.2 M11 21 H13 M3 16 H6 M18 16 H21',
   taste: 'M3 22 V11 A9 9 0 0 1 21 11 V22 M6.5 22 V11.5 A5.5 5.5 0 0 1 17.5 11.5 V22 M10.5 22 L11.6 14 M13.5 22 L12.4 14 M9 22 H15 M10 19 H14 M1 22 H23'
 };
-/* the hidden layer: every station has a planet, and the city keeps planetary hours */
-const PLANET = { fresh: ['☿', 'Mercury'], clock: ['♄', 'Saturn'], global: ['♃', 'Jupiter'], club: ['☉', 'Sun'], cellar: ['♂', 'Mars'], tube: ['☽', 'Moon'], taste: ['♇', 'Pluto'] };
-const CHALDEAN = ['clock', 'global', 'cellar', 'club', 'taste', 'fresh', 'tube'];            /* Saturn Jupiter Mars Sun Venus→Deepot Mercury Moon */
-const DAYRULER = ['club', 'tube', 'cellar', 'fresh', 'global', 'taste', 'clock'];             /* Sunday … Saturday */
-function hourStation(d = new Date()) { const h = (d.getHours() - 6 + 24) % 24, day = d.getHours() < 6 ? (d.getDay() + 6) % 7 : d.getDay(); return CHALDEAN[(CHALDEAN.indexOf(DAYRULER[day]) + h) % 7] }
 const emb = (k, cls = 'em') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${EMB[k]}"/></svg>`;
 const EMBP = {}; const embPath = k => EMBP[k] || (EMBP[k] = new Path2D(EMB[k]));
-/* the same shapes as small SVG signs, for wayfinding in the page */
-const GSVG = { ring: '<circle cx="8" cy="8" r="5.5" fill="none"/>', square: '<rect x="2.5" y="2.5" width="11" height="11" fill="none"/>', triangle: '<path d="M8 2 L14 13.5 H2 Z" fill="none"/>', disc: '<circle cx="8" cy="8" r="5.5"/>', half: '<path d="M2 11 A6 6 0 0 1 14 11 Z" fill="none"/>', bars: '<rect x="2" y="3.5" width="12" height="3"/><rect x="2" y="9.5" width="12" height="3"/>', obelisk: '<path d="M8 1 L11 15 H5 Z"/>' };
-const gsvg = k => `<svg class="gl" viewBox="0 0 16 16" aria-hidden="true">${GSVG[ST[k].g]}</svg>`;
-/* a Bauhaus shape for a station, drawn on a canvas */
-function glyph(x, cx, cy, r, g, fill, stroke, lw) {
-  x.save(); x.lineWidth = lw || 1.6; x.strokeStyle = stroke; x.fillStyle = fill; x.beginPath();
-  if (g === 'square') x.rect(cx - r * .86, cy - r * .86, r * 1.72, r * 1.72);
-  else if (g === 'triangle') { x.moveTo(cx, cy - r * 1.05); x.lineTo(cx + r * 1.02, cy + r * .78); x.lineTo(cx - r * 1.02, cy + r * .78); x.closePath() }
-  else if (g === 'half') { x.arc(cx, cy + r * .3, r * 1.05, Math.PI, 0); x.closePath() }
-  else if (g === 'bars') { x.rect(cx - r, cy - r * .9, r * 2, r * .5); x.rect(cx - r, cy + r * .4, r * 2, r * .5) }
-  else if (g === 'obelisk') { x.moveTo(cx, cy - r * 1.5); x.lineTo(cx + r * .55, cy + r); x.lineTo(cx - r * .55, cy + r); x.closePath() }
-  else x.arc(cx, cy, r, 0, 7);
-  x.fill(); x.stroke(); x.restore();
-}
 const cssv = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 const station = k => S.data && S.data.stations.find(s => s.id === (k || S.ch));
 const step = n => LINE[(LINE.indexOf(S.ch) + n + LINE.length) % LINE.length];
@@ -80,8 +62,8 @@ async function poll() {
     S.data = d;
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
-    if (now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
-  } catch (e) { $('.here .nm').textContent = 'radio unavailable' }
+    if (!S.own && now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
+  } catch (e) { if (!S.ch) $('.ti').textContent = 'The radio is resting. Back in a minute' }
 }
 function firstStation() {
   const last = store.get('ch', null); if (ST[last]) return last;
@@ -95,36 +77,115 @@ function upcoming(k) {
 }
 
 /* ================= sound ================= */
-/* The radio stays live and the same for everyone: the server says what is on and since when, and each phone plays that
-   record from the same second in YouTube's own player, on the record (players.js). Apple Music is only in the swipe feed:
-   its terms want the listener to be able to skip, and the live city has no skip. No stream of our own. */
-const PL = window.RRPlay; let playing = null;
+/* Two ways to listen. Live: the same for everyone, the server says what is on and since when, and each phone plays that record
+   from the same second. Your own line: the moment you press back, forward, "not for me", Not the vibe or Focus, the station goes on
+   just for you (S.own), and "back to live" returns to the common stream. Both play in YouTube's own player on the screen
+   (players.js). No stream of our own. */
+const PL = window.RRPlay; let playing = null, misses = 0;
 PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
-PL.on('ended', () => { playing = null; poll() });
-PL.on('error', x => {
-  if (S.on) toast('This one is not on ' + PL.names[PL.kind] + ' · the next record comes on its own');
+PL.on('ended', () => { if (S.own) next('end'); else { playing = null; poll() } });
+PL.on('state', s => { if (s === 'playing') misses = 0 });
+PL.on('error', () => {
+  if (!S.on) return;
+  /* not on YouTube, or its owner does not allow embedding. Six in a row is a fault, not a record: stop there */
+  if (S.own && ++misses < 6) { const n = nowOn(); setTimeout(() => { if (S.own && nowOn() === n) next('gone') }, 400) }
+  else toast(S.own ? 'YouTube is not answering. Try again in a minute' : 'This one is not on YouTube · the next record comes on its own');
 });
-function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* GUESS: /api/stations may not send yt yet; players.js looks it up */
+const nowOn = () => S.own ? S.own.L[S.own.i] : (station() || {}).now;
+function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
-  const s = station(), n = s && s.now; if (!S.on || !n) return;
-  if (playing === S.ch + n.id) return; playing = S.ch + n.id;
+  const n = nowOn(); if (!S.on || !n) return;
+  const key = S.ch + '|' + n.id + (S.own ? '|' + S.own.i : ''); if (playing === key) return; playing = key;
   PL.follow($('.art'));
+  if (S.own) { S.t0 = Date.now(); await PL.load(onAir(n), 0, true); return }
   const at = Math.max(0, Date.now() / 1e3 - n.started);
   if (n.dur && at > n.dur - 2) return;                         /* it is about to change: the next poll brings it */
   await PL.load(onAir(n), at, true);
 }
 function listen() {
   if (!S.ch) return;
-  S.on = true; S.t0 = Date.now(); playing = null; ppIcon(); calmSoon();
-  tune();
+  const same = S.own && playing;                               /* your own line goes on from where you paused it */
+  S.on = true; S.t0 = Date.now(); ppIcon();
+  if (same) PL.play(); else { playing = null; tune() }
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
-function stop() { PL.pause(); playing = null; S.on = false; ppIcon(); wake() }
-function ppIcon() { $('.pp').innerHTML = S.on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>' }
+function stop() { PL.pause(); if (!S.own) playing = null; S.on = false; ppIcon() }
+function ppIcon() { const b = $('.pp'); b.innerHTML = S.on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'; b.title = S.on ? 'Pause' : 'Play'; b.setAttribute('aria-label', b.title) }
+
+/* ================= taste: one memory with the swipe feed (feed.js), on this device ================= */
+const taste = {
+  get(k, d) { try { const v = localStorage.getItem('rr-feed-' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
+  set(k, v) { try { localStorage.setItem('rr-feed-' + k, JSON.stringify(v)) } catch (e) { } }
+};
+const nm = s => String(s || '').toLowerCase().replace(/[([].*?[)\]]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const lead = a => String(a || '').split(/,\s|\s&\s|\sfeat\.?\s|\sx\s/i)[0];
+const isKept = n => taste.get('likes', []).some(l => (n.id && l.id === n.id) || (nm(l.a) === nm(n.artist) && nm(l.t) === nm(n.title)));
+function learn(n, kind) {
+  const sec = (Date.now() - (S.t0 || Date.now())) / 1000, w = taste.get('w', { st: {}, ar: {} });
+  const [a, s] = { keep: [1.2, .45], unkeep: [-1, -.3], nope: [-1.4, -.35], notvibe: [-.5, 0], end: [.5, .15], skip: sec < 6 ? [-.35, -.12] : sec < 20 ? [-.1, -.03] : sec < 40 ? [.1, .04] : [.35, .12] }[kind] || [0, 0];
+  const add = (o, k, v) => { o[k] = clamp((o[k] || 0) + v, -4, 4) };
+  add(w.ar, nm(lead(n.artist)), a); if (S.ch !== 'taste') add(w.st, S.ch, s); taste.set('w', w);
+  const seen = taste.get('seen', {}); seen[n.id] = 1; taste.set('seen', seen);
+}
+
+/* ================= your own line ================= */
+const asTrack = x => ({ id: x.id, artist: x.a, title: x.t, dur: x.d, cover: true, why: x.why || '' });
+function ownLine() {
+  if (S.own) return S.own;
+  const n = nowOn(); if (!n) return null;
+  return S.own = { L: [n], i: 0, q: upcoming(), focus: '', ban: [], turn: 0, busy: null };
+}
+/* the server ranks its library for this listener (/api/next, the same core as the feed). Focus sends one artist as the whole
+   taste: the answer is that artist, their neighbours and the neighbours' neighbours, by who is listened to together */
+function refill(O) {
+  if (O.busy && O.busy.turn === O.turn) return O.busy;          /* O.turn moves on when the wish changes: older answers are dropped */
+  const F = O.focus, turn = O.turn, ids = () => O.L.concat(O.q).map(t => t.id), w = taste.get('w', { st: {}, ar: {} });
+  const body = { n: F ? 20 : 8, st: F ? null : S.ch, w: F ? { st: {}, ar: { [nm(F)]: 4 } } : w, sp: F ? {} : taste.get('sp', {}), likes: F ? [F] : taste.get('likes', []).slice(0, 200).map(l => l.a), liked_ids: [],
+    nope: Object.keys(taste.get('nope', {})), seen: Object.keys(taste.get('seen', {})).slice(-400), deck: ids(), recent: O.L.slice(-12).map(t => t.artist), ban: O.ban };
+  const job = fetch(API + '/api/next', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(7000) : undefined })
+    .then(r => r.json()).then(r => {
+      if (O.turn !== turn) return;
+      const have = new Set(ids()); let I = (r.items || []).filter(x => !have.has(x.id));
+      if (F) I = I.filter(x => /^(close to|neighbour of|you kept)/.test(x.why || ''));   /* only what is really near; the rest is padding */
+      O.q.push(...I.map(asTrack));
+    }).catch(() => { }).finally(() => { if (O.busy === job) O.busy = null });
+  job.turn = turn; return O.busy = job;
+}
+const turnTo = (O, focus) => { O.focus = focus; O.q = []; O.turn++ };
+let moving = false;
+async function next(kind = 'skip') {
+  const n = nowOn(); if (!n || S.ride || moving) return;
+  if (kind !== 'gone') { heard(kind === 'end'); learn(n, kind) }
+  const O = ownLine(); moving = true;
+  try {
+    if (O.i === O.L.length - 1) {
+      if (!O.q.length) { app.classList.add('tuning'); await refill(O) }
+      if (S.own !== O) return;                                 /* the listener went elsewhere meanwhile */
+      if (!O.q.length && O.focus) { toast('That is all near ' + O.focus + ' · back to ' + ST[S.ch].short); turnTo(O, ''); await refill(O); if (S.own !== O) return }
+      const t = O.q.shift(); if (!t) { toast('Nothing more for you right now · back to live'); live(); return }
+      O.L.push(t);
+    }
+    O.i++; S.on = true; playing = null; ppIcon(); showTrack(true); tune(); if (O.q.length < 3) refill(O);
+  } finally { moving = false; app.classList.remove('tuning') }
+}
+function prev() {
+  if (!nowOn() || S.ride || moving) return; const O = ownLine();
+  if (O.i > 0 && PL.time() < 4) O.i--; else if (playing && playing.endsWith('|' + O.i)) { PL.seek(0); if (!S.on) listen(); return }
+  S.on = true; playing = null; ppIcon(); showTrack(true); tune();
+}
+function live() { closeSheet(); S.own = null; playing = null; showTrack(true); if (S.on) tune() }
+async function focus() {
+  const n = nowOn(); if (!n || moving) return;
+  if (S.own && S.own.focus) { turnTo(S.own, ''); mode(); toast('Focus off'); refill(S.own); return }
+  const was = !!S.own, O = ownLine(), a = lead(n.artist); if (!was && playing) playing += '|0';   /* the record keeps playing */
+  turnTo(O, a); signal('focus', { artist: a }); mode(); toast('Focus: ' + a + ' and who their listeners play');
+  app.classList.add('gather'); try { await refill(O) } finally { app.classList.remove('gather') } if (S.own !== O || O.focus !== a) return;
+  if (!O.q.length) { turnTo(O, ''); mode(); toast('No close neighbours of ' + a + ' in the library yet'); refill(O) }
+}
 
 /* ================= signals for the algorithm ================= */
 function signal(kind, extra) {
-  const n = station() && station().now; const L = store.get('signals', []);
+  const n = nowOn(); const L = store.get('signals', []);
   L.push({ t: Date.now(), st: S.ch, id: n && n.id, artist: n && n.artist, title: n && n.title, kind, depth: S.depth, ...extra });
   store.set('signals', L.slice(-800));
 }
@@ -132,65 +193,64 @@ function heard(done) { if (!S.on) return; signal('heard', { done: !!done, sec: M
 
 /* ================= station and track ================= */
 const lineEl = $('.line');
-LINE.forEach((k, i) => { const b = document.createElement('button'); b.className = 'nd'; b.dataset.k = k; b.style.left = (i / 6 * 100) + '%'; b.title = ST[k].name; b.dataset.g = ST[k].g; b.innerHTML = '<i></i>'; b.onclick = e => { e.stopPropagation(); go(k) }; lineEl.appendChild(b) });
-let locFlip = 0;
+LINE.forEach((k, i) => { const b = document.createElement('button'); b.className = 'nd'; b.dataset.k = k; b.title = ST[k].name; b.innerHTML = `<span>${ST[k].short}</span><i></i>`; b.onclick = e => { e.stopPropagation(); go(k) }; lineEl.appendChild(b) });
 function setStation(k) {
-  S.ch = k; store.set('ch', k); S.peek = 0; app.classList.remove('peeking');
+  S.ch = k; store.set('ch', k); S.own = null;
   const seen = new Set(store.get('seen', [])); seen.add(k); store.set('seen', [...seen]);
-  const imgs = $$('.loc img'); locFlip ^= 1; const im = imgs[locFlip], old = imgs[locFlip ^ 1];
-  im.onload = () => { im.classList.add('on'); old.classList.remove('on') }; im.src = 'halls/' + ST[k].hall + '.svg';
-  LINE.forEach(x => { if (x !== k) { const p = new Image(); p.src = 'halls/' + ST[x].hall + '.svg' } });
   paint(); showTrack(true);
 }
 function paint() {
-  document.body.style.setProperty('--acc', col(S.ch));
-  $('.here .nm').textContent = ST[S.ch].name; $('.here .dot').innerHTML = emb(S.ch);
-  $('.sign').innerHTML = `${emb(S.ch)}<b>${String(LINE.indexOf(S.ch) + 1).padStart(2, '0')}</b><span>${ST[S.ch].name}</span><span>${ST[S.ch].lv}</span>`;
-  $$('.line .nd').forEach(n => { n.style.setProperty('--h', col(n.dataset.k)); n.classList.toggle('on', n.dataset.k === S.ch) });
-  const p = step(-1), n = step(1);
-  $('.hu').innerHTML = `<span>↓</span><b>${ST[p].short}</b>`; $('.hu').style.setProperty('--h', col(p));
-  $('.hd').innerHTML = `<b>${ST[n].short}</b><span>↑</span>`; $('.hd').style.setProperty('--h', col(n));
-  $('.hl').textContent = S.peek ? 'now' : ''; $('.hr').textContent = 'coming up';
+  document.body.style.setProperty('--acc', col(S.ch)); document.body.style.setProperty('--deepc', DEEP());
+  $$('.line .nd').forEach(n => { n.style.setProperty('--h', col(n.dataset.k)); const on = n.dataset.k === S.ch; n.classList.toggle('on', on); on ? n.setAttribute('aria-current', 'true') : n.removeAttribute('aria-current') });
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = cssv('--bg') || '#060607';
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
+/* the line above the title: live, your own line, or focus */
+function mode() {
+  const b = $('.mode'), O = S.own; app.classList.toggle('own', !!O); $('.fo').classList.toggle('on', !!(O && O.focus)); $('.fo').setAttribute('aria-pressed', !!(O && O.focus));
+  b.innerHTML = O ? `<b>${O.focus ? 'Focus · ' + esc(O.focus) : 'Your line'}</b><span>back to live ›</span>` : `<i></i><b>Live</b><span>${ST[S.ch].name}</span>`; b.disabled = !O;
+}
 let shown = null;
 function showTrack(force) {
-  app.classList.remove('full');
-  const s = station(), n = s && s.now; if (!n) return;
+  const n = nowOn(); mode(); if (!n) return;
   if (n.id === shown && !force) return; shown = n.id;
   const ti = $('.ti'); ti.textContent = n.title || ''; ti.style.animation = 'none'; void ti.offsetWidth; ti.style.animation = '';
-  $('.an').textContent = n.artist || '';
-  cover(n); tags(n); $('.lk').classList.remove('on'); progress();
+  $('.an').textContent = n.artist || ''; $('.lk').classList.toggle('on', isKept(n)); $('.lk').setAttribute('aria-pressed', isKept(n));
+  cover(n); why(n); progress();
+}
+/* the cover: on the tunnel wall (POST) and on the screen until YouTube's picture is there */
+const POST = { id: null, im: null, prev: null, t0: 0 };
+function plate(n) {   /* no cover found: a printed one */
+  const e = document.createElement('canvas'), g = e.getContext('2d'); e.width = e.height = 512; g.fillStyle = col(S.ch); g.fillRect(0, 0, 512, 512); g.fillStyle = 'rgba(8,8,10,.92)'; g.textBaseline = 'top';
+  const wrap = (t, f, y, lh, m) => { g.font = f; let l = ''; for (const w of String(t || '').split(' ')) { if (l && g.measureText(l + w).width > 440) { g.fillText(l, 36, y, 440); y += lh; l = ''; if (!--m) return y } l += w + ' ' } g.fillText(l, 36, y, 440); return y + lh };
+  wrap(n.artist, '500 34px Geologica, sans-serif', wrap(n.title, '700 64px "Roboto Flex", sans-serif', 40, 70, 4) + 14, 42, 2); return e;
 }
 function cover(n) {
-  const c = $('.art canvas'), x = c.getContext('2d'), W = c.width, bg = cssv('--bg2') || '#0f0f12', fg = cssv('--fg') || '#efebe2';
-  x.fillStyle = bg; x.fillRect(0, 0, W, W);
-  for (let i = 0; i < 30; i++) { x.beginPath(); for (let j = 0; j < 60; j++) { const p = linPt(ST[S.ch].pat, i, j, W, W, 0); j ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]) } x.strokeStyle = i % 6 === 2 ? rgba(col(S.ch), .9) : rgba(fg, .3); x.lineWidth = 1.3; x.stroke() }
-  x.fillStyle = bg; x.fillRect(0, W * .74, W, W * .26); x.fillStyle = col(S.ch); x.font = "800 52px 'Roboto Flex'"; x.fillText((n.artist || 'rrradio').slice(0, 18), 30, W * .88);
-  const im = $('.art img'); im.classList.remove('on');
-  if (n.cover && VIS) VIS.cover(`${API}/api/cover/${n.id}`);
-  if (n.cover) { im.onload = () => im.classList.add('on'); im.onerror = () => im.classList.remove('on'); im.src = `${API}/api/cover/${n.id}` } else im.removeAttribute('src');
+  const id = n.id + S.ch, im = $('.art img'), hang = pic => { if (cover.id !== id || POST.id === id) return; Object.assign(POST, { id, prev: POST.im, im: pic, t0: performance.now() }); $('#poster').setAttribute('aria-label', `Cover: ${n.title}, ${n.artist}`) };
+  if (cover.id === id) return; cover.id = id; im.classList.remove('on');
+  if (!n.cover) { im.removeAttribute('src'); hang(plate(n)); return }
+  const p = new Image(), url = `${API}/api/cover/${n.id}`;
+  p.onload = () => { const z = Math.min(p.naturalWidth, p.naturalHeight), s = Math.min(1000, z), c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(p, (p.naturalWidth - z) / 2, (p.naturalHeight - z) / 2, z, z, 0, 0, s, s); hang(c); if (cover.id === id) { im.src = url; im.classList.add('on') } };
+  p.onerror = () => { if (cover.id === id) im.removeAttribute('src'); hang(plate(n)) }; p.src = url;
 }
 function progress() {
-  const n = station() && station().now; if (!n) return;
-  const el = Date.now() / 1e3 - n.started;
-  $('.prog b').style.width = clamp(el / n.dur) * 100 + '%'; $('.p0').textContent = mmss(el); $('.p1').textContent = mmss(n.dur);
+  const n = nowOn(); if (!n) return;
+  const mine = S.own && (!playing || playing.endsWith('|' + S.own.i)), dur = (S.own && PL.dur()) || n.dur || 0, el = S.own ? (mine ? PL.time() : 0) : Date.now() / 1e3 - n.started;
+  $('.prog b').style.width = (dur ? clamp(el / dur) * 100 : 0) + '%'; $('.p0').textContent = mmss(el); $('.p1').textContent = mmss(dur);
 }
 
-/* tags: small reasons to stay curious */
+/* why this record, and its tags: under the artist, and running along the platform edge */
 const mbCache = store.get('mb', {});
-function tags(n) {
-  const box = $('.tags'), L = [];
-  const heardArtists = new Set(store.get('artists', []));
-  if (S.ch === 'fresh') L.push(['arrival', 'hot']);
-  if (S.ch === 'taste') L.push(['digger pick', 'deep']);
-  L.push(heardArtists.has(n.artist) ? ['back again', ''] : ['new to you', 'hot']);
-  if (n.dur > 420) L.push(['long track', '']);
-  heardArtists.add(n.artist); store.set('artists', [...heardArtists].slice(-2000));
-  const draw = extra => { box.innerHTML = L.concat(extra.map(t => [t, ''])).slice(0, 4).map(([t, c]) => `<button class="tag ${c}" data-tag="${esc(t)}">${esc(t)}</button>`).join('') };
-  draw([]);
-  mbTags(n.artist).then(t => { if (station().now.id === n.id) draw(t.slice(0, 2)) });
+let words = ['rrradio'];
+function why(n) {
+  if (why.id !== n.id) {
+    const met = new Set(store.get('artists', [])); why.id = n.id; why.first = n.why || (met.has(n.artist) ? 'back again' : 'new to you');
+    met.add(n.artist); store.set('artists', [...met].slice(-2000));
+  }
+  const first = why.first;
+  const cut = t => t.length > 60 ? t.slice(0, 58) + '…' : t;
+  const draw = tags => { $('.why').textContent = [first, ...tags].join(' · '); words = [n.title, n.artist, tags.join(' · '), first].filter(Boolean).map(cut); scn.setAttribute('aria-label', 'On the platform edge: ' + words.join(', ')) };
+  draw([]); mbTags(n.artist).then(t => { if (nowOn() === n || (nowOn() || {}).id === n.id) draw(t.slice(0, 3)) });
 }
 async function mbTags(artist) {
   if (!artist) return []; if (mbCache[artist]) return mbCache[artist];
@@ -201,68 +261,65 @@ async function mbTags(artist) {
   } catch (e) { return [] }
 }
 
-/* ================= chrome: shows on touch, rests while you listen ================= */
-let calmT = 0;
-function wake() { app.classList.remove('calm'); calmSoon() }
-function calmSoon() { clearTimeout(calmT); calmT = setTimeout(() => { if (S.on && !S.ride && !$('.sheet.on') && !$('.map.on')) app.classList.add('calm') }, 4500) }
 let toastT = 0;
-function toast(t) { const e = $('.toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1900) }
+function toast(t) { const e = $('.toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200) }
 
-/* ================= gestures ================= */
+/* ================= gestures on the scene: up and down change the station, left and right the record ================= */
 let p0 = null;
-app.addEventListener('pointerdown', e => {
-  if (e.target.closest('button,a,input,.sheet,.map,.first,.info')) { wake(); return }
-  p0 = [e.clientX, e.clientY, Date.now(), app.classList.contains('calm')]; paint(); app.classList.add('touch');
-});
-addEventListener('pointermove', e => { if (!p0) return; if (Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 10) app.classList.remove('calm') });
+const stage = $('.stage');
+stage.addEventListener('pointerdown', e => { p0 = e.target.closest('.nd,#cview') ? null : [e.clientX, e.clientY, Date.now(), !!e.target.closest('#poster')] });
 addEventListener('pointerup', e => {
-  app.classList.remove('touch'); if (!p0) return;
-  const dx = e.clientX - p0[0], dy = e.clientY - p0[1], dt = Date.now() - p0[2], wasCalm = p0[3]; p0 = null;
-  if (Math.hypot(dx, dy) < 12 && dt >= 650) { oracle(); return }
-  if (Math.hypot(dx, dy) < 12 && dt < 450 && inArt(e)) { app.classList.toggle('full'); wake(); return }
-  if (Math.hypot(dx, dy) < 12 && dt < 450) { if (!S.on) listen(); else if (wasCalm) wake(); else app.classList.add('calm'); return }
-  wake();
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 44 || dt > 900) return;
-  if (Math.abs(dx) > Math.abs(dy) * 1.2) peek(dx < 0 ? 1 : -1);
+  if (!p0) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1], dt = Date.now() - p0[2], onPoster = p0[3]; p0 = null;
+  const move = Math.hypot(dx, dy);
+  if (move < 12) { if (dt >= 650) { swallow(); oracle() } else if (!onPoster) { if (S.front) face(false); else if (!S.on) listen() } return }
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 44 || dt > 900) return; swallow();
+  if (Math.abs(dx) > Math.abs(dy) * 1.2) dx < 0 ? next() : prev();
   else if (Math.abs(dy) > Math.abs(dx) * 1.2) go(step(dy < 0 ? 1 : -1));
 });
-function inArt(e) { const r = $('.art').getBoundingClientRect(); return S.on && !app.classList.contains('peeking') && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom }
-addEventListener('pointercancel', () => { p0 = null; app.classList.remove('touch') });
+/* a swipe or a long press that began on the cover is not a press on the cover */
+let noClick = 0; const swallow = () => { noClick = Date.now() };
+addEventListener('pointercancel', () => { p0 = null });
 addEventListener('keydown', e => {
-  if (e.target.closest && e.target.closest('input')) return;
-  const k = e.key; wake();
-  if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); peek(k === 'ArrowRight' ? 1 : -1) }
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input,textarea'))) return;
+  const k = e.key, onButton = e.target.closest && e.target.closest('button,a');
+  if (k === 'Escape') { if (S.front && !$('.info.on,.sheet.on,.map.on')) face(false); closeInfo(); closeSheet(); closeMap(); return }
+  if ($('.info.on,.sheet.on,.map.on,.first.on')) return;
+  if (k === 'ArrowRight') { e.preventDefault(); next() } else if (k === 'ArrowLeft') { e.preventDefault(); prev() }
   else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); go(step(k === 'ArrowDown' ? 1 : -1)) }
-  else if (k === ' ') { e.preventDefault(); S.on ? stop() : listen() }
-  else if (k === 'm') openMap(); else if (k === 'Escape') { closeInfo(); closeSheet(); closeMap() } else if (k === 'i') sheetRead()
+  else if (k === ' ' && !onButton) { e.preventDefault(); S.on ? stop() : listen() }
+  else if (k === 'm') openMap(); else if (k === 'i') sheetRead(); else if (k === 'f') focus();
 });
-/* left and right: the live stream has no skip, so you look ahead at what is coming */
-function peek(dir) {
-  if (S.ride) return;
-  const L = upcoming().slice(0, 3), n = clamp(S.peek + dir, 0, L.length);
-  if (n === S.peek) { $('.art').animate([{ translate: '0 0' }, { translate: (dir > 0 ? -14 : 14) + 'px 0' }, { translate: '0 0' }], { duration: 240 }); return }
-  S.peek = n;
-  if (n) { const t = L[n - 1]; $('.peek .k').textContent = (n === 1 ? 'next' : 'later') + ' · in ' + mmss(t.eta); $('.peek .t').textContent = t.title; $('.peek .a').textContent = t.artist; $('.peek').animate([{ translate: (dir * 110) + '% 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' }) }
-  app.classList.toggle('peeking', !!n); paint();
-}
+/* the record on the tunnel wall: press it and it comes to you, press again and it goes back */
+const poster = $('#poster');
+function face(on) { S.front = on; app.classList.toggle('front', on); poster.setAttribute('aria-expanded', on); poster.title = on ? 'Put the cover back on the wall' : 'Look at the cover' }
+poster.addEventListener('click', () => { if (Date.now() - noClick > 400) face(!S.front) });
+$('.prog').addEventListener('click', e => { if (!S.own) return; const r = $('.prog i').getBoundingClientRect(), d = PL.dur(); if (d) { PL.seek(clamp((e.clientX - r.left) / r.width, 0, .99) * d); progress() } });
 
 /* ================= buttons ================= */
+function like() {
+  const n = nowOn(); if (!n) return; let L = taste.get('likes', []); const on = !isKept(n);
+  if (on) L.unshift({ id: n.id, a: n.artist, t: n.title, st: S.ch, yt: n.yt || '', src: 'city', ts: Date.now() }); else L = L.filter(l => !(l.id === n.id || (nm(l.a) === nm(n.artist) && nm(l.t) === nm(n.title))));
+  taste.set('likes', L); learn(n, on ? 'keep' : 'unkeep'); signal(on ? 'like' : 'unlike'); $('.lk').classList.toggle('on', on); $('.lk').setAttribute('aria-pressed', on);
+  toast(on ? '♥ Kept · it teaches your line' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
+}
 const ACT = {
-  play: () => S.on ? stop() : listen(),
-  like: () => { const b = $('.lk'); b.classList.toggle('on'); const on = b.classList.contains('on'); signal(on ? 'like' : 'unlike'); if (on) toast('♥ Kept · the station will remember'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { } },
-  notvibe: () => { signal('notvibe'); toast('Less of this on ' + ST[S.ch].short); S.nv = (S.nv || 0) + 1; if (S.nv === 3) setTimeout(() => sheetDeepot('Want the station to tune itself to you?'), 700) },
+  play: () => S.on ? stop() : listen(), like, next: () => next(), prev, focus, live,
+  nope: () => { const n = nowOn(); if (!n) return; const x = taste.get('nope', {}); x[n.id] = 1; taste.set('nope', x); signal('nope'); toast('You won’t hear this one again'); next('nope') },
+  /* away from this sound: the artist steps back for this line, and what was queued after it goes */
+  notvibe: () => { const n = nowOn(), O = n && ownLine(); if (!O || moving) return; signal('notvibe'); O.ban.push(lead(n.artist)); turnTo(O, ''); toast('Not the vibe · turning away from this sound'); next('notvibe') },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
   queue: sheetQueue, read: sheetRead, map: openMap, mapclose: closeMap, settings: sheetSettings, close: closeSheet,
+  view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); S.arrived = performance.now(); viewLabel() },
   about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
+function viewLabel() { const b = $('#cview'); b.textContent = S.view === 'place' ? 'platform' : 'go inside'; b.title = S.view === 'place' ? 'Back to the platform and the tunnel' : 'Go into the place itself' }
 app.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (a) { ACT[a.dataset.act] && ACT[a.dataset.act](); return }
   const f = e.target.closest('[data-flag]'); if (f) { signal('flag', { why: f.dataset.flag }); closeSheet(); toast('Flag: ' + f.dataset.flag.toLowerCase()); return }
   const g = e.target.closest('[data-go]'); if (g) { closeSheet(); closeMap(); go(g.dataset.go); return }
   const t = e.target.closest('[data-tag]'); if (t) { signal('tag', { tag: t.dataset.tag }); toast(`«${t.dataset.tag}» — noted, digging that way`); return }
-  const th = e.target.closest('[data-theme]'); if (th) { document.body.dataset.t = th.dataset.theme; store.set('theme2', th.dataset.theme); paint(); showTrack(true); sheetSettings(); return }
-  const tg = e.target.closest('[data-tog]'); if (tg) { const k = tg.dataset.tog; S[k] = !S[k]; store.set(k, S[k]); document.body.classList.toggle('novis', !S.vis); sheetSettings(); return }
-  const vw = e.target.closest('[data-view]'); if (vw) { S.view = vw.dataset.view; store.set('view', S.view); S.arrived = performance.now(); sheetSettings(); return }
+  const th = e.target.closest('[data-theme]'); if (th) { document.body.dataset.t = th.dataset.theme; store.set('theme2', th.dataset.theme); paint(); sheetSettings(); return }
+  const tg = e.target.closest('[data-tog]'); if (tg) { const k = tg.dataset.tog; S[k] = !S[k]; store.set(k, S[k]); sheetSettings(); return }
   const ar = e.target.closest('[data-arrive]'); if (ar) { store.set('arrive', ar.dataset.arrive); sheetSettings(); return }
   /* Apple's sign-in needs a real browser window, so from Telegram this row opens there */
   const ou = e.target.closest('[data-out]'); if (ou && TG && TG.openLink) { e.preventDefault(); TG.openLink(new URL(ou.dataset.out, document.baseURI).href); return }
@@ -272,33 +329,31 @@ app.addEventListener('click', e => {
 /* ================= the ride: doors close, the train runs, doors open ================= */
 function go(k) {
   if (!k || k === S.ch || S.ride) return;
-  heard(false); closeSheet();
+  heard(false); closeSheet(); S.own = null; face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
-  if (S.on) { S.ch = k; listen(); S.ch = from }                         /* the sound changes at once */
+  if (S.on) { S.ch = k; playing = null; tune(); S.ch = from }                         /* the sound changes at once */
   if (TG) try { TG.HapticFeedback.selectionChanged() } catch (e) { }
-  S.ride.fx = arrivalStyle(k); S.ride.ms = S.ride.fx === 'train' && SC ? TRAIN_MS : S.ride.fx === 'tunnel' && SC ? TUNNEL_MS : RIDE; const RIDE_ = S.ride.ms; app.classList.add('riding'); if (S.ride.fx === 'doors') app.classList.add('shut');
+  S.ride.fx = arrivalStyle(k); S.ride.ms = S.ride.fx === 'train' ? TRAIN_MS : S.ride.fx === 'tunnel' ? (LEG.ride + LEG.stand + (S.view === 'place' ? LEG.out + LEG.in : 0)) * 1000 : RIDE; const RIDE_ = S.ride.ms; app.classList.add('riding'); if (S.ride.fx === 'doors') app.classList.add('shut');
   const sw = $('.sweep'); sw.textContent = ST[k].name; sw.style.color = col(k); sw.classList.remove('fly'); void sw.offsetWidth; sw.classList.add('fly');
   setTimeout(() => setStation(k), RIDE_ * .45);
   setTimeout(() => app.classList.remove('shut'), RIDE_ * .75);
   setTimeout(() => {
-    app.classList.remove('riding'); S.ride = null; calmSoon();
+    app.classList.remove('riding'); S.ride = null;
     const rode = store.get('rode', 0); store.set('rode', rode + 1);
     if (!rode) phrase('take a rrride'); else if (k === 'fresh') phrase('frrresh off the train'); else if (k === 'taste') phrase('welcome back on boarrrd');
     S.arrived = performance.now();
   }, RIDE_);
 }
 /* ================= arrivals: every station has its own optical illusion of getting there ================= */
-const RIDE = 1500, TUNNEL_MS = 4300, TRAIN_MS = 5600;
+const RIDE = 1500, TRAIN_MS = 5600;
 const TRIP = { fresh: 'runway', clock: 'arcade', global: 'globe', club: 'albers', cellar: 'spiral', tube: 'water', taste: 'escalator' };
 const TRIPS = ['runway', 'arcade', 'globe', 'albers', 'spiral', 'water', 'escalator', 'doors'];
-function arrivalStyle(k) { let m = store.get('arrive', 'train'); if (m === 'tunnel') m = 'train'; return m === 'train' ? 'train' : m === 'doors' ? 'doors' : m === 'mixed' ? TRIPS[Math.random() * TRIPS.length | 0] : TRIP[k] }
+function arrivalStyle(k) { const m = store.get('arrive', 'tunnel'); return m === 'tunnel' || m === 'train' ? m : m === 'doors' ? 'doors' : m === 'mixed' ? TRIPS[Math.random() * TRIPS.length | 0] : TRIP[k] }
 const tc = $('.trip'), tx = tc.getContext('2d');
-function tripSize() { tc.width = innerWidth * DPR; tc.height = innerHeight * DPR; tx.setTransform(DPR, 0, 0, DPR, 0, 0) }
 function drawTrip(now) {
-  const w = innerWidth, h = innerHeight; tx.clearRect(0, 0, w, h);
-  if (!S.ride || S.ride.fx === 'doors') { tc.style.opacity = 0; tc.style.transform = ''; return }
+  const w = W, h = H; tx.clearRect(0, 0, w, h);
+  if (!S.ride || S.ride.fx === 'doors' || S.ride.fx === 'tunnel') { tc.style.opacity = 0; tc.style.transform = ''; return }
   if (S.ride.fx === 'train') { rideTrain(now, w, h); return }
-  if (S.ride.fx === 'tunnel') { rideTunnel(now, w, h); return }
   tc.style.transform = '';
   const u = clamp((now - S.ride.t0) / RIDE), m = Math.sin(Math.PI * u), x = tx, cx = w / 2, cy = h * .45, D = Math.hypot(w, h), T = u * RIDE / 1000;
   /* a flash of light at the middle of the ride: the field turns over, then the new place appears */
@@ -306,7 +361,7 @@ function drawTrip(now) {
   tc.style.opacity = Math.min(1, m * 1.7);
   x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.strokeStyle = fg; x.lineCap = 'round';
   /* the tunnel itself: the reference rings race out of the record, faster in the middle of the ride */
-  const ar = $('.art').getBoundingClientRect(), tcx = ar.left + ar.width / 2 || cx, tcy = ar.top + ar.height / 2 || cy;
+  const tcx = cx, tcy = cy;
   for (let i = 0; i < 34; i++) { const z = ((i / 34) + T * (.45 + 1.4 * m)) % 1, e = Math.pow(z, 2.6), r = 6 + e * D * .95; x.globalAlpha = Math.min(1, z * 2.4) * (.75 - .35 * z); x.lineWidth = .6 + e * 1.6; x.beginPath(); x.arc(tcx, tcy, r, 0, 7); x.stroke() }
   for (let l = 0; l < 40; l++) { const a = l / 40 * Math.PI * 2 + T * .25; x.globalAlpha = .18; x.lineWidth = .5; x.beginPath(); x.moveTo(tcx, tcy); x.lineTo(tcx + Math.cos(a) * D, tcy + Math.sin(a) * D); x.stroke() }
   const hair = (a, lw) => { x.globalAlpha = a * .7; x.lineWidth = lw || .8 };
@@ -339,125 +394,91 @@ function drawTrip(now) {
   x.fillStyle = mg; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
 }
 /* hold the screen: a ride to somewhere you did not choose, always with a different illusion */
-function oracle() { const L = LINE.filter(k => k !== S.ch), k = L[Math.random() * L.length | 0]; signal('surprise', { to: k }); if (TG) try { TG.HapticFeedback.impactOccurred('heavy') } catch (e) { } const was = store.get('arrive', 'city'); store.set('arrive', 'mixed'); go(k); store.set('arrive', was) }
+function oracle() { const L = LINE.filter(k => k !== S.ch), k = L[Math.random() * L.length | 0]; signal('surprise', { to: k }); if (TG) try { TG.HapticFeedback.impactOccurred('heavy') } catch (e) { } const was = store.get('arrive', 'tunnel'); store.set('arrive', 'mixed'); go(k); store.set('arrive', was) }
 function phrase(t) { let i = 0; const el = $('.phrase'), iv = setInterval(() => { i++; el.textContent = t.slice(0, i); if (i >= t.length) { clearInterval(iv); setTimeout(() => el.textContent = '', 2400) } }, 70) }
 $('.rrr').innerHTML = '<span>r</span>'.repeat(40);
 
-/* ================= visuals: hairline architecture, the tunnel, beats ================= */
-const N = 28, K = 64;
-function linPt(pat, i, j, W, H, t, G) {
-  const v = i / (N - 1), u = j / (K - 1); G = G || { x: W / 2, y: H * .47, R: W * .25 }; const cx = G.x, cy = G.y, R0 = G.R;
-  switch (pat) {
-    case 'runway': { const x0 = cx + (v - .5) * W * .02, x1 = cx + (v - .5) * W * 3.4, e = Math.pow(u, 1.6); return [x0 + (x1 - x0) * e, cy + (H * 1.05 - cy) * e] }
-    case 'arches': { const rw = R0 + v * Math.max(W, H) * .75, top = cy, base = H * 1.05, leg = (base - top) / (2 * (base - top) + Math.PI * rw); if (u < leg) return [cx - rw, base - (base - top) * (u / leg)]; if (u > 1 - leg) return [cx + rw, top + (base - top) * ((u - (1 - leg)) / leg)]; const a = Math.PI * (1 - (u - leg) / (1 - 2 * leg)); return [cx + Math.cos(a) * rw, top - Math.sin(a) * rw] }
-    case 'lattice': { const d = i % 2 ? 1 : -1, k = Math.floor(i / 2) - N / 4, sp = H * .09, xx = u * W; return [xx, cy + k * sp + d * (xx - cx) * .58] }
-    case 'squares': { const p = u * 4, side = Math.floor(p) % 4, f = p % 1, hw = R0 + v * Math.max(W, H) * .7, sq = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], A = sq[side], B = sq[side + 1]; return [cx + (A[0] + (B[0] - A[0]) * f) * hw, cy + (A[1] + (B[1] - A[1]) * f) * hw] }
-    case 'scan': { const y = H * (.06 + v * .94); return [u * W, y + Math.sin(u * 10 + v * 14 + t * .6) * H * .012 * (1 + 3 * Math.exp(-Math.pow((u - .5) * 3, 2)))] }
-    case 'waves': { const y = cy + Math.pow(v, 1.5) * (H * 1.02 - cy); return [u * W, y + Math.sin(u * 9 + v * 6 + t * .8) * H * .008 * (1 + v * 2)] }
-    case 'vault': { const a = v * Math.PI * 2, L = R0 + Math.hypot(W, H) * u; return [cx + Math.cos(a) * L, cy + Math.sin(a) * L] }
-  }
-  return [u * W, v * H];
+/* ================= the stage: the platform scene (rrscene.js, shared with the extension; the extension's own copy of this is
+   tools/city_ext/skin.js) =================
+   At a stop the train stands at the platform: the tunnel ahead with the record hung on its wall like an advert, the track running
+   along the platform edge, the place on the right. "Go inside" dissolves into the place itself. A change of station runs the tunnel. */
+let W = 0, H = 0, DPR = 1, fl = 0, bass = 0, lastOn = 0, lastF = 0, stageT = 0, front = 0;
+const scn = $('#scn'), sx = scn.getContext('2d');
+function size() {
+  const r = stage.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height;
+  [[scn, sx], [tc, tx]].forEach(([c, x]) => { c.width = W * DPR; c.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0) }); if ($('.map.on')) mapSize();
 }
-const fx = $('#fx'), fxx = fx.getContext('2d'); let W = 0, H = 0, DPR = 1;
-function size() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; tripSize && tc && tripSize(); typeof sceneSize === 'function' && sceneSize(); fx.width = W * DPR; fx.height = H * DPR; fxx.setTransform(DPR, 0, 0, DPR, 0, 0); if ($('.map.on')) mapSize() }
 addEventListener('resize', size);
-let fl = 0, bass = 0, avg = 0, lastOn = 0, zc = 0, lastF = 0;
 function beats(now) {
   const en = PL.energy(now); if (!(S.on && en.on)) { fl *= .9; bass *= .9; return }
-  bass = bass * .7 + en.bass * .3;
-  if (en.beat && now - lastOn > 230) { fl = 1; lastOn = now; if (RIP.length < 6) RIP.push({ t: now, k: .7 }) }
+  bass = bass * .7 + en.bass * .3; if (en.beat && now - lastOn > 230) { fl = 1; lastOn = now }
 }
-function drawFx(now) {
-  const x = fxx; x.clearRect(0, 0, W, H); if (!S.vis || !S.ch) return;
-  const art = $('.art').getBoundingClientRect(), G = { x: art.left + art.width / 2, y: art.top + art.height / 2, R: art.width * .72 };
-  const t = now / 1000, fg = cssv('--fg') || '#efebe2', ac = col(S.ch), wob = 1 + bass * .6;
-  let m = 0; if (S.ride) { const u = clamp((now - S.ride.t0) / S.ride.ms); m = Math.sin(Math.PI * u) }
-  for (let i = 0; i < N; i++) {
-    x.beginPath();
-    for (let j = 0; j < K; j++) {
-      let p = linPt(ST[S.ch].pat, i, j, W, H, t * wob, G);
-      if (m > 0) { const a = j / (K - 1) * Math.PI * 2, z = ((i / N + zc) % 1), r = 20 + Math.pow(z, 2.2) * Math.hypot(W, H) * .7; const q = [G.x + Math.cos(a) * r, G.y + Math.sin(a) * r]; p = [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m] }
-      j ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]);
-    }
-    const acc = i % 6 === 2; x.strokeStyle = rgba(acc ? ac : fg, acc ? .3 + .4 * fl : .1 + .06 * bass); x.lineWidth = acc ? .7 + 1.2 * fl : .5; x.stroke();
-  }
-  /* the tunnel: rays from every edge meet in one point behind the record, frames of the tunnel float towards you */
-  const D = Math.hypot(W, H), sp = S.ride ? 1 : .12;
-  for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2 + t * .006, acc = i % 7 === 0; x.beginPath(); x.moveTo(G.x + Math.cos(a) * art.width * .5, G.y + Math.sin(a) * art.width * .5); x.lineTo(G.x + Math.cos(a) * D, G.y + Math.sin(a) * D); x.strokeStyle = rgba(fg, acc ? .22 + .3 * fl : .09 + .06 * bass); x.lineWidth = acc ? .9 : .5; x.stroke() }
-  /* the reference ring field: many evenly spaced hairline rings, one centre, the record; they drift outward like a tunnel */
-  const step2 = 46, off = (tun * step2) % step2, R0 = art.width * .5;
-  for (let r = R0 + off; r < D; r += step2) { const k = (r - R0) / (D - R0); x.beginPath(); x.arc(G.x, G.y, r, 0, 7); x.strokeStyle = rgba(fg, (.24 - k * .14) + .14 * fl * (1 - k)); x.lineWidth = .7; x.stroke() }
-  /* no rim: the lines dissolve where the record sits */
-  x.globalCompositeOperation = 'destination-out'; G.R = art.width * .5;
-  const g = x.createRadialGradient(G.x, G.y, 0, G.x, G.y, G.R * 1.15); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(.5, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
-  /* the bass: on every hit a ring leaves the record and spreads through the city */
-  for (let i = RIP.length - 1; i >= 0; i--) { const u = (now - RIP[i].t) / 1600; if (u >= 1) { RIP.splice(i, 1); continue } const r = art.width * .55 + ease(u) * D * .55; x.beginPath(); x.arc(G.x, G.y, r, 0, 7); x.strokeStyle = rgba(ac === fg ? fg : ac, (1 - u) * .55 * RIP[i].k); x.lineWidth = 1.4 * (1 - u) + .3; x.stroke() }
-}
-const RIP = []; let tun = 0;
+const LITE = !!TG || matchMedia('(pointer:coarse)').matches, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let rx = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const lite = TG || matchMedia('(pointer:coarse)').matches; if (lite && now - lastF < 31) return;
+  if (document.hidden || (LITE && now - lastF < 31)) return;
   const dt = Math.min(.05, (now - lastF) / 1000); lastF = now;
   beats(now); fl *= Math.exp(-dt * 6);
-  zc = (zc + dt * (S.ride ? 1.6 : .02)) % 1; tun = (tun + dt * (S.ride ? 2.2 : .12 + bass * .5)) % 1;
-  document.body.style.setProperty('--f', fl.toFixed(2)); document.body.style.setProperty('--b', bass.toFixed(2)); const on = $('.line .nd.on'); on && on.style.setProperty('--f', fl.toFixed(2)); $('.here').style.setProperty('--f', fl.toFixed(2));
-  const r = $('.rrr'); const riding = !!S.ride; const scen = riding && (S.ride.fx === 'tunnel' || S.ride.fx === 'train'); r.style.opacity = riding && !scen ? 1 : 0;
-  if (riding && !scen) { const u = clamp((now - S.ride.t0) / S.ride.ms), sp = Math.sin(Math.PI * u); rx -= dt * (300 + 2000 * sp); if (rx < -700) rx += 700; r.style.transform = `translateX(${rx}px)`; r.style.color = col(S.ride.to); [...r.children].forEach(s => { s.style.transform = `scaleX(${1 + sp})`; s.style.marginRight = sp * 18 + 'px' }) }
-  drawFx(now); drawTrip(now); drawPlatform(now); if ($('.map.on')) drawMap(now);
+  document.body.style.setProperty('--f', fl.toFixed(2)); document.body.style.setProperty('--b', bass.toFixed(2));
+  const r = $('.rrr'), riding = S.ride && !inScene(S.ride.fx); r.style.opacity = riding ? 1 : 0;
+  if (riding) { const u = clamp((now - S.ride.t0) / S.ride.ms), sp = Math.sin(Math.PI * u); rx -= dt * (300 + 2000 * sp); if (rx < -700) rx += 700; r.style.transform = `translateX(${rx}px)`; r.style.color = col(S.ride.to); [...r.children].forEach(s => { s.style.transform = `scaleX(${1 + sp})`; s.style.marginRight = sp * 18 + 'px' }) }
+  drawStage(now); drawTrip(now); if ($('.map.on')) drawMap(now);
   if ((now / 1000 | 0) !== frame.s) { frame.s = now / 1000 | 0; progress() }
 }
-
-/* ================= the platform scene (rrscene.js, shared with the extension) =================
-   The ride: you sit in the front of the train, the place dissolves away, the train runs a tunnel of rings that answer the
-   music, stands at the next platform (its own details and people), and dissolves into the place again, a push in.
-   "At a stop: platform" keeps you at the platform with the record at the end of the tunnel. */
-const VIEWS = { fresh: ['fresh-1-carousel', 'fresh-2-apron', 'fresh-0-hall'], clock: ['clock-1-reading-room', 'clock-2-colonnade', 'clock-3-window', 'clock-0-hall'], global: ['global-2-avenue', 'global-1-plaza', 'global-3-arcade', 'global-0-hall'], club: ['club-1-platform', 'club-0-hall'], cellar: ['cellar-1-boiler-hall', 'cellar-2-chimneys', 'cellar-3-dynamo-ring', 'cellar-4-glass-wall', 'cellar-0-hall'], tube: ['tube-1-pier', 'tube-2-boathouses', 'tube-3-lido', 'tube-4-lighthouse', 'tube-0-hall'], taste: ['taste-1-nave', 'taste-2-card-wall', 'taste-3-vault', 'taste-4-platform', 'taste-0-hall'] };
-const sceneCol = k => theme() === 'paper' ? mix(ST[k].c, '#121a38', .4) : theme() === 'blue' ? mix(ST[k].c, '#ffffff', .3) : ST[k].c;
+/* each place opens on its first hall, the one from the old radio, then the new views */
+const VIEWS = { fresh: ['fresh-0-hall', 'fresh-1-carousel', 'fresh-2-apron'], clock: ['clock-0-hall', 'clock-1-reading-room', 'clock-2-colonnade', 'clock-3-window'], global: ['global-0-hall', 'global-2-avenue', 'global-1-plaza', 'global-3-arcade'], club: ['club-0-hall', 'club-1-platform'], cellar: ['cellar-0-hall', 'cellar-1-boiler-hall', 'cellar-2-chimneys', 'cellar-3-dynamo-ring', 'cellar-4-glass-wall'], tube: ['tube-0-hall', 'tube-1-pier', 'tube-2-boathouses', 'tube-3-lido', 'tube-4-lighthouse'], taste: ['taste-0-hall', 'taste-1-nave', 'taste-2-card-wall', 'taste-3-vault', 'taste-4-platform'] };
 const toneOf = () => theme() === 'paper' ? 'light' : theme() === 'blue' ? 'colour' : 'dark';
-const SC = typeof RRScene === 'function' ? new RRScene({ views: k => VIEWS[k].map(v => 'halls/' + v + '.svg'), name: k => ST[k].name, col: sceneCol, num: k => LINE.indexOf(k) + 1, lv: k => ST[k].lv, nextName: k => ST[LINE[(LINE.indexOf(k) + 1) % LINE.length]].name }) : null;
+const SC = new RRScene({ colour: true, views: k => VIEWS[k].map(v => 'halls/' + v + '.svg'), name: k => ST[k].name, col, num: k => LINE.indexOf(k) + 1, lv: k => ST[k].lv, nextName: k => ST[LINE[(LINE.indexOf(k) + 1) % LINE.length]].name, ticker: () => words });
 const SPEC = new Float32Array(32);
-function spec32(t) {
+function spec32() {
   const en = PL.energy(performance.now()); if (S.on && en.on) { for (let i = 0; i < 32; i++) SPEC[i] = SPEC[i] * .35 + en.spec[i] * .65 }
   else for (let i = 0; i < 32; i++) SPEC[i] *= .9;
+  for (let i = 1; i < 31; i++) SPEC[i] = (SPEC[i - 1] + 2 * SPEC[i] + SPEC[i + 1]) / 4;   /* the rings are waves, not saw teeth */
   return SPEC;
 }
-const scn = $('#scn'), sx = scn && scn.getContext('2d');
-function sceneSize() { if (!scn) return; scn.width = innerWidth * DPR; scn.height = innerHeight * DPR; sx.setTransform(DPR, 0, 0, DPR, 0, 0) }
-const glance = () => innerHeight > innerWidth ? .52 : .24;   /* on a phone you turn further to see the platform */
-function artC() { const r = $('.art').getBoundingClientRect(); return r.width > 20 ? [r.left + r.width / 2, r.top + r.height / 2, r.width] : [innerWidth / 2, innerHeight * .42, Math.min(innerWidth, innerHeight) * .5] }
-var VIS = typeof RRVis === 'function' ? new RRVis() : null;
-let vmask = null;
-function visUnder(x, w, h, k, amt, cx, cy) {
-  if (!VIS || !VIS.ok || !S.layers || amt <= .01) return;
-  const sp = SPEC, av = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += sp[i]; return s / (b - a) };
-  const v = VIS.draw(performance.now(), w, h, k, { bass, mid: av(8, 18), high: av(20, 32), flux: fl * .6 }, sp, toneOf() === 'light'); if (!v) return;
-  /* soft at the edges, fullest where the tunnel goes */
-  if (!vmask) vmask = document.createElement('canvas'); if (vmask.width !== v.width || vmask.height !== v.height) { vmask.width = v.width; vmask.height = v.height }
-  const m = vmask.getContext('2d'), sx = v.width / w; m.globalCompositeOperation = 'copy'; m.drawImage(v, 0, 0); m.globalCompositeOperation = 'destination-in';
-  const g = m.createRadialGradient(cx * sx, cy * sx, 0, cx * sx, cy * sx, Math.hypot(w, h) * .62 * sx); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); m.fillStyle = g; m.fillRect(0, 0, vmask.width, vmask.height);
-  x.save(); x.setTransform(DPR, 0, 0, DPR, 0, 0); x.globalCompositeOperation = toneOf() === 'light' ? 'multiply' : 'screen'; x.globalAlpha = Math.min(.85, amt * (.85 + .3 * bass)); x.drawImage(vmask, 0, 0, w, h); x.restore();
-}
+let texFor = '';
 function sceneDraw(x, w, h, cam, extra) {
-  const fg = cssv('--fg') || '#efebe2', bg = cssv('--bg') || '#060607', A = artC(), port = h > w;
-  SC.o.fg = fg; SC.o.bg = bg; x.fillStyle = bg; x.fillRect(0, 0, w, h);
-  SC.draw(x, Object.assign({ vpx: A[0], vpy: A[1], f: port ? Math.max(w * .95, h * .48) : Math.min(w * .55, h * .92), cam, bz: bass, spec: spec32(), acc: sceneCol(S.ch), tone: toneOf(), gain: 1.6,
-    layers: S.layers ? { glow: 1, op: 1, dust: 1 } : {}, zs: [{ z: 0, k: S.ch }], under: xx => visUnder(xx, w, h, (extra && extra.visK) || S.ch, extra && extra.visA != null ? extra.visA : .3, (extra && extra.vpx) || A[0], (extra && extra.vpy) || A[1]) }, extra));
+  const bg = cssv('--bg') || '#060607'; if (texFor !== theme()) { SC.tex = {}; texFor = theme() }
+  SC.o.fg = cssv('--fg') || '#efebe2'; SC.o.bg = bg; x.fillStyle = bg; x.fillRect(0, 0, w, h);
+  SC.draw(x, Object.assign({ vpx: w / 2, vpy: h / 2, cam, bz: bass, spec: spec32(), tone: toneOf(), gain: 1.6, layers: S.layers ? { glow: 1, op: 1, dust: 1 } : {} }, extra));
 }
-let tripKey = '';
-function rideTunnel(now, w, h) {
-  const R = S.ride, u = clamp((now - R.t0) / R.ms), e = v => v * v * (3 - 2 * v), plat = S.view === 'platform';
-  if (tripKey !== theme()) { SC.tex = {}; tripKey = theme() }
-  let cam, op = 1, sc = 1, riding = false, vel = 0;
-  if (u < .1) { const q = e(u / .1); op = plat ? 1 : q; sc = plat ? 1 : 1.08 - .08 * q; cam = RRScene.rest(0, glance()) }
-  else if (u < .8) { const pl = RRScene.plan((u - .1) / .7, glance()); cam = pl.cam; vel = pl.vel; riding = true }
-  else if (u < .88 || plat) cam = RRScene.rest(RRScene.GAP, glance());
-  else { cam = RRScene.rest(RRScene.GAP, glance()); const q = e((u - .88) / .12); op = 1 - q; sc = 1 + .1 * q }
-  tc.style.opacity = op; tc.style.transform = sc === 1 ? '' : `scale(${sc})`;
-  sceneDraw(tx, w, h, cam, { acc: sceneCol(riding ? R.to : u < .5 ? R.from : R.to), vel, zs: [{ z: 0, k: R.from }, { z: RRScene.GAP, k: R.to, label: riding }],
-    ring: { cx: artC()[0], cy: artC()[1], r: artC()[2] * .78, a: u > .8 ? clamp((u - .8) / .08) : u < .1 ? 1 - u / .1 : 0, k: R.to, since: 0 } });
+const inScene = fx => fx === 'tunnel' || fx === 'train';
+/* the parts of a ride through the tunnel, seconds; out and in only when you were inside the place */
+const LEG = { out: .55, ride: 2.8, stand: .45, in: .9 }, VIEW_S = 11;
+const smooth = u => u * u * (3 - 2 * u);
+/* the story is open: the scene stands still while it fades, then waits on the platform with the cover already back on the wall */
+let readT = 0;
+function reading(now) {
+  if (!$('.info.on')) { readT = 0; return false }
+  if (!readT) readT = now; else if (now - readT > 350 && S.front) { face(false); front = 0 }
+  return !S.ride;
 }
+function drawStage(now) {
+  if (!S.ch || !W || !H || reading(now)) return;
+  const R = S.ride && S.ride.fx === 'tunnel' ? S.ride : null; if (S.ride && !R) return;     /* another arrival covers the stage */
+  if (!R && front === +S.front && now - stageT < 30) return;                                /* standing still: 30 frames a second are enough */
+  const dt = Math.min(.2, (now - stageT) / 1000); stageT = now; front = clamp(front + (S.front ? 1 : -1) * dt / (CALM ? .01 : .55));
+  const inside = S.view === 'place'; let cam = RRScene.rest(0), at = S.ch, pa = inside ? 1 : 0, vel = 0, riding = false, zs = [{ z: 0, k: S.ch }];
+  if (R) {
+    const s = Math.max(0, now - R.t0) / 1000, out = inside ? LEG.out : 0; pa = 0; at = R.to;
+    if (s < out) { at = R.from; pa = 1 - smooth(s / out) }
+    else if (s < out + LEG.ride) { const pl = RRScene.plan((s - out) / LEG.ride); riding = true; cam = pl.cam; vel = pl.vel; at = pl.u > .8 ? R.to : R.from }
+    else { cam = RRScene.rest(RRScene.GAP); if (inside) pa = smooth(clamp((s - out - LEG.ride - LEG.stand) / LEG.in)) }
+    zs = [{ z: 0, k: R.from }, { z: RRScene.GAP, k: R.to, label: riding }];
+  }
+  if (!riding) cam.yaw += Math.sin(now / 1000 * .6) * .01;                                  /* standing: the gaze drifts a little */
+  const inset = H < 300 ? 8 : W < 600 ? 34 : 14, since = R ? 0 : (now - (S.arrived || 0)) / 1000;
+  sceneDraw(sx, W, H, cam, { f: Math.min(W * .55, H * .92) * (1 + .45 * pa), acc: col(riding ? R.to : at), zs, vel,
+    poster: POST.im && { im: POST.im, prev: POST.prev, mix: smooth(clamp((now - POST.t0) / 900)), front: smooth(front), size: Math.min(W * .74, (H - 2 * inset) * .94) },
+    place: { a: pa, k: at, v: R ? 0 : since / VIEW_S, zoom: 1.12 - .12 * pa },
+    ring: { cx: W / 2, cy: H / 2, r: Math.min(W, H) * .3, a: clamp((pa - .5) * 2), k: at, since } });
+  /* the real button lies exactly over the drawing */
+  const h = !R && SC.hit; if (poster.hidden === !!h) poster.hidden = !h; if (!h) return;
+  const x0 = Math.max(0, h.x), y0 = Math.max(0, h.y), box = [x0, y0, Math.min(W, h.x + h.w) - x0, Math.min(H, h.y + h.h) - y0].map(Math.round), key = box.join();
+  if (key !== drawStage.k) { drawStage.k = key; poster.style.cssText = `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px` }
+}
+
 /* ================= the train (approved 08.12: the metro car of 6.19, on the new scene) =================
    You sit in the car and look out of its windows: the platform you leave slides away, the tunnel and its lamps race
    past, the new platform comes in from the side with its people and its bright edge, the train stands, the doors part,
@@ -465,18 +486,17 @@ function rideTunnel(now, w, h) {
 const hexOr = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d;
 function rideTrain(now, w, h) {
   const R = S.ride, u = clamp((now - R.t0) / R.ms), ss = v => v * v * v * (v * (v * 6 - 15) + 10);
-  if (tripKey !== theme()) { SC.tex = {}; tripKey = theme() }
   const z0 = -1, z1 = RRScene.GAP - 1, run = q => z0 + (z1 - z0) * ss(clamp((q - .1) / .66)), z = run(u), vel = Math.abs(run(Math.min(1, u + .01)) - z) * R.ms / 10;
   const at = zz => RRScene.rest(zz + 8), a = at(z - .6), b = at(z + .6), p = at(z), port = h > w;
   const cam = { x: p.x - 1.1, y: p.y, z: z - .6, yaw: Math.atan((b.x - a.x) / 1.2) + (port ? .82 : .95) };   /* from the far side of the car, glancing along the platform */
   tc.style.transform = ''; tc.style.opacity = u < .07 ? u / .07 : u > .9 ? 1 - (u - .9) / .1 : 1;
   const m = ss(clamp((u - .1) / .66)), kc = m < .5 ? R.from : R.to;
-  sceneDraw(tx, w, h, cam, { visK: kc, visA: .3 + .42 * Math.sin(Math.PI * m), vpx: w / 2, vpy: h * (port ? .4 : .45), f: port ? w * .62 : Math.min(w * .42, h * .74), acc: sceneCol(kc), vel: Math.min(vel, 40), zs: [{ z: 0, k: R.from }, { z: RRScene.GAP, k: R.to, label: true }], ring: { a: 0 } });
+  sceneDraw(tx, w, h, cam, { vpx: w / 2, vpy: h * (port ? .4 : .45), f: port ? w * .62 : Math.min(w * .42, h * .74), acc: col(kc), vel: Math.min(vel, 40), zs: [{ z: 0, k: R.from }, { z: RRScene.GAP, k: R.to, label: true }], ring: { a: 0 } });
   wagon(tx, w, h, u, m, R, now);
 }
 function wagon(x, w, h, u, m, R, now) {
   const fg = hexOr(cssv('--fg'), '#efebe2'), bg = hexOr(cssv('--bg'), '#060607'), port = h > w, lit = theme() === 'paper';
-  const kc = m < .5 ? R.from : R.to, c = sceneCol(kc), open = clamp((u - .79) / .08), shake = Math.sin(now / 1000 * 31) * Math.sin(Math.PI * m) * 1.2;
+  const kc = m < .5 ? R.from : R.to, c = col(kc), open = clamp((u - .79) / .08), shake = Math.sin(now / 1000 * 31) * Math.sin(Math.PI * m) * 1.2;
   const wall = lit ? mix(bg, '#000000', .06) : mix(bg, fg, .07), edge = lit ? mix(bg, '#000000', .25) : mix(bg, fg, .22);
   const rr = (x0, y0, ww, hh, r) => { x.moveTo(x0 + r, y0); x.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, r); x.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, r); x.arcTo(x0, y0 + hh, x0, y0, r); x.arcTo(x0, y0, x0 + ww, y0, r); x.closePath() };
   x.save(); x.translate(0, shake);
@@ -509,7 +529,7 @@ function wagon(x, w, h, u, m, R, now) {
   x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + lw, ly); x.strokeStyle = rgbaHex(fg, .3); x.lineWidth = 1; x.stroke();
   x.beginPath(); x.moveTo(lx + lw * Math.min(i0, pos) / 6, ly); x.lineTo(lx + lw * Math.max(i0, pos) / 6, ly); x.strokeStyle = c; x.lineWidth = 2; x.stroke();
   x.font = `500 ${port ? 8 : 9}px Geologica, system-ui, sans-serif`; if ('letterSpacing' in x) x.letterSpacing = '.14em'; x.textAlign = 'center'; x.textBaseline = 'top';
-  LINE.forEach((k, i) => { const px = lx + lw * i / 6, on = k === R.to; x.beginPath(); x.arc(px, ly, on ? 4 : 3, 0, 7); x.fillStyle = on ? sceneCol(k) : bg; x.fill(); x.strokeStyle = on ? sceneCol(k) : rgbaHex(fg, .5); x.lineWidth = 1; x.stroke(); if (!port || on || k === R.from) { x.fillStyle = rgbaHex(fg, on ? .95 : .5); x.fillText(ST[k].short.toUpperCase(), px, ly + 9) } });
+  LINE.forEach((k, i) => { const px = lx + lw * i / 6, on = k === R.to; x.beginPath(); x.arc(px, ly, on ? 4 : 3, 0, 7); x.fillStyle = on ? col(k) : bg; x.fill(); x.strokeStyle = on ? col(k) : rgbaHex(fg, .5); x.lineWidth = 1; x.stroke(); if (!port || on || k === R.from) { x.fillStyle = rgbaHex(fg, on ? .95 : .5); x.fillText(ST[k].short.toUpperCase(), px, ly + 9) } });
   { const px = lx + lw * pos / 6; x.beginPath(); x.arc(px, ly, 5.5, 0, 7); x.fillStyle = c; x.fill(); x.beginPath(); x.arc(px, ly, 9 + Math.sin(now / 160) * 2, 0, 7); x.strokeStyle = rgbaHex(c, .4); x.lineWidth = 1; x.stroke() }
   /* the sign: next stop while you ride, the stop and "doors open" when you stand */
   const stand = u > .76, sign = stand ? ST[R.to].name : 'Next · ' + ST[R.to].name, sub = stand ? (open > .05 ? 'doors open · mind the gap' : 'arriving') : 'please stand clear of the doors';
@@ -520,13 +540,6 @@ function wagon(x, w, h, u, m, R, now) {
   x.restore();
 }
 const rgbaHex = (hx, a) => { const n = parseInt(hexOr(hx, '#efebe2').slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a))})` };
-function drawPlatform(now) {
-  const on = !!SC && S.view === 'platform' && !S.ride && !!S.ch; document.body.classList.toggle('plat', !!SC && S.view === 'platform');
-  if (!scn) return; if (!on) { if (scn.dataset.on) { sx.clearRect(0, 0, innerWidth, innerHeight); delete scn.dataset.on } return }
-  scn.dataset.on = 1; if (tripKey !== theme()) { SC.tex = {}; tripKey = theme() }
-  const cam = RRScene.rest(0, glance()); cam.yaw += Math.sin(now / 1000 * .6) * .01; const A = artC();
-  sceneDraw(sx, innerWidth, innerHeight, cam, { ring: { cx: A[0], cy: A[1], r: A[2] * .78, a: 1, k: S.ch, since: S.arrived ? (now - S.arrived) / 1000 : 99 } });
-}
 
 /* ================= the city map: the line folds into rings of depth ================= */
 const mc = $('.map canvas'), mx = mc.getContext('2d'); let mapT0 = 0, mapOpen = false;
@@ -582,11 +595,11 @@ mc.addEventListener('click', e => {
 });
 
 /* ================= sheets ================= */
-function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML = html; s.scrollTop = 0; s.classList.add('on'); wake(); if (TG) try { TG.BackButton.show() } catch (e) { } }
+function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML = html; s.scrollTop = 0; s.classList.add('on'); if (TG) try { TG.BackButton.show() } catch (e) { } }
 function closeSheet() { $('.sheet').classList.remove('on'); if (TG && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 function sheetQueue() {
-  const L = upcoming().slice(0, 4);
-  sheet(`<h3>Coming up · ${ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
+  const O = S.own, L = O ? O.L.slice(O.i + 1).concat(O.q).slice(0, 12) : upcoming().slice(0, 4);
+  sheet(`<h3>Coming up · ${O && O.focus ? 'Focus' : ST[S.ch].short}</h3>${O ? '<p class="small">Only for you. <button class="tx" data-act="live">Back to live</button></p>' : ''}${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">${O ? esc(t.why || '') : 'in ' + mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
    <h4>In the city now</h4>${LINE.filter(k => k !== S.ch).map(k => { const s = station(k); return `<button class="row" data-go="${k}" >${emb(k)}<div><b>${esc(s && s.now ? s.now.title : '—')}</b><small>${esc(s && s.now ? s.now.artist : '')} · ${ST[k].short}</small></div><span class="m">›</span></button>` }).join('')}`);
 }
 /* the artist page, as in the extension: the name huge, the story sentence by sentence, where to listen, then the whole article */
@@ -606,7 +619,7 @@ async function wiki(a) {
 }
 function closeInfo() { $('.info').classList.remove('on'); if (TG && !$('.sheet.on') && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 async function sheetRead() {
-  const n = station() && station().now; if (!n) return; const I_ = $('.info'), key = n.artist + '|' + n.id;
+  const n = nowOn(); if (!n) return; const I_ = $('.info'), key = n.artist + '|' + n.id;
   closeSheet(); signal('read'); I_.scrollTop = 0; if (TG) try { TG.BackButton.show() } catch (e) { }
   if (infoFor === key) { I_.classList.add('on'); return } infoFor = key;
   $('.ik').textContent = ST[S.ch].name + ' · now: ' + n.title;
@@ -627,12 +640,11 @@ async function sheetRead() {
 }
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
-  sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['blue', 'Blue'], ['paper', 'Paper'], ['', 'Black']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">Each record plays in YouTube’s own player, on the record.</p>
+  sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['blue', 'Blue']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+   <h4>Plays through</h4><p style="font-size:13px;color:var(--mut);margin:8px 0 0">Each record plays in YouTube’s own player, on the screen next to its title.</p>
    ${PL.services().includes('apple') ? `<a class="row" href="feed.html" data-out="feed.html"><div><b>Your own Apple Music</b><small>in Swipe: tap the ♥ counter, then Plays through</small></div><span class="m">›</span></a>` : ''}
-   <h4>City</h4>${row('vis', 'Visuals', 'thin station lines that answer the music')}<h4>Arrival</h4><div class="seg">${[['train', 'Train'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${(store.get('arrive', 'train') === 'tunnel' ? 'train' : store.get('arrive', 'train')) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   ${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>At a stop</h4><div class="seg">${[['place', 'The place'], ['platform', 'The platform']].map(([v, n]) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   <h4>Mode</h4><button class="row" data-act="about"><div><b>Live — now</b><small>one stream for everyone, no skips</small></div><span class="m">›</span></button>
+   <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+   <h4>Mode</h4><button class="row" data-act="about"><div><b>Live — now</b><small>one stream for everyone; press forward and it becomes your own line</small></div><span class="m">›</span></button>
    <a class="row" href="feed.html"><div><b>Swipe — your own</b><small>one record at a time: keep, skip, it learns you · Spotify likes in and out</small></div><span class="m">›</span></a>
    <button class="row" data-act="about"><div><b>Personal mode and depth</b><small>Core, Orbit, Drift, Void and your depot</small></div><span class="m">Deepot ›</span></button>
    ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
@@ -640,7 +652,7 @@ function sheetSettings() {
 }
 function pickDepth(d) {
   const i = DEPTHS.findIndex(x => x[0] === d); S.depth = d; store.set('depth', d); signal('depth', { v: d });
-  if (i >= 2) sheetDeepot(`${d}: ${DEPTHS[i][2]}. This depth opens in Deepot.`); else toast(`Depth: ${d} · ${DEPTHS[i][2]}`);
+  if (i >= 3) sheetDeepot(`${d}: ${DEPTHS[i][2]}. This depth opens in Deepot.`); else toast(`Depth: ${d} · ${DEPTHS[i][2]}`);
 }
 /* the Deepot monument: an obelisk to the diggers, drawn in hairlines, rays from the top, a sun ring, the plinth with its inscription */
 const MONUMENT = (() => {
@@ -654,12 +666,12 @@ const MONUMENT = (() => {
 function sheetDeepot(lead) {
   const arr = upcoming('fresh').slice(0, 5), radar = LINE.filter(k => k !== 'fresh').map(k => [k, station(k)]).filter(x => x[1] && x[1].now);
   sheet(`<div class="metal">${MONUMENT}<div class="mk">rrradio city · the last stop</div><h3 style="margin:8px 0 6px">Diggers Depot</h3><div class="lead">${esc(lead || 'The city was built for this: diggers’ finds, every arrival and your own depth. Not just your taste, a depot of people who dig.')}</div></div>
-   <h4>Depth</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<button data-depth="${n}" class="${S.depth === n ? 'on' : ''}">${n}${i >= 2 ? ' ◆' : ''}<small>${d}</small></button>`).join('')}</div>
+   <h4>Depth</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<button data-depth="${n}" class="${S.depth === n ? 'on' : ''}">${n}${i >= 3 ? ' ◆' : ''}<small>${d}</small></button>`).join('')}</div>
    <h4>Arrivals · in the queue</h4>${arr.map(t => `<div class="row">${emb('fresh')}<div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>Arrivals are updating…</p>'}
    <h4>Diggers’ radar · in the city now</h4>${radar.map(([k, s]) => `<button class="row" data-go="${k}" >${emb(k)}<div><b>${esc(s.now.artist)}</b><small>${esc(s.now.title)} · ${ST[k].short}</small></div><span class="m">›</span></button>`).join('')}
    <h4>What Deepot gives you</h4><div class="dp">
-    <div><b>Your own radio</b>tune it tag by tag and genre by genre, your own queue</div><div><b>Drift &amp; Void</b>the deepest finds, far from your sound</div>
-    <div><b>♥ saves itself</b>to Spotify, Apple Music and YouTube</div><div><b>Your month</b>what you found, what grew, where you went</div>
+    <div><b>Your own radio</b>tune it tag by tag and genre by genre, your own queue</div><div><b>Void</b>the deepest finds, far from your sound</div>
+    <div><b>Your crate</b>every heart kept, out as a file in one click</div><div><b>Your month</b>what you found, what grew, where you went</div>
     <div><b>Artist stories</b>with sources, news from your artists</div><div><b>As much as you like</b>Not the vibe and day retunes</div></div>
    <h4>Price · plain and fair</h4><div class="price"><a class="hl" href="${LANDING}#depot" target="_blank" rel="noopener"><b>€3</b><small>first 3 months, then from €3</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€33</b><small>a year</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€59</b><small>for life</small></a></div>
    <p style="font-size:13px;color:var(--mut);margin-top:12px">The live radio is always free. Paid through Lemon Squeezy in euros, cancel in one click, 14-day refund. Can’t spare €3? Write to us and we’ll send a key.</p>`);
@@ -677,7 +689,7 @@ function firstRun(force) {
      the Spotify door leads to the swipe feed, where likes come in without a login */
   if (!force && store.get('first', 0)) return false;
   const f = $('.first'); closeSheet(); f.classList.add('on');
-  f.innerHTML = `<div class="st">rrradio city</div><h2>Tap a mood. It plays.</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div><p class="small" style="opacity:.7;margin:14px 0 10px">swipe ↕ stations · ↔ what’s coming · hold for a surprise</p><div style="display:flex;gap:8px"><a class="btn" href="feed.html" style="flex:1;text-align:center;text-decoration:none;color:inherit">Bring my Spotify likes</a><button class="btn pri" data-go-listen style="flex:1">Just play</button></div>`;
+  f.innerHTML = `<div class="st">rrradio city</div><h2>Tap a mood. It plays.</h2><div class="picks">${['fresh', 'clock', 'club', 'global'].map(k => `<button data-pick="${k}" style="--h:${col(k)}"><b>${ST[k].short}</b><small>${ST[k].mood}</small></button>`).join('')}</div><p class="small" style="opacity:.7;margin:14px 0 10px">swipe the picture: ↕ stations · ↔ records · hold for a surprise</p><div style="display:flex;gap:8px"><a class="btn" href="feed.html" style="flex:1;text-align:center;text-decoration:none;color:inherit">Bring my Spotify likes</a><button class="btn pri" data-go-listen style="flex:1">Just play</button></div>`;
   f.onclick = e => {
     const p = e.target.closest('[data-pick]');
     if (p && p.dataset.pick !== S.ch) setStation(p.dataset.pick);
@@ -688,9 +700,15 @@ function firstRun(force) {
 
 /* ================= start ================= */
 if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
-document.body.dataset.t = store.get('theme2', 'blue');
-document.body.classList.toggle('novis', !S.vis);
-ppIcon(); size(); requestAnimationFrame(frame); PL.warm();
-poll().then(() => firstRun()); setInterval(poll, 10000);
-addEventListener('mousemove', () => { if (!p0) wake() });
-document.fonts && document.fonts.ready.then(() => S.ch && showTrack(true));
+document.body.dataset.t = store.get('theme2', '');
+/* inside the home page and nothing chosen yet: as light or dark as the page around it */
+if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
+ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); PL.warm();
+const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', EMBED);   /* the first screen of the site's home page */
+poll().then(() => EMBED || firstRun()); setInterval(poll, 10000);
+/* a link to a station (#clock), and the stop cards of the home page around the embedded app */
+const goHash = () => { const k = location.hash.slice(1); if (ST[k]) S.ch ? go(k) : store.set('ch', k) }; goHash(); addEventListener('hashchange', goHash);
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return;
+  if (ST[e.data.rrgo]) go(e.data.rrgo);
+  if ('rrlight' in e.data) { document.body.dataset.t = e.data.rrlight ? 'paper' : ''; store.set('theme2', theme()); paint() } });
+document.fonts && document.fonts.ready.then(() => { cover.id = null; POST.id = null; if (S.ch) showTrack(true) });

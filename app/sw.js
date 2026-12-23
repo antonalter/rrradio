@@ -1,7 +1,7 @@
 /* rrradio service worker · 09.12.2026
    Installable PWA + instant second start. Caches the shell (html, css, js, icons, halls, fonts).
    Never caches the API, audio, covers or the players (YouTube / Apple): those must stay live. */
-const V = 'rr-shell-622';
+const V = 'rr-shell-628';
 const CORE = ['index.html', 'feed.html', 'app.css', 'feed.css', 'shell.css', 'shell.js', 'app.js', 'feed.js', 'players.js', 'rrvis.js', 'rrscene.js', 'logo.svg', 'icon.svg', 'icon.png', 'app.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))).catch(() => { })).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())) });

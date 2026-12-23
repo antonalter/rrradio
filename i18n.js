@@ -63,7 +63,7 @@
   const ls = document.getElementById("lang"); ls.innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   ls.onchange = () => setLang(ls.value);
   
-  document.getElementById("theme").onclick = () => { const r = document.documentElement, dark = getComputedStyle(r).getPropertyValue("--bg").trim() !== "#efece5", t = dark ? "light" : "dark"; r.dataset.theme = t;
+  document.getElementById("theme").onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : !matchMedia("(prefers-color-scheme: light)").matches, t = dark ? "light" : "dark"; r.dataset.theme = t;
     try { localStorage.setItem("rr-theme", t); localStorage.setItem("rr-day", t === "light" ? "1" : "0") } catch { } const f = document.getElementById("pf"); f && f.contentWindow.location.reload() };
   /* the one reminder: only after most of the page is read, never twice in a week, gone with one tap */
   const nd = document.getElementById("nudge"); let seen = 0; try { seen = +(localStorage.getItem("rr-nudge") || 0) } catch { }

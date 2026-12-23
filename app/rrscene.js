@@ -85,11 +85,13 @@
     else { if (u0 > hi) { const t = tOf(hi); if (t != null) { ta = clamp(t, ta, tb); u0 = hi } } if (u1 < lo) { const t = tOf(lo); if (t != null) { tb = clamp(t, ta, tb); u1 = lo } } }
     const span = Math.abs(u1 - u0); if (span < .5 || tb <= ta) { x.restore(); return }
     const n = Math.min(900, Math.max(6, Math.ceil(span / 2.2))); x.globalCompositeOperation = 'source-over';   // strips overlap a hair: screen would stripe them
-    let tp = ta, up = u0;
+    /* the strips step along the slanted edges: the true outline trims them smooth */
+    { const e = [[u0 - dir, Y0, ta], [u1 + dir, Y0, tb], [u1 + dir, Y1, tb], [u0 - dir, Y1, ta]]; x.beginPath(); e.forEach(([X, Y, t], i) => x[i ? 'lineTo' : 'moveTo'](X, C.vpy + C.f * Y / zr(t))); x.clip() }
+    let tp = ta, up = u0; const DP = C.D || 1, px = u => Math.round(u * DP) / DP;   // strips end on whole device pixels: no seams, no overlap to show through a fade
     for (let i = 1; i <= n; i++) {
       const u = u0 + (u1 - u0) * i / n; let t = i === n ? tb : tOf(u); if (t == null) continue; t = clamp(t, ta, tb);
       const z = zr((tp + t) / 2), al = alpha * (near ? clamp((z - near * .6) / near) : 1);
-      if (al > .004 && z > NZ) { x.globalAlpha = Math.min(1, al); let sx0 = Math.min(tp, t), sw = Math.max(.35, Math.abs(t - tp) * SW); if (shift) sx0 = ((sx0 + shift) % 1 + 1) % 1; sx0 *= SW; if (sx0 + sw > SW) sw = Math.max(.35, SW - sx0); x.drawImage(src, sx0, 0, sw, SH, Math.min(up, u), C.vpy + C.f * Y0 / z, Math.abs(u - up) + .7, C.f * (Y1 - Y0) / z) }
+      if (al > .004 && z > NZ) { x.globalAlpha = Math.min(1, al); let sx0 = Math.min(tp, t), sw = Math.max(.35, Math.abs(t - tp) * SW); if (shift) sx0 = ((sx0 + shift) % 1 + 1) % 1; sx0 *= SW; if (sx0 + sw > SW) sx0 = Math.max(0, SW - sw); const f0 = C.f / zr(tp), f1 = C.f / zr(t), top = Math.min(Y0 * f0, Y0 * f1), bot = Math.max(Y1 * f0, Y1 * f1); x.drawImage(src, sx0, 0, sw, SH, Math.min(px(up), px(u)), C.vpy + top, Math.abs(px(u) - px(up)), bot - top) }
       tp = t; up = u;
     }
     x.restore();
@@ -97,14 +99,21 @@
 
   /* ---------- textures, built once per station (again once the fonts are in) ---------- */
   RRScene.prototype.T = function (k) {
-    const o = this.o, ready = !document.fonts || document.fonts.status === 'loaded', key = o.col(k) + ready + (o.nextName ? o.nextName(k) : ''), have = this.tex[k];
+    const o = this.o, ready = !document.fonts || document.fonts.status === 'loaded', key = o.col(k) + ready + (o.nextName ? o.nextName(k) : '') + (o.ticker ? o.ticker().join('|') : ''), have = this.tex[k];
     if (have && have.key === key) return have;
     const fg = o.fg || '#efebe2', bg = o.bg || '#0b0b0c', c = o.col(k), nm = o.name(k), mk = (w, h) => { const e = document.createElement('canvas'); e.width = w; e.height = h; return [e, e.getContext('2d')] };
     const T = { key };
+    /* one line of words that joins up with itself: whole repeats fill the strip, so it can run without a seam */
+    const strip = (g, parts, W, y, gap) => {
+      const put = p => { g.font = p.f; if ('fontStretch' in g) g.fontStretch = p.w || 'normal'; if ('letterSpacing' in g) g.letterSpacing = p.ls || '0px'; g.fillStyle = p.c }, wd = parts.map(p => { put(p); return g.measureText(p.t).width }), one = wd.reduce((a, b) => a + b + gap, 0);
+      const n = Math.max(1, Math.round(W / one)), k = Math.min(1, W / n / one), step = W / n;
+      for (let i = 0; i < n; i++) { g.save(); g.translate(i * step, 0); g.scale(k, 1); let q = gap / 2; parts.forEach((p, j) => { put(p); g.fillText(p.t, q, y); q += wd[j] + gap }); g.restore() }
+    };
     /* the name band along the back wall: Roboto Flex, a little expanded, platform number */
     let [e, g] = mk(4096, 120); g.fillStyle = bg; g.fillRect(0, 0, 4096, 120); g.textBaseline = 'middle';
     const sub = `PLATFORM ${o.num(k)} · ${String(o.lv(k)).toUpperCase()}`; let xx = 60;
-    while (xx < 4096) { g.fillStyle = fg; g.font = `640 64px "Roboto Flex", sans-serif`; if ('fontStretch' in g) g.fontStretch = 'semi-expanded'; g.fillText(nm, xx, 58); xx += g.measureText(nm).width + 44; g.fillStyle = c; g.font = `500 22px Geologica, sans-serif`; if ('fontStretch' in g) g.fontStretch = 'normal'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText(sub, xx, 60); if ('letterSpacing' in g) g.letterSpacing = '0px'; xx += g.measureText(sub).width + 220 }
+    if (o.ticker) { const N = { t: nm, f: '680 92px "Roboto Flex", sans-serif', w: 'semi-expanded', c: fg }, S = t => ({ t, f: '600 40px Geologica, sans-serif', ls: '3px', c }); strip(g, [N, S('PLATFORM ' + o.num(k)), N, S(String(o.lv(k)).toUpperCase())], 4096, 58, 64) }
+    else while (xx < 4096) { g.fillStyle = fg; g.font = `640 64px "Roboto Flex", sans-serif`; if ('fontStretch' in g) g.fontStretch = 'semi-expanded'; g.fillText(nm, xx, 58); xx += g.measureText(nm).width + 44; g.fillStyle = c; g.font = `500 22px Geologica, sans-serif`; if ('fontStretch' in g) g.fontStretch = 'normal'; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.fillText(sub, xx, 60); if ('letterSpacing' in g) g.letterSpacing = '0px'; xx += g.measureText(sub).width + 220 }
     g.fillStyle = c; g.fillRect(0, 112, 4096, 4); T.band = e;
     /* the departure board: dark glass, a joke in the timetable */
     [e, g] = mk(900, 200); g.fillStyle = '#060607'; g.fillRect(0, 0, 900, 200); g.strokeStyle = rgba(fg, .5); g.lineWidth = 2; g.strokeRect(4, 4, 892, 192);
@@ -114,15 +123,16 @@
     /* painted along the platform edge: one phrase, spaced, so it reads as you look down the platform */
     [e, g] = mk(4096, 72); g.fillStyle = c; g.fillRect(0, 0, 4096, 72); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, 0, 4096, 5); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 66, 4096, 6); g.font = `700 38px Geologica, sans-serif`; g.textBaseline = 'middle'; if ('letterSpacing' in g) g.letterSpacing = '7px';
     const TICK = ['MIND THE GAP', 'MIND THE RRRHYTHM', 'DO NOT LEAN ON THE BEAT', 'STAND BEHIND THE LINE · LISTEN AHEAD'];
-    for (let i = 0, x2 = 40; x2 < 4096; i++) { const s = TICK[i % 4]; g.fillStyle = i % 2 ? 'rgba(8,8,10,.7)' : 'rgba(8,8,10,.94)'; g.fillText(s, x2, 38); x2 += g.measureText(s).width + 260 }
+    if (o.ticker) strip(g, o.ticker().map((t, i) => ({ t: i ? t.toUpperCase() : t, f: i ? '600 34px Geologica, sans-serif' : '800 50px Geologica, sans-serif', ls: i ? '4px' : '1px', c: i ? 'rgba(8,8,10,.8)' : 'rgba(8,8,10,.96)' })), 4096, 39, 90);
+    else for (let i = 0, x2 = 40; x2 < 4096; i++) { const s = TICK[i % 4]; g.fillStyle = i % 2 ? 'rgba(8,8,10,.7)' : 'rgba(8,8,10,.94)'; g.fillText(s, x2, 38); x2 += g.measureText(s).width + 260 }
     T.edge = e;
     this.tex[k] = T; return T;
   };
   /* the drawn places (design-library/halls), grey, loaded only when first needed */
   RRScene.prototype.pic = function (url) {
-    const inv = this.tone === 'light', key = url + (inv ? '#inv' : ''), have = this.img[key]; if (have) return have.ok ? have.c : null;
+    const inv = this.tone === 'light', own = !inv && this.tone === 'dark' && this.o.colour && /-0-hall/.test(url), key = url + (inv ? '#inv' : own ? '#own' : ''), have = this.img[key]; if (have) return have.ok ? have.c : null;
     const rec = this.img[key] = { ok: false }, im = new Image();
-    im.onload = () => { const c = document.createElement('canvas'); c.width = 1600; c.height = 900; const g = c.getContext('2d'); g.filter = inv ? 'grayscale(1) invert(1) contrast(1.1)' : 'grayscale(1) contrast(1.08)'; g.drawImage(im, 0, 0, 1600, 900); rec.c = c; rec.ok = true };
+    im.onload = () => { const c = document.createElement('canvas'); c.width = 1600; c.height = 900; const g = c.getContext('2d'); g.filter = inv ? 'grayscale(1) invert(1) contrast(1.1)' : own ? 'contrast(1.05) brightness(1.15)' : 'grayscale(1) contrast(1.08)'; g.drawImage(im, 0, 0, 1600, 900); rec.c = c; rec.ok = true };
     im.src = url; return null;
   };
   RRScene.prototype.views = function (k) { return this.o.views ? this.o.views(k) : [this.o.hall(k)] };
@@ -142,6 +152,8 @@
     const i0 = Math.floor(P.v), f = P.v - i0, fade = sm(.82, 1, f);
     one(i0, 1 - fade, f); if (fade > 0) one(i0 + 1, fade, f - 1 + .0);
     x.globalCompositeOperation = 'source-over';
+    /* o.colour: the grey drawings take the light of their station; the first halls keep their own colours */
+    if (this.o.colour && this.tone !== 'colour') { x.globalCompositeOperation = 'color'; x.globalAlpha = P.a * .3; x.fillStyle = c; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over' }
     const g = x.createRadialGradient(C.vpx, C.vpy, Math.min(W, H) * .22, C.vpx, C.vpy, Math.max(W, H) * .78); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, this.tone === 'light' ? 'rgba(18,26,56,.14)' : 'rgba(0,0,0,.62)');
     x.globalAlpha = P.a; x.fillStyle = g; x.fillRect(0, 0, W, H);
     const g2 = x.createLinearGradient(0, H * .55, 0, H); g2.addColorStop(0, rgba(c, 0)); g2.addColorStop(1, rgba(c, .1)); x.fillStyle = g2; x.fillRect(0, H * .55, W, H * .45);
@@ -236,11 +248,11 @@
     if (near && ins > .05 && ins < .985) {
       const b = Math.sin(Math.PI * clamp(ins * 1.1)); [.35, .8, 1.3].forEach((dd, i) => { const X = E.back - dd, s = 1 + i * .04; L([[X, PANEL.y0 * s, Z(PANEL.z * s)], [X, PANEL.y0 * s, Z(-PANEL.z * s)], [X, PANEL.y1 * s, Z(-PANEL.z * s)], [X, PANEL.y1 * s, Z(PANEL.z * s)], [X, PANEL.y0 * s, Z(PANEL.z * s)]], rgba(c, b * (.55 - i * .12)), .9) });
     }
-    this.plane(x, T.band, E.back - .015, Z(ZONE), E.back - .015, Z(-ZONE), -1.86, -1.68, .95 * vis, 1.2);
+    this.plane(x, T.band, E.back - .015, Z(ZONE), E.back - .015, Z(-ZONE), this.o.ticker ? -1.9 : -1.86, this.o.ticker ? -1.57 : -1.68, .95 * vis, 1.2, this.o.ticker ? (this.now / 1000 * .02) % 1 : 0);
     /* floor and the edge: the line you stand behind, the strip you feel with your feet, the words painted on the face */
     L([[E.edge, E.floor, Z(-ZONE)], [E.edge, E.floor, Z(ZONE)]], A(.75), 1);
     L([[E.edge, E.track, Z(-ZONE)], [E.edge, E.track, Z(ZONE)]], A(.25), .6);
-    this.plane(x, T.edge, E.edge - .01, Z(ZONE), E.edge - .01, Z(-ZONE), E.floor + .07, E.track - .1, vis, 1.1, (this.now / 1000 * .014) % 1);
+    this.plane(x, T.edge, E.edge - .01, Z(ZONE), E.edge - .01, Z(-ZONE), E.floor + .07, E.track - .1, vis, 1.1, (this.now / 1000 * (this.o.ticker ? .024 : .014)) % 1);
     /* the band glows out onto the track a little */
     { const gl = [[E.edge - .02, (E.floor + E.track) / 2, Z(-ZONE)], [E.edge - .02, (E.floor + E.track) / 2, Z(ZONE)]]; x.save(); x.globalCompositeOperation = this.BL; [[18, .05], [8, .09]].forEach(([w, a]) => { x.beginPath(); this.path(x, gl); x.strokeStyle = Ac(a * (.7 + .3 * o.bz) * vis); x.lineWidth = w; x.stroke() }); x.restore() }   /* the words run along the edge */
     /* the light in the edge: a fluorescent strip in the station colour, it breathes with the bass */
@@ -481,15 +493,66 @@
     x.restore();
   };
 
+  /* ---------- the record as an advert on the tunnel wall ----------
+     o.poster = { im, prev, mix (0..1 between them), front (0 on the wall, 1 flat before you), size (px, flat), k }.
+     6.27: it hangs flat along the left wall like the light boxes in a metro, running to the same vanishing point as the track:
+     a case with a visible side, a dim halo on the wall, its picture darker with distance, and again further along the track.
+     this.hit: where the nearest one is on the screen, for a real button on top. */
+  const AD = { x: -1.24, side: 1.62, dz: .965, dx: .26, y: 0, deep: .06, gap: 4.6 };   /* side: the square; dz, dx: how its foot runs along and off the wall; deep: the case behind it; gap: from one to the next */
+  RRScene.prototype.posters = function (x, o) {
+    const P = o.poster, C = this.C; this.hit = null; if (!P || !P.im) return;
+    const fr = clamp(P.front || 0), W = C.W, H = C.H, ls = [];
+    /* as near as its close edge still fits the screen; bigger where the screen is tall */
+    const th = Math.atan(W / 2 / C.f) * .95 - REST.yaw, zn = Math.max(1.75, -AD.x / Math.tan(th)), sd = AD.side * clamp(.62 * H * zn / (AD.side * C.f), .62, 1.4), yy = H < 300 ? .1 : AD.y;
+    (o.zs || []).forEach(s => { for (let j = 4; j >= 0; j--) ls.push({ z: s.z + REST.z + zn + sd * AD.dz / 2 + j * AD.gap, k: s.k, main: !j && Math.abs(s.z + REST.z - C.z) < .6 }) });
+    ls.sort((a, b) => b.z - a.z || (a.main ? 1 : -1));
+    const one = (q, fr) => {
+      const d = q.z - C.z; if (d < .4 || d > 30) return; const vis = clamp((30 - d) / 14) * (fr ? 1 : clamp((d - .4) / 1.1)), p = off(q.z), c = this.o.col(q.k), t = -.5, u = .5;
+      let A = [p[0] + AD.x, q.z + t * sd * AD.dz], B = [p[0] + AD.x + sd * AD.dx, q.z + u * sd * AD.dz], y0 = p[1] + yy - sd / 2, y1 = p[1] + yy + sd / 2;
+      if (fr) {                                              /* comes off the wall and turns to face you */
+        const D = 2.2, w = (P.size || Math.min(W, H) * .7) / C.f * D / 2, wd = X => [C.x + X * C.co + D * C.si, C.z - X * C.si + D * C.co], L = wd(-w), Q = wd(w), m = (a, b) => a + (b - a) * fr;
+        A = [m(A[0], L[0]), m(A[1], L[1])]; B = [m(B[0], Q[0]), m(B[1], Q[1])]; y0 = m(y0, C.y - w); y1 = m(y1, C.y + w);
+      }
+      const box = g => [[A[0], y0 - g, A[1]], [B[0], y0 - g, B[1]], [B[0], y1 + g, B[1]], [A[0], y1 + g, A[1]], [A[0], y0 - g, A[1]]];
+      x.globalCompositeOperation = 'source-over';
+      const wall = vis * (1 - fr), quad = pts => { const v = pts.map(g => this.v(g[0], g[1], g[2])); if (v.some(q => q[2] <= NEAR)) return null; const e = v.map(q => this.s(q)); x.beginPath(); e.forEach((n, i) => x[i ? 'lineTo' : 'moveTo'](n[0], n[1])); x.closePath(); return e };
+      if (wall > .01) {
+        /* the halo its light leaves on the wall behind, then the near side of the case */
+        const bx = AD.deep;
+        const h = quad(box(0).slice(0, 4));
+        if (h && this.tone !== 'light') { const X = (h[0][0] + h[1][0]) / 2, Y = (h[0][1] + h[3][1]) / 2, rx = Math.abs(h[1][0] - h[0][0]) * 1.05, k = Math.abs(h[3][1] - h[0][1]) * .78 / rx; x.save(); x.globalCompositeOperation = 'screen'; x.translate(X, Y); x.scale(1, k); const g = x.createRadialGradient(0, 0, rx * .3, 0, 0, rx); g.addColorStop(0, rgba(c, .34 * wall * (.8 + .5 * o.bz))); g.addColorStop(.6, rgba(c, .1 * wall)); g.addColorStop(1, rgba(c, 0)); x.fillStyle = g; x.fillRect(-rx, -rx, rx * 2, rx * 2); x.restore() }
+        const e = quad([[A[0] - bx, y0 - .03, A[1]], [A[0], y0 - .03, A[1]], [A[0], y1 + .03, A[1]], [A[0] - bx, y1 + .03, A[1]]]);
+        if (e) { const g = x.createLinearGradient(e[0][0], 0, e[1][0], 0); g.addColorStop(0, `rgba(12,12,14,${wall})`); g.addColorStop(1, `rgba(74,76,82,${wall})`); x.fillStyle = g; x.fill() }
+        if (quad(box(.03).slice(0, 4))) { x.fillStyle = `rgba(30,31,35,${wall})`; x.fill() }
+      }
+      if (P.prev && P.mix < 1) this.plane(x, P.prev, A[0], A[1], B[0], B[1], y0, y1, vis, 0);
+      this.plane(x, P.im, A[0], A[1], B[0], B[1], y0, y1, vis * (P.prev ? P.mix : 1), 0);
+      if (wall > .01) {   /* the far end takes less light, and the glass catches a little of the lamps */
+        const e = quad(box(0).slice(0, 4));
+        if (e) { const g = x.createLinearGradient(e[0][0], 0, e[1][0], 0), k = clamp((d - 1.5) / 26) * .4; g.addColorStop(0, `rgba(4,4,6,${k * wall})`); g.addColorStop(1, `rgba(4,4,6,${(k + .34) * wall})`); x.fillStyle = g; x.fill();
+          const h = x.createLinearGradient(e[0][0], e[0][1], e[2][0], e[2][1]); h.addColorStop(.18, 'rgba(255,255,255,0)'); h.addColorStop(.3, `rgba(255,255,255,${.1 * wall})`); h.addColorStop(.36, `rgba(255,255,255,${.04 * wall})`); h.addColorStop(.37, 'rgba(255,255,255,0)'); x.fillStyle = h; x.fill() }
+      }
+      /* the frame: metal on the wall, a line of the station's light when it comes to you */
+      this.line(x, box(.02), `rgba(214,218,226,${.62 * wall})`, clamp(5 / d, .6, 2.4)); if (fr) this.line(x, box(.008), rgba(c, .95 * vis * fr), 1.4);
+      if (wall > .01) this.line(x, box(.045), rgba(c, wall * (.3 + .3 * o.bz)), 1);
+      if (q.main) { const pts = box(.008).slice(0, 4).map(g => this.v(g[0], g[1], g[2])).filter(v => v[2] > NEAR).map(v => this.s(v)), xs = pts.map(s => s[0]), ys = pts.map(s => s[1]); if (pts.length === 4) this.hit = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) } }
+    };
+    x.save(); ls.filter(q => !q.main).forEach(q => one(q, 0));
+    const m = ls.find(q => q.main);
+    if (m) { if (fr) { x.globalCompositeOperation = 'source-over'; x.globalAlpha = .72 * fr; x.fillStyle = this.o.bg || '#0b0b0c'; x.fillRect(0, 0, W, H); x.globalAlpha = 1 } one(m, fr) }
+    x.restore();
+  };
+
   RRScene.prototype.draw = function (x, o) {
     o.fg = o.fg || this.o.fg || '#efebe2'; o.bz = o.bz || 0;
-    this.cam(o.cam, o.vpx, o.vpy, o.f); const tr = x.getTransform(); this.C.W = x.canvas.width / (tr.a || 1); this.C.H = x.canvas.height / (tr.d || 1); this.feed(o.spec, o.bz);
+    this.cam(o.cam, o.vpx, o.vpy, o.f); const tr = x.getTransform(); this.C.D = tr.a || 1; this.C.W = x.canvas.width / (tr.a || 1); this.C.H = x.canvas.height / (tr.d || 1); this.feed(o.spec, o.bz);
     this.tone = o.tone || 'dark'; this.BL = this.tone === 'light' ? 'multiply' : 'screen';
     const deep = (o.inside || 0) > .985 || (o.place && o.place.a > .995);
     x.save(); x.lineCap = 'round';
     if (!deep) this.tunnel(x, o);
     if (o.under) o.under(x);   /* the station visuals dissolve into the tunnel here, under the platforms */
     (o.zs || []).forEach(s => { if (!deep) this.portal(x, s.z, s.k, s.label); this.platform(x, s.z, s.k, o) });
+    if (!deep) this.posters(x, o); else this.hit = null;
     x.restore();
     this.place(x, o);
     this.aura(x, o);
