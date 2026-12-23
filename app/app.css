@@ -341,3 +341,5 @@ body[data-t=paper] .prog b{background:var(--fg)}
 .rrplay{z-index:12}
 .rrplay iframe{width:100%;height:100%;border:0;display:block}
 .rrplay.tap{box-shadow:0 0 0 2px #fff,0 0 30px rgba(255,255,255,.35)}
+/* the owner's key in Settings */
+.okey{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid color-mix(in srgb,var(--fg) 22%,transparent);border-radius:10px;background:none;color:var(--fg);font-size:16px}
