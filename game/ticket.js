@@ -37,7 +37,7 @@
     LK.guest = { who: 'inspector', clip: u < 1 || o ? 'proud' : g.clip, x: g.x, z: g.z, face: near(a + Math.PI + (o ? 1.7 : 0)) }; if (u >= 1 && !g.said) { g.said = 1; g.clip = 'direct'; TALK[0]() }
   }
   requestAnimationFrame(frame);
-  setInterval(() => { const id = window.CRUISE && window.CRUISE.micro, k = id && String(id).split('/')[0]; if (k && window.RRLook.abs && ST.some(s => s[0] === k) && !m.been.includes(k)) { m.been.push(k); save() } }, 2000);
+  let was = ''; setInterval(() => { const id = window.CRUISE && window.CRUISE.micro, k = id && String(id).split('/')[0]; if (k && window.RRLook.abs && ST.some(s => s[0] === k) && !m.been.includes(k)) { m.been.push(k); save() } if (k && window.RRLook.abs && id !== was) { was = id; m.at = m.at || {}; m.at[id] = (m.at[id] || 0) + 1; save() } }, 2000);
 
   /* ---- posters: a light box of the city in every room that has a floor for it. rrsites.js calls it while the room is built ---- */
   const hash = s => { let n = 3; for (const c of s) n = (n * 33 + c.charCodeAt(0)) % 9973; return n };
