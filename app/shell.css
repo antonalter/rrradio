@@ -16,3 +16,25 @@
 .rr-offer .go{margin-left:auto;padding:8px 16px;border-radius:99px;background:var(--fg,#efebe2);color:var(--bg,#060607);font-weight:500}
 .rr-offer .x{width:32px;height:32px;flex:none;font-size:22px;line-height:1;color:var(--mut,#8e8b86)}
 .rr-offer > div{min-width:0}
+
+/* ---------- pages (phones, 6.34): every sheet and the artist story is a whole page; pull down from the top or swipe right closes it (shell.js) ----------
+   While YouTube's player is on screen (#app.screen) the pages start under it (app.css, --pb): nothing may lie over the player. */
+html.pages #app .sheet{max-height:none;border-radius:0;border:0;box-shadow:none;transform:translateY(100%);overscroll-behavior:contain;will-change:transform;
+ padding:0 22px calc(var(--sab) + 40px)}
+html.pages #app:not(.screen) .sheet{top:0;height:100%;padding-top:var(--sat)}
+html.pages #app .sheet.on{transform:none}
+/* the handle becomes a top bar with a chevron that says "pull me down" */
+html.pages #app .sheet .grab{position:sticky;top:0;height:44px;margin:0 -22px;width:calc(100% + 44px);background:var(--bg2);z-index:3}
+html.pages #app .sheet .grab::before,html.pages #app .sheet .grab::after{content:"";position:absolute;left:50%;top:18px;width:22px;height:2px;margin:0;border-radius:2px;
+ background:color-mix(in srgb,var(--fg) 60%,transparent);transition:transform .2s}
+html.pages #app .sheet .grab::before{margin-left:-19px;transform:rotate(18deg)}
+html.pages #app .sheet .grab::after{margin-left:-3px;transform:rotate(-18deg)}
+html.pages #app .sheet.dragging .grab::before{transform:rotate(calc(18deg - 18deg * var(--pull,0)))}
+html.pages #app .sheet.dragging .grab::after{transform:rotate(calc(-18deg + 18deg * var(--pull,0)))}
+/* the artist story: an opaque page sliding in from the right, like the next screen of an app */
+html.pages #app .info{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;opacity:1;transform:translateX(100%);
+ transition:transform .45s var(--e,cubic-bezier(.6,.04,.3,1)),visibility 0s .45s;overscroll-behavior:contain;will-change:transform}
+html.pages #app .info.on{transform:none;transition:transform .45s var(--e,cubic-bezier(.6,.04,.3,1)),visibility 0s}
+html.pages #app:not(.screen) .info .ix{position:sticky;top:14px;float:right;margin:-56px -10px 0 0}
+html.pages #app .dragging{box-shadow:-30px 0 60px -30px #000c}
+html.pages #app .info :is(.ik,.inm){padding-right:52px}

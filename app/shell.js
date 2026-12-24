@@ -137,6 +137,52 @@
     if (b.dataset.shell === 'fs') setTimeout(() => { const t = b.querySelector('.tog'); t && t.classList.toggle('on', R.isFullscreen()) }, 350);
   }, true);
 
+  /* ---------- pages: on a phone every sheet and the artist story open as a whole page ----------
+     Pull down (from the top of the page) or swipe right closes it, the page follows the finger.
+     Closing goes through the page's own close button, so app.js / feed.js keep their logic (Telegram Back button too). */
+  const PAGES = matchMedia('(max-width: 759px), (pointer: coarse) and (max-width: 1024px)');
+  const pagesOn = () => H.classList.toggle('pages', PAGES.matches);
+  pagesOn(); PAGES.addEventListener && PAGES.addEventListener('change', pagesOn);
+  const PAGE_SEL = '.sheet.on, .info.on';
+  const closer = el => el.querySelector(':scope > [data-act=close], :scope > [data-act=readclose], :scope > .grab, :scope > .ix');
+  const scroller = (el, t) => { for (let n = t; n && n !== el.parentNode; n = n.parentNode) if (n.nodeType === 1 && n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; return el };
+  let G = null;
+  document.addEventListener('touchstart', e => {
+    if (!H.classList.contains('pages') || e.touches.length > 1) return;
+    const el = e.target.closest && e.target.closest(PAGE_SEL); if (!el || e.target.closest('textarea,input,.seg,.via')) return;
+    const t = e.touches[0];
+    G = { el, x: t.clientX, y: t.clientY, t: performance.now(), ax: null, sc: scroller(el, e.target), d: 0, edge: t.clientX < 32 };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!G) return; const t = e.touches[0], dx = t.clientX - G.x, dy = t.clientY - G.y;
+    if (!G.ax) {
+      if (Math.hypot(dx, dy) < 10) return;
+      const vert = Math.abs(dy) > Math.abs(dx);
+      if (vert && dy > 0 && G.sc.scrollTop <= 0) G.ax = 'y';                    /* pulled down at the top */
+      else if (!vert && dx > 0 && (G.edge || G.el.classList.contains('info') || Math.abs(dx) > Math.abs(dy) * 2)) G.ax = 'x';
+      else { G = null; return }                                                   /* an ordinary scroll */
+      G.el.style.transition = 'none'; G.el.classList.add('dragging');
+    }
+    e.preventDefault();
+    G.d = Math.max(0, G.ax === 'y' ? dy : dx);
+    G.el.style.transform = G.ax === 'y' ? `translateY(${G.d}px)` : `translateX(${G.d}px)`;
+    G.el.style.setProperty('--pull', Math.min(1, G.d / 240).toFixed(3));
+  }, { passive: false });
+  const release = () => {
+    if (!G) return; const g = G; G = null; if (!g.ax) return;
+    const size = g.ax === 'y' ? g.el.clientHeight : g.el.clientWidth, v = g.d / Math.max(1, performance.now() - g.t);
+    const shut = g.d > size * .22 || (g.d > 50 && v > .5);
+    g.el.classList.remove('dragging'); g.el.style.removeProperty('--pull');
+    if (shut) {
+      /* finish the motion in the same direction, then hand over to the page's own close */
+      g.el.style.transition = 'transform .28s cubic-bezier(.2,.7,.2,1)';
+      g.el.style.transform = g.ax === 'y' ? 'translateY(100%)' : 'translateX(100%)';
+      try { TG && TG.HapticFeedback.impactOccurred('light') } catch (e) { }
+      setTimeout(() => { const c = closer(g.el); g.el.style.transition = 'none'; c ? c.click() : g.el.classList.remove('on'); requestAnimationFrame(() => { g.el.style.transform = ''; requestAnimationFrame(() => { g.el.style.transition = '' }) }) }, 260);
+    } else { g.el.style.transition = ''; g.el.style.transform = '' }
+  };
+  document.addEventListener('touchend', release); document.addEventListener('touchcancel', release);
+
   edges();
   W.addEventListener('resize', edges);
   if (TG) telegram(); else web();

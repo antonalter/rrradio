@@ -1,4 +1,4 @@
-/* rrradio app · the design of extension 6.26 since 23.12.2026
+/* rrradio app · the design of extension 6.31 since 24.12.2026
    One shell for the site and Telegram. Plain JS, no build step.
    Sections: config · state · radio data · sound · taste · signals · station and track · gestures · buttons · ride · stage · train · map · sheets · first run · start */
 'use strict';
@@ -6,17 +6,17 @@
 /* ================= config ================= */
 const API = 'https://rrradio-radio.rrradio.workers.dev';
 const LANDING = 'https://antonalter.github.io/rrradio/';
-/* the city: the line order, and where each station sits on the depth rings (r: 0 centre … 1 Void) */
+/* the city: names, moods, and how far from the centre */
 const ST = {
-  fresh:  { name: 'Arrivals Hall',        short: 'Arrivals', h: 192,  r: .95, a: 315, mood: 'everything new, fresh arrivals',   lv: 'point of arrival' },
-  clock:  { name: 'State Library',        short: 'Library', h: 152,  r: .55, a: 50,   mood: 'quiet, attentive',    lv: 'orbit' },
-  global: { name: 'Global Groove Center', short: 'GGC', h: 36, r: .55, a: 300, mood: 'the whole world',             lv: 'orbit' },
-  club:   { name: 'Dance Union Square',   short: 'Union Sq', h: 318, r: 0,   a: 0,   mood: 'to dance',            lv: 'city centre' },
-  cellar: { name: 'Haunted Powerhouse',   short: 'Powerhouse', h: 96,    r: .55, a: 220, mood: 'dark and loud',       lv: 'orbit' },
-  tube:   { name: 'Lakefield',            short: 'Lakefield', h: 18,   r: .55, a: 130,  mood: 'water, guitars, air', lv: 'orbit' },
-  taste:  { name: 'Deepot',               short: 'Deepot', h: 40,   r: .95, a: 135, mood: 'the diggers’ depth',     lv: 'Void · depot' }
+  fresh:  { name: 'Arrivals Hall',        short: 'Arrivals', mood: 'everything new, fresh arrivals',   lv: 'ring 3' },
+  clock:  { name: 'State Library',        short: 'Library',   mood: 'quiet, attentive',    lv: 'ring 1' },
+  global: { name: 'Global Groove Center', short: 'Global', mood: 'the whole world',             lv: 'ring 1' },
+  club:   { name: 'Dance Union Square',   short: 'Union Sq',   mood: 'to dance',            lv: 'the centre' },
+  cellar: { name: 'Haunted Powerhouse',   short: 'Powerhouse', mood: 'dark and loud',       lv: 'ring 2' },
+  tube:   { name: 'Lakefield',            short: 'Lakefield',  mood: 'water, guitars, air', lv: 'ring 2' },
+  taste:  { name: 'Deepot',               short: 'Deepot', mood: 'the diggers’ depth',     lv: 'ring 3 · end of the line' }
 };
-const LINE = ['fresh', 'clock', 'global', 'club', 'cellar', 'tube', 'taste'];
+const LINE = RRGrow.LINE;   /* Anton's variant A: Union Sq in the middle, three rings of depth round it */
 const DEPTHS = [['Core', .25, 'the artists you keep'], ['Orbit', .55, 'their neighbours'], ['Drift', .76, 'far connections'], ['Void', .95, 'what nobody talks about']];
 
 /* ================= state ================= */
@@ -34,10 +34,13 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const rgba = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` };
 const mix = (a, b, t) => { const p = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }, A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('') };
 const theme = () => document.body.dataset.t || '';
-/* every station has its own light, as on the old radio; Deepot is brick */
-const hsl = (h, s, l) => '#' + [0, 8, 4].map(n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }).join('');
-const DEEP = () => theme() === 'paper' ? '#b4471f' : theme() === 'blue' ? '#ff8a5c' : '#d9653b';
-const col = k => k === 'taste' ? DEEP() : hsl(ST[k].h, .55, theme() === 'paper' ? .36 : .74);
+/* four sets of colours (rrcolor.js, one for the page, the scene, the line and the map); a station has the colour of its ring */
+const THEMES = { '': 'night', paper: 'paper', contrast: 'contrast', signal: 'signal' };
+const col = k => RRGrow.col(k), DEEP = () => RRColor.now.c[0];
+function wear() {
+  const t = RRColor.use(RRColor.THEMES[THEMES[theme()] || 'night']), s = document.body.style; if (!(theme() in THEMES)) document.body.dataset.t = '';
+  for (const [k, v] of Object.entries({ bg: t.bg, bg2: t.bg2, fg: t.fg, mut: t.mut, mut2: t.mut, c0: t.c[0], c1: t.c[1], c2: t.c[2], c3: t.c[3], on0: RRColor.on(t.c[0]) })) s.setProperty('--' + k, v); s.colorScheme = t.tone; document.body.classList.toggle('light', t.tone === 'light');
+}
 /* station emblems, hairline, 24×24: not pictures of things, signs of places */
 const EMB = {
   fresh: 'M12 12 L1 3 M12 12 L1 21 M12 12 L23 3 M12 12 L23 21 M12 12 L6 1 M12 12 L18 1 M12 12 L6 23 M12 12 L18 23 M14.2 12 A2.2 2.2 0 1 1 9.8 12 A2.2 2.2 0 1 1 14.2 12',
@@ -169,7 +172,7 @@ const MY = {
   /* true when the bot sent the listener here for the line */
   start() {
     if (!TG || !TG.initData) return false; const want = /[?&]my=1/.test(location.search) || store.get('my', false);
-    this.ask({ do: 'next' }).then(r => { if (!r) { if (want) toast('Your line does not answer. Here is the city, live'); return } this.ok = !!r.on; if (!r.on) { if (want) toast('Set up your line in the bot chat: /radio'); store.set('my', false) } else { this.take(r); if (want && this.q.length) { this.turn(true); store.set('first', 1); $('.first').classList.remove('on') } } mode() });
+    this.ask({ do: 'next' }).then(r => { if (!r) { if (want) toast('Your line does not answer. Here is the city, live'); return } this.ok = !!r.on; if (!r.on) { if (want) toast('You have no line of your own yet. Here is the city, live'); store.set('my', false) } else { this.take(r); if (want && this.q.length) { this.turn(true); store.set('first', 1); $('.first').classList.remove('on') } } mode() });
     return want;
   },
   turn(on, stay = true) {
@@ -208,19 +211,22 @@ function heard(done) { if (!S.on) return; signal('heard', { done: !!done, sec: M
 /* ================= station and track ================= */
 const lineEl = $('.line');
 LINE.forEach((k, i) => { const b = document.createElement('button'); b.className = 'nd'; b.dataset.k = k; b.title = ST[k].name; b.innerHTML = `<span>${ST[k].short}</span><i></i>`; b.onclick = e => { e.stopPropagation(); go(k) }; lineEl.appendChild(b) });
+const rail = RRLine(lineEl, { buttons: '.nd', key: b => b.dataset.k, y: h => h / 2 });
 function setStation(k) {
-  S.ch = k; store.set('ch', k);
+  S.ch = k; if (S.micro && home(S.micro) !== k) S.micro = null; store.set('ch', k);
   const seen = new Set(store.get('seen', [])); seen.add(k); store.set('seen', [...seen]);
   paint(); showTrack(true);
 }
 function paint() {
+  wear();
   document.body.style.setProperty('--acc', col(S.ch)); document.body.style.setProperty('--deepc', DEEP());
-  $$('.line .nd').forEach(n => { n.style.setProperty('--h', col(n.dataset.k)); const on = n.dataset.k === S.ch; n.classList.toggle('on', on); on ? n.setAttribute('aria-current', 'true') : n.removeAttribute('aria-current') });
+  $$('.line .nd').forEach(n => { const on = n.dataset.k === S.ch; n.classList.toggle('on', on); on ? n.setAttribute('aria-current', 'true') : n.removeAttribute('aria-current') });
+  rail && rail.draw({ at: S.micro || S.ch, open: LINE.flatMap(k => grown().stops[k].map(x => x.id)), t: theme() });
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = cssv('--bg') || '#060607';
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
 /* the line above the title */
-function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><span>only for you</span>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>` + MY.button() }
+function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><span>only for you</span>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${S.micro ? `<span>· ${esc(RRGrow.place(S.micro).name)}</span>` : ''}` + MY.button() }
 let shown = null;
 function showTrack(force) {
   const n = nowOn(); mode(); if (!n) return;
@@ -230,19 +236,26 @@ function showTrack(force) {
   cover(n); why(n); progress();
 }
 /* the cover, on the tunnel wall */
-const POST = { id: null, im: null, prev: null, t0: 0 };
+const POST = { id: null, id_: null, im: null };
 function plate(n) {   /* no cover found: a printed one */
-  const e = document.createElement('canvas'), g = e.getContext('2d'); e.width = e.height = 512; g.fillStyle = col(S.ch); g.fillRect(0, 0, 512, 512); g.fillStyle = 'rgba(8,8,10,.92)'; g.textBaseline = 'top';
+  const e = document.createElement('canvas'), g = e.getContext('2d'); e.width = e.height = 512; g.fillStyle = col(S.ch); g.fillRect(0, 0, 512, 512); g.fillStyle = RRColor.on(col(S.ch)); g.textBaseline = 'top';
   const wrap = (t, f, y, lh, m) => { g.font = f; let l = ''; for (const w of String(t || '').split(' ')) { if (l && g.measureText(l + w).width > 440) { g.fillText(l, 36, y, 440); y += lh; l = ''; if (!--m) return y } l += w + ' ' } g.fillText(l, 36, y, 440); return y + lh };
   wrap(n.artist, '500 34px Geologica, sans-serif', wrap(n.title, '700 64px "Roboto Flex", sans-serif', 40, 70, 4) + 14, 42, 2); return e;
 }
 function cover(n) {
-  const id = n.id + S.ch, hang = pic => { if (cover.id !== id || POST.id === id) return; Object.assign(POST, { id, prev: POST.im, im: pic, t0: performance.now() }); $('#poster').setAttribute('aria-label', `Cover: ${n.title}, ${n.artist}`) };
+  const id = n.id + S.ch, hang = pic => { if (cover.id !== id || POST.id === id) return; Object.assign(POST, { id, id_: n.id, im: pic }); $('#poster').setAttribute('aria-label', `Cover: ${n.title}, ${n.artist}`) };
   if (cover.id === id) return; cover.id = id;
   if (!n.cover) { hang(plate(n)); return }
   const p = new Image(), url = `${API}/api/cover/${n.id}`;
   p.onload = () => { const z = Math.min(p.naturalWidth, p.naturalHeight), s = Math.min(1000, z), c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(p, (p.naturalWidth - z) / 2, (p.naturalHeight - z) / 2, z, z, 0, 0, s, s); hang(c) };
   p.onerror = () => hang(plate(n)); p.src = url;
+}
+/* the covers of what comes next: small, a printed plate until they are here */
+const NEXT = new Map();
+function small(n) {
+  if (n.id === POST.id_ && POST.im) return POST.im; let c = NEXT.get(n.id); if (c) return c.im;
+  NEXT.set(n.id, c = { im: plate(n) }); if (NEXT.size > 24) NEXT.delete(NEXT.keys().next().value); if (n.cover === false || S.my) return c.im;
+  const p = new Image(); p.onload = () => { const z = Math.min(p.naturalWidth, p.naturalHeight), e = document.createElement('canvas'); e.width = e.height = 384; e.getContext('2d').drawImage(p, (p.naturalWidth - z) / 2, (p.naturalHeight - z) / 2, z, z, 0, 0, 384, 384); c.im = e }; p.src = `${API}/api/cover/${n.id}`; return c.im;
 }
 function progress() {
   const n = nowOn(); if (!n) return;
@@ -278,10 +291,11 @@ function toast(t) { const e = $('.toast'); e.textContent = t; e.classList.add('o
 
 /* ================= gestures on the scene: up and down change the station, to the left is what comes next ================= */
 let p0 = null;
-const stage = $('.stage');
+const stage = $('.stage'); let lookX = null;
 stage.addEventListener('pointerdown', e => { p0 = e.target.closest('.nd,#cview') ? null : [e.clientX, e.clientY, Date.now(), !!e.target.closest('#poster')] });
 addEventListener('pointerup', e => {
   if (!p0) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1], dt = Date.now() - p0[2], onPoster = p0[3]; p0 = null;
+  if (lookX != null) { lookX = null; swallow(); return }
   const move = Math.hypot(dx, dy);
   if (move < 12) { if (dt >= 650) { swallow(); oracle() } else if (!onPoster) { if (S.front) face(false); else if (!S.on) listen() } return }
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 44 || dt > 900) return; swallow();
@@ -290,12 +304,14 @@ addEventListener('pointerup', e => {
 });
 /* a swipe or a long press that began on the cover is not a press on the cover */
 let noClick = 0; const swallow = () => { noClick = Date.now() };
-addEventListener('pointercancel', () => { p0 = null });
+/* inside a place a finger or the mouse looks around; there the list of what comes next stays on its button */
+addEventListener('pointermove', e => { if (!p0 || !GS.inside || S.front) return; const dx = e.clientX - p0[0]; if (lookX == null && (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - p0[1]))) return; if (lookX != null) GS.pan(e.clientX - lookX); lookX = e.clientX });
+addEventListener('pointercancel', () => { p0 = null; lookX = null });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input,textarea'))) return;
   const k = e.key, onButton = e.target.closest && e.target.closest('button,a');
-  if (k === 'Escape') { if (S.front && !$('.info.on,.sheet.on,.map.on')) face(false); closeInfo(); closeSheet(); closeMap(); return }
-  if ($('.info.on,.sheet.on,.map.on,.first.on')) return;
+  if (k === 'Escape') { if (S.front && !$('.info.on,.sheet.on,.plan.on')) face(false); closeInfo(); closeSheet(); closeMap(); return }
+  if ($('.info.on,.sheet.on,.plan.on,.first.on')) return;
   if (k === 'ArrowRight') { e.preventDefault(); sheetQueue() }
   else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); go(step(k === 'ArrowDown' ? 1 : -1)) }
   else if (k === ' ' && !onButton) { e.preventDefault(); S.on ? stop() : listen() }
@@ -318,7 +334,7 @@ const ACT = {
   notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
   my: () => MY.turn(!S.my), queue: sheetQueue, read: sheetRead, map: openMap, mapclose: closeMap, settings: sheetSettings, close: closeSheet,
-  view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); S.arrived = performance.now(); viewLabel() },
+  view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); if (S.view !== 'place' && S.micro) { S.micro = null; paint(); mode() } viewLabel() },
   about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
 function viewLabel() { const b = $('#cview'); b.textContent = S.view === 'place' ? 'platform' : 'go inside'; b.title = S.view === 'place' ? 'Back to the platform and the tunnel' : 'Go into the place itself' }
@@ -335,14 +351,20 @@ app.addEventListener('click', e => {
 });
 
 /* ================= the ride: doors close, the train runs, doors open ================= */
+const home = id => String(id).split('/')[0];
+/* a small station is a place to look at: it has no air of its own, the music stays the air of the station it belongs to */
+function visit(id) {
+  const k = home(id); S.view = 'place'; store.set('view', 'place'); viewLabel(); S.micro = id; S.my && k === S.ch ? 0 : go(k); paint(); mode(); toast(`${RRGrow.place(id).name} · the air is still ${ST[k].short}, live`);
+}
 function go(k) {
+  if (S.micro && home(S.micro) !== k) S.micro = null;
   if (S.my && k && ST[k]) { MY.turn(false, k === S.ch); if (k === S.ch) return }
   if (!k || k === S.ch || S.ride) return;
   heard(false); closeSheet(); face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
   if (S.on) { S.ch = k; playing = null; tune(); S.ch = from }                         /* the sound changes at once */
   if (TG) try { TG.HapticFeedback.selectionChanged() } catch (e) { }
-  S.ride.fx = arrivalStyle(k); S.ride.ms = S.ride.fx === 'train' ? TRAIN_MS : S.ride.fx === 'tunnel' ? (LEG.ride + LEG.stand + (S.view === 'place' ? LEG.out + LEG.in : 0)) * 1000 : RIDE; const RIDE_ = S.ride.ms; app.classList.add('riding'); if (S.ride.fx === 'doors') app.classList.add('shut');
+  S.ride.fx = arrivalStyle(k); S.ride.ms = S.ride.fx === 'train' ? TRAIN_MS : S.ride.fx === 'tunnel' ? (2.8 + (S.view === 'place' ? 1.6 : 0)) * 1000 : RIDE; const RIDE_ = S.ride.ms; app.classList.add('riding'); if (S.ride.fx === 'doors') app.classList.add('shut');
   const sw = $('.sweep'); sw.textContent = ST[k].name; sw.style.color = col(k); sw.classList.remove('fly'); void sw.offsetWidth; sw.classList.add('fly');
   setTimeout(() => setStation(k), RIDE_ * .45);
   setTimeout(() => app.classList.remove('shut'), RIDE_ * .75);
@@ -350,7 +372,6 @@ function go(k) {
     app.classList.remove('riding'); S.ride = null;
     const rode = store.get('rode', 0); store.set('rode', rode + 1);
     if (!rode) phrase('take a rrride'); else if (k === 'fresh') phrase('frrresh off the train'); else if (k === 'taste') phrase('welcome back on boarrrd');
-    S.arrived = performance.now();
   }, RIDE_);
 }
 /* ================= arrivals: every station has its own optical illusion of getting there ================= */
@@ -407,15 +428,12 @@ function oracle() { const L = LINE.filter(k => k !== S.ch), k = L[Math.random() 
 function phrase(t) { let i = 0; const el = $('.phrase'), iv = setInterval(() => { i++; el.textContent = t.slice(0, i); if (i >= t.length) { clearInterval(iv); setTimeout(() => el.textContent = '', 2400) } }, 70) }
 $('.rrr').innerHTML = '<span>r</span>'.repeat(40);
 
-/* ================= the stage: the platform scene (rrscene.js, shared with the extension; the extension's own copy of this is
-   tools/city_ext/skin.js) =================
-   At a stop the train stands at the platform: the tunnel ahead with the record hung on its wall like an advert, the track running
-   along the platform edge, the place on the right. "Go inside" dissolves into the place itself. A change of station runs the tunnel. */
-let W = 0, H = 0, DPR = 1, fl = 0, bass = 0, lastOn = 0, lastF = 0, stageT = 0, front = 0;
-const scn = $('#scn'), sx = scn.getContext('2d');
+/* ================= the stage: the platform, the tunnel, the places and their people (rrstage.js) ================= */
+let W = 0, H = 0, DPR = 1, fl = 0, bass = 0, lastOn = 0, lastF = 0, stageT = 0;
+const scn = $('#scn');
 function size() {
   const r = stage.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height;
-  [[scn, sx], [tc, tx]].forEach(([c, x]) => { c.width = W * DPR; c.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0) }); if ($('.map.on')) mapSize();
+  tc.width = W * DPR; tc.height = H * DPR; tx.setTransform(DPR, 0, 0, DPR, 0, 0); GS.size();
 }
 addEventListener('resize', size);
 function beats(now) {
@@ -432,13 +450,11 @@ function frame(now) {
   document.body.style.setProperty('--f', fl.toFixed(2)); document.body.style.setProperty('--b', bass.toFixed(2));
   const r = $('.rrr'), riding = S.ride && !inScene(S.ride.fx); r.style.opacity = riding ? 1 : 0;
   if (riding) { const u = clamp((now - S.ride.t0) / S.ride.ms), sp = Math.sin(Math.PI * u); rx -= dt * (300 + 2000 * sp); if (rx < -700) rx += 700; r.style.transform = `translateX(${rx}px)`; r.style.color = col(S.ride.to); [...r.children].forEach(s => { s.style.transform = `scaleX(${1 + sp})`; s.style.marginRight = sp * 18 + 'px' }) }
-  drawStage(now); drawTrip(now); if ($('.map.on')) { if (Math.abs(mc.width - mc.clientWidth * DPR) > 2) mapSize(); drawMap(now) }
+  drawStage(now); drawTrip(now);
   if ((now / 1000 | 0) !== frame.s) { frame.s = now / 1000 | 0; progress() }
 }
-/* each place opens on its first hall, the one from the old radio, then the new views */
-const VIEWS = { fresh: ['fresh-0-hall', 'fresh-1-carousel', 'fresh-2-apron'], clock: ['clock-0-hall', 'clock-1-reading-room', 'clock-2-colonnade', 'clock-3-window'], global: ['global-0-hall', 'global-2-avenue', 'global-1-plaza', 'global-3-arcade'], club: ['club-0-hall', 'club-1-platform'], cellar: ['cellar-0-hall', 'cellar-1-boiler-hall', 'cellar-2-chimneys', 'cellar-3-dynamo-ring', 'cellar-4-glass-wall'], tube: ['tube-0-hall', 'tube-1-pier', 'tube-2-boathouses', 'tube-3-lido', 'tube-4-lighthouse'], taste: ['taste-0-hall', 'taste-1-nave', 'taste-2-card-wall', 'taste-3-vault', 'taste-4-platform'] };
-const toneOf = () => theme() === 'paper' ? 'light' : theme() === 'blue' ? 'colour' : 'dark';
-const SC = new RRScene({ colour: true, views: k => VIEWS[k].map(v => 'halls/' + v + '.svg'), name: k => ST[k].name, col, num: k => LINE.indexOf(k) + 1, lv: k => ST[k].lv, nextName: k => ST[LINE[(LINE.indexOf(k) + 1) % LINE.length]].name, ticker: () => words });
+const GS = RRStage({ canvas: scn, stage, name: k => ST[k].name, col, lv: k => ST[k].lv, line: LINE, words: () => words, lite: LITE || /[?&]embed/.test(location.search) }), SC = GS.SC;
+const toneOf = () => RRColor.now.tone;
 const SPEC = new Float32Array(32);
 function spec32() {
   const en = PL.energy(performance.now()); if (S.on && en.on) { for (let i = 0; i < 32; i++) SPEC[i] = SPEC[i] * .35 + en.spec[i] * .65 }
@@ -446,44 +462,27 @@ function spec32() {
   for (let i = 1; i < 31; i++) SPEC[i] = (SPEC[i - 1] + 2 * SPEC[i] + SPEC[i + 1]) / 4;   /* the rings are waves, not saw teeth */
   return SPEC;
 }
-let texFor = '';
 function sceneDraw(x, w, h, cam, extra) {
-  const bg = cssv('--bg') || '#060607'; if (texFor !== theme()) { SC.tex = {}; texFor = theme() }
+  const bg = cssv('--bg') || '#060607'; 
   SC.o.fg = cssv('--fg') || '#efebe2'; SC.o.bg = bg; x.fillStyle = bg; x.fillRect(0, 0, w, h);
   SC.draw(x, Object.assign({ vpx: w / 2, vpy: h / 2, cam, bz: bass, spec: spec32(), tone: toneOf(), gain: 1.6, layers: S.layers ? { glow: 1, op: 1, dust: 1 } : {} }, extra));
 }
 const inScene = fx => fx === 'tunnel' || fx === 'train';
-/* the parts of a ride through the tunnel, seconds; out and in only when you were inside the place */
-const LEG = { out: .55, ride: 2.8, stand: .45, in: .9 }, VIEW_S = 11;
-const smooth = u => u * u * (3 - 2 * u);
 /* the story is open: the scene stands still while it fades, then waits on the platform with the cover already back on the wall */
 let readT = 0;
 function reading(now) {
   if (!$('.info.on')) { readT = 0; return false }
-  if (!readT) readT = now; else if (now - readT > 350 && S.front) { face(false); front = 0 }
+  if (!readT) readT = now; else if (now - readT > 350 && S.front) face(false)
   return !S.ride;
 }
 function drawStage(now) {
-  if (!S.ch || !W || !H || reading(now)) return;
-  const R = S.ride && S.ride.fx === 'tunnel' ? S.ride : null; if (S.ride && !R) return;     /* another arrival covers the stage */
-  if (!R && front === +S.front && now - stageT < 30) return;                                /* standing still: 30 frames a second are enough */
-  const dt = Math.min(.2, (now - stageT) / 1000); stageT = now; front = clamp(front + (S.front ? 1 : -1) * dt / (CALM ? .01 : .55));
-  const inside = S.view === 'place'; let cam = RRScene.rest(0), at = S.ch, pa = inside ? 1 : 0, vel = 0, riding = false, zs = [{ z: 0, k: S.ch }];
-  if (R) {
-    const s = Math.max(0, now - R.t0) / 1000, out = inside ? LEG.out : 0; pa = 0; at = R.to;
-    if (s < out) { at = R.from; pa = 1 - smooth(s / out) }
-    else if (s < out + LEG.ride) { const pl = RRScene.plan((s - out) / LEG.ride); riding = true; cam = pl.cam; vel = pl.vel; at = pl.u > .8 ? R.to : R.from }
-    else { cam = RRScene.rest(RRScene.GAP); if (inside) pa = smooth(clamp((s - out - LEG.ride - LEG.stand) / LEG.in)) }
-    zs = [{ z: 0, k: R.from }, { z: RRScene.GAP, k: R.to, label: riding }];
-  }
-  if (!riding) cam.yaw += Math.sin(now / 1000 * .6) * .01;                                  /* standing: the gaze drifts a little */
-  const inset = H < 300 ? 8 : W < 600 ? 34 : 14, since = R ? 0 : (now - (S.arrived || 0)) / 1000;
-  sceneDraw(sx, W, H, cam, { f: Math.min(W * .55, H * .92) * (1 + .45 * pa), acc: col(riding ? R.to : at), zs, vel,
-    poster: POST.im && !app.classList.contains('screen') && { im: POST.im, prev: POST.prev, mix: smooth(clamp((now - POST.t0) / 900)), front: smooth(front), size: Math.min(W * .74, (H - 2 * inset) * .94) },
-    place: { a: pa, k: at, v: R ? 0 : since / VIEW_S, zoom: 1.12 - .12 * pa },
-    ring: { cx: W / 2, cy: H / 2, r: Math.min(W, H) * .3, a: clamp((pa - .5) * 2), k: at, since } });
+  const n = nowOn(), R = S.ride; if (!S.ch || !W || !H || !n || reading(now) || $('.plan.on') && !app.classList.contains('screen')) return; if (R && R.fx !== 'tunnel') return;     /* another arrival covers the stage */
+  if (!R && !GS.busy(now) && lookX == null && now - stageT < (LITE && S.view === 'place' ? 45 : 30)) return; stageT = now;                              /* standing still: 30 frames a second are enough */
+  const k = R ? R.to : S.ch, air = S.my ? n : (station(k) || {}).now || n;
+  GS.draw(now, { k: S.ch, ride: R && R.to, micro: S.micro || null, inside: S.view === 'place', open: S.front, rows: [air, ...upcoming(S.my ? null : k).slice(0, 5)], cover: small, screen: app.classList.contains('screen'), prog: air.dur ? (Date.now() / 1e3 - air.started) / air.dur : 0,
+    bass, real: PL.kind === 'air', spec: spec32(), fg: RRColor.now.fg, bg: RRColor.now.bg, tone: toneOf(), layers: S.layers, playing: S.on && Date.now() - S.t0 > 1500 });
   /* the real button lies exactly over the drawing */
-  const h = !R && SC.hit; if (poster.hidden === !!h) poster.hidden = !h; if (!h) return;
+  const h = GS.hit; if (poster.hidden === !!h) poster.hidden = !h; if (!h) return;
   const x0 = Math.max(0, h.x), y0 = Math.max(0, h.y), box = [x0, y0, Math.min(W, h.x + h.w) - x0, Math.min(H, h.y + h.h) - y0].map(Math.round), key = box.join();
   if (key !== drawStage.k) { drawStage.k = key; poster.style.cssText = `left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px` }
 }
@@ -499,12 +498,12 @@ function rideTrain(now, w, h) {
   const at = zz => RRScene.rest(zz + 8), a = at(z - .6), b = at(z + .6), p = at(z), port = h > w;
   const cam = { x: p.x - 1.1, y: p.y, z: z - .6, yaw: Math.atan((b.x - a.x) / 1.2) + (port ? .82 : .95) };   /* from the far side of the car, glancing along the platform */
   tc.style.transform = ''; tc.style.opacity = u < .07 ? u / .07 : u > .9 ? 1 - (u - .9) / .1 : 1;
-  const m = ss(clamp((u - .1) / .66)), kc = m < .5 ? R.from : R.to;
+  RRScene.track(null); const m = ss(clamp((u - .1) / .66)), kc = m < .5 ? R.from : R.to;
   sceneDraw(tx, w, h, cam, { vpx: w / 2, vpy: h * (port ? .4 : .45), f: port ? w * .62 : Math.min(w * .42, h * .74), acc: col(kc), vel: Math.min(vel, 40), zs: [{ z: 0, k: R.from }, { z: RRScene.GAP, k: R.to, label: true }], ring: { a: 0 } });
   wagon(tx, w, h, u, m, R, now);
 }
 function wagon(x, w, h, u, m, R, now) {
-  const fg = hexOr(cssv('--fg'), '#efebe2'), bg = hexOr(cssv('--bg'), '#060607'), port = h > w, lit = theme() === 'paper';
+  const fg = hexOr(cssv('--fg'), '#efebe2'), bg = hexOr(cssv('--bg'), '#060607'), port = h > w, lit = toneOf() === 'light';
   const kc = m < .5 ? R.from : R.to, c = col(kc), open = clamp((u - .79) / .08), shake = Math.sin(now / 1000 * 31) * Math.sin(Math.PI * m) * 1.2;
   const wall = lit ? mix(bg, '#000000', .06) : mix(bg, fg, .07), edge = lit ? mix(bg, '#000000', .25) : mix(bg, fg, .22);
   const rr = (x0, y0, ww, hh, r) => { x.moveTo(x0 + r, y0); x.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, r); x.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, r); x.arcTo(x0, y0 + hh, x0, y0, r); x.arcTo(x0, y0, x0 + ww, y0, r); x.closePath() };
@@ -550,58 +549,20 @@ function wagon(x, w, h, u, m, R, now) {
 }
 const rgbaHex = (hx, a) => { const n = parseInt(hexOr(hx, '#efebe2').slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a))})` };
 
-/* ================= the city map: the line folds into rings of depth ================= */
-const mc = $('.map canvas'), mx = mc.getContext('2d'); let mapT0 = 0, mapOpen = false;
-function mapSize() { mc.width = mc.clientWidth * DPR; mc.height = mc.clientHeight * DPR; mx.setTransform(DPR, 0, 0, DPR, 0, 0) }
-function openMap() { mapSize(); mapOpen = true; mapT0 = performance.now(); $('.map').classList.add('on'); const seen = store.get('seen', []).length; $('.pass').textContent = `City passport: ${seen} of 7 stations` + (seen < 7 ? ' · not yet visited: ' + LINE.filter(k => !store.get('seen', []).includes(k)).map(k => ST[k].short).join(', ') : ' · the whole city is yours'); if (TG) try { TG.BackButton.show() } catch (e) { } }
-function closeMap() { $('.map').classList.remove('on'); mapOpen = false; if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
-function mapPos(k, t) {
-  const w = mc.clientWidth, h = mc.clientHeight, cx = w / 2, cy = h * .56, R = Math.min(w * .43, h * .36);
-  const L = lineEl.getBoundingClientRect(), M = mc.getBoundingClientRect(), i = LINE.indexOf(k), a = [L.left - M.left + i / 6 * L.width, L.top - M.top + 17];
-  const s = ST[k], b = [cx + s.r * R * Math.sin(s.a * Math.PI / 180), cy - s.r * R * Math.cos(s.a * Math.PI / 180)];
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, cx, cy, R];
+/* ================= the city map (rrmetro.js, rrcity.js): the city from above ================= */
+/* small stations open from what is kept here, by the same rules as in the extension: the first one that grew stays open for good */
+let mapOpen = false, metro = null, grew = null; RRGrow.hands = () => [];   /* they have no music of their own on the live air, so none is promised */
+function grown() {
+  const L = store.get('signals', []), key = L.length + '|' + (L.length ? L[L.length - 1].t : 0) + '|' + Math.floor(Date.now() / 864e5); if (grew && grew.key === key) return grew.m;
+  const DO = s => s.kind === 'like' ? 'love' : s.kind === 'heard' ? s.done ? 'done' : null : s.kind === 'notvibe' ? 'vibe' : null, day = t => (t - new Date(t).getTimezoneOffset() * 6e4) / 864e5;
+  const ev = L.filter(s => DO(s) && s.artist && ST[s.st]).map(s => ({ t: day(s.t), st: s.st, do: DO(s), artist: s.artist, tags: mbCache[s.artist] || [] })), m = RRGrow.grow(ev, day(Date.now()), { keepFirst: true }); grew = { key, m }; return m;
 }
-/* a point on the way between two stations: it slides along the rings (radius and angle change together), never a straight cut */
-let trip = null;
-function ringPt(a, b, u, cx, cy, R) {
-  const A = ST[a], B = ST[b]; let a0 = A.r ? A.a : B.a, a1 = B.r ? B.a : A.a, d = ((a1 - a0 + 540) % 360) - 180;
-  const r = (A.r + (B.r - A.r) * u) * R, g = (a0 + d * u) * Math.PI / 180; return [cx + r * Math.sin(g), cy - r * Math.cos(g)];
+function openMap() {
+  closeSheet(); closeInfo(); if (metro) metro.destroy(); mapOpen = true; $('.plan').classList.add('on'); signal('map'); const at = S.micro || S.ch, n = store.get('seen', []).length; $('.pass').textContent = `you are at ${ST[S.ch].name} · ${n} of 7 stations visited`;
+  metro = new RRMetro($('.mh'), { at, full: false, onGo: ({ to }) => setTimeout(() => { closeMap(); to.includes('/') ? visit(to) : go(to) }, 900), onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. The first small station that grew for you stays open for good.` : '') } });
+  metro.set({ map: grown(), at }); if (TG) try { TG.BackButton.show() } catch (e) { }
 }
-function drawMap(now) {
-  const w = mc.clientWidth, h = mc.clientHeight, t = ease(clamp((now - mapT0) / 700)), x = mx, fg = cssv('--fg') || '#efebe2';
-  x.clearRect(0, 0, w, h); const [, , cx, cy, R] = mapPos('club', 1);
-  /* the rings breathe with the bass and flash on the beat */
-  DEPTHS.forEach(([n, r], i) => { const rr = r * R * t + bass * 5 * (i + 1) / 4; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.strokeStyle = rgba(fg, (.14 + i * .05 + fl * .18) * t); x.lineWidth = .8 + fl * .6; x.stroke(); x.font = "500 10px Geologica"; x.fillStyle = rgba(fg, .5 * t); x.textAlign = 'center'; x.fillText(n.toUpperCase(), cx, cy - rr - 6) });
-  for (let k = 1; k < 4; k++) { x.beginPath(); x.arc(cx, cy, R * .95 * t + k * (6 + bass * 6), 0, 7); x.strokeStyle = rgba('#f5964a', (.22 + fl * .3) / k * t); x.stroke() }
-  /* the city plan: hairline avenues from the centre, like a utopian master plan */
-  for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r0 = R * .25, r1 = R * (i % 6 ? .78 : 1.08); x.beginPath(); x.moveTo(cx + Math.cos(a) * r0 * t, cy + Math.sin(a) * r0 * t); x.lineTo(cx + Math.cos(a) * r1 * t, cy + Math.sin(a) * r1 * t); x.strokeStyle = rgba(fg, (i % 6 ? .07 : .16) * t); x.lineWidth = .6; x.stroke() }
-  x.font = "500 10px Geologica"; x.fillStyle = rgba(fg, .45 * t); x.textAlign = 'left'; x.fillText('CITY PLAN · 1:∞', 24, cy + R * 1.18);
-  /* the straight line of the player melts away while the stations settle on their rings */
-  if (t < 1) { x.beginPath(); LINE.forEach((k, i) => { const p = mapPos(k, t); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]) }); x.strokeStyle = rgba(fg, .85 * (1 - t)); x.lineWidth = 1; x.stroke() }
-  /* the ride: a soft trail along the rings from here to there */
-  let tu = 0; if (trip) {
-    tu = ease(clamp((now - trip.t0) / 950)); x.beginPath();
-    for (let s = 0; s <= 40; s++) { const p = ringPt(trip.from, trip.to, s / 40 * tu, cx, cy, R); s ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]) }
-    x.strokeStyle = rgba(col(trip.to), .9); x.lineWidth = 1.5; x.stroke();
-    const p = ringPt(trip.from, trip.to, tu, cx, cy, R); x.beginPath(); x.arc(p[0], p[1], 6 + fl * 4, 0, 7); x.fillStyle = col(trip.to); x.fill();
-    if (tu >= 1 && !trip.done) { trip.done = 1; const k = trip.to; setTimeout(() => { closeMap(); trip = null; go(k) }, 120) }
-  }
-  LINE.forEach(k => {
-    const p = mapPos(k, t), on = k === S.ch, c = col(k);
-    if (on) { x.beginPath(); x.arc(p[0], p[1], 14 + fl * 10 + bass * 4, 0, 7); x.strokeStyle = rgba(c, .5); x.stroke() }
-    x.save(); x.translate(p[0] - (on ? 15 : 12), p[1] - (on ? 15 : 12)); x.scale(on ? 1.25 : 1, on ? 1.25 : 1); x.fillStyle = cssv('--bg') || '#060607'; x.beginPath(); x.arc(12, 12, 13, 0, 7); x.globalAlpha = .8; x.fill(); x.globalAlpha = 1; x.strokeStyle = c; x.lineWidth = on ? 1.3 : 1.1; x.lineJoin = 'round'; x.stroke(embPath(k)); x.restore();
-    x.globalAlpha = t; x.font = "700 15px 'Roboto Flex'"; x.fillStyle = c; x.textAlign = 'center'; x.fillText(ST[k].short, p[0], p[1] + 32);
-    const s = station(k); if (s && s.now) { x.font = "300 11px Geologica"; x.fillStyle = rgba(fg, .6); x.fillText(String(s.now.artist).slice(0, 22), p[0], p[1] + 47) }
-    x.globalAlpha = 1;
-  });
-}
-mc.addEventListener('click', e => {
-  if (trip) return;
-  let best = null, bd = 1e9; LINE.forEach(k => { const p = mapPos(k, 1), d = Math.hypot(p[0] - e.offsetX, p[1] - e.offsetY); if (d < bd) { bd = d; best = k } });
-  if (bd < 46) { if (best === S.ch) closeMap(); else trip = { from: S.ch, to: best, t0: performance.now() }; return }
-  const [, , cx, cy, R] = mapPos('club', 1), r = Math.hypot(e.offsetX - cx, e.offsetY - cy) / R;
-  if (Math.abs(DEPTHS[3][1] - r) < .1) { closeMap(); sheetDeepot() }
-});
+function closeMap() { $('.plan').classList.remove('on'); mapOpen = false; if (metro) { const m = metro; metro = null; setTimeout(() => m.destroy(), 350) } if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
 
 /* ================= sheets ================= */
 function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML = html; s.scrollTop = 0; s.classList.add('on'); if (TG) try { TG.BackButton.show() } catch (e) { } }
@@ -648,10 +609,10 @@ async function sheetRead() {
 }
 function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
-  sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['blue', 'Blue']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+  sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['signal', 'Signal']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live, now</b><small>one air for everyone, no skips</small></div><span class="m">›</span></button>
-   ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button>
+   ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button><p class="cred">Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bodies: MakeHuman, CC0.</p>
    <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
 }
@@ -684,6 +645,11 @@ function sheetAdmin() {
    <h4>Air</h4>${LINE.map(k => { const s = station(k); return `<div class="row"><div><b>${ST[k].short}</b><small>${esc(s && s.now ? s.now.artist + ' — ' + s.now.title : '')}</small></div><span class="m">listening ${s ? s.listeners : 0}</span></div>` }).join('')}`);
 }
 $('.sheet').addEventListener('pointerdown', e => e.stopPropagation());
+/* on a phone the title block is a handle: swipe it up and the artist's story opens as a page */
+{ let d0 = null; const tx = $('.dock .txt');
+  tx.addEventListener('touchstart', e => { const t = e.touches[0]; d0 = [t.clientX, t.clientY, Date.now()] }, { passive: true });
+  tx.addEventListener('touchend', e => { if (!d0) return; const t = e.changedTouches[0], dx = t.clientX - d0[0], dy = t.clientY - d0[1], dt = Date.now() - d0[2]; d0 = null;
+    if (dy < -40 && Math.abs(dy) > Math.abs(dx) * 1.2 && dt < 900) { swallow(); sheetRead() } }, { passive: true }) }
 
 /* ================= first run: three taps ================= */
 function firstRun(force) {
@@ -701,10 +667,10 @@ function firstRun(force) {
 
 /* ================= start ================= */
 if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
-document.body.dataset.t = store.get('theme2', '');
+document.body.dataset.t = store.get('theme2', '').replace('blue', 'signal');
 /* inside the home page and nothing chosen yet: as light or dark as the page around it */
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
-ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (S.air) PL.airReady(); else PL.warm(); airByDesk();
+wear(); ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (S.air) PL.airReady(); else PL.warm(); airByDesk();
 const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', EMBED);   /* the first screen of the site's home page */
 poll().then(() => MY.start() || EMBED || firstRun()); setInterval(poll, 10000);
 /* a link to a station (#clock), and the stop cards of the home page around the embedded app */
