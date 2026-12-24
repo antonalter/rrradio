@@ -67,7 +67,12 @@ async function poll() {
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
     if (now && now.id !== before) { if (before) heard(true); showTrack(); ident(was, now) }
-    else if (now && S.on) { const e = now.started + now.dur, sl = ID && ID.due(now.started, e); left = e - Date.now() / 1e3; if (sl && left < 60) ID.warm(S.ch, sl); if (sl && left > 0 && left < 15) { clearTimeout(pollAt); pollAt = setTimeout(poll, left * 1e3 + 400) } }   /* so that everybody hears it together */
+    else if (now && now.gap && !was.gap) breath(now);
+    if (now && S.on) {   /* ask again just when the record ends and when the pause ends, so that everybody hears it together */
+      const end = now.gap ? now.gap.at + now.gap.sec : now.started + now.dur, sl = !now.gap && ID ? ID.due(now.started, end) : 0, left = end - Date.now() / 1e3;
+      if (sl && left < 60) ID.warm(S.ch, sl);
+      if ((sl || now.gap) && left > -8 && left < 30) { clearTimeout(pollAt); pollAt = setTimeout(poll, Math.max(1000, left * 1e3 + 400)) }
+    }
   } catch (e) { if (!S.ch) $('.ti').textContent = 'The radio is resting. Back in a minute' }
 }
 function firstStation() {
@@ -103,11 +108,19 @@ PL.on('error', x => {
    record of YouTube; the new record is then joined where the air is. The owner's own stream runs on under it. Linear air only */
 const ID = window.RRIdent; let saying = false;
 async function ident(was, now) {
-  const slot = ID && S.on && !S.ride && was && now && !now.none ? ID.due(was.started, now.started) : 0;
+  const slot = ID && S.on && !(was && was.gap) && !S.ride && was && now && !now.none ? ID.due(was.started, now.started) : 0;
   if (!slot) { if (!saying) tune(); return }
   const own = S.air && now.src !== 'yt' && was.src !== 'yt', ch = S.ch; if (own) tune(); else PL.pause();
   ID.volume = PL.volume() / 100; saying = true; await ID.play(ch, slot); saying = false;
   if (!own && S.on && S.ch === ch && !S.ride) { playing = null; tune() }
+}
+/* the radio server can leave a pause for it: the record that has ended stays `now` and carries gap {at, sec, slot}; the next one then
+   loses nothing. Who comes in the middle of the pause waits for the next record */
+async function breath(n) {
+  if (!ID || !S.on || S.ride || saying || Date.now() / 1e3 - n.gap.at > 6) return;
+  const ch = S.ch; if (!S.air) PL.pause();
+  ID.volume = PL.volume() / 100; saying = true; await ID.play(ch, n.gap.slot); saying = false;
+  const now = nowOn(); if (S.on && S.ch === ch && !S.ride && now && now.id !== n.id) tune();
 }
 PL.on('state', s => { if (s === 'playing' && ID && !saying && PL.kind !== 'air') ID.hush() });   /* a record has begun: the doors fall silent */
 const nowOn = () => S.my ? MY.now() : (station() || {}).now;
@@ -280,7 +293,7 @@ function small(n) {
 function progress() {
   const n = nowOn(); if (!n) return;
   if (S.my) MY.clock(n); else if (S.room) ROOMS.clock(n);
-  const dur = n.dur || 0, el = S.my && !S.on ? n.pos : Date.now() / 1e3 - n.started;
+  const dur = n.dur || 0, el = S.my && !S.on ? n.pos : Math.min(Date.now() / 1e3 - n.started, n.gap ? dur : 1e9);
   $('.prog b').style.width = (dur ? clamp(el / dur) * 100 : 0) + '%'; $('.p0').textContent = mmss(el); $('.p1').textContent = mmss(dur);
 }
 
