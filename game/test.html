@@ -9,7 +9,7 @@
 <base href="../app/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;600&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,400..700&display=swap">
-<link rel="stylesheet" href="../game/cruise.css?v=11">
+<link rel="stylesheet" href="../game/cruise.css?v=12">
 </head>
 <body>
 <main id="stage"><canvas id="scn" tabindex="0" aria-label="The place you are in. Drag to look around, W A S D to walk."></canvas><canvas id="air" aria-hidden="true"></canvas></main>
@@ -18,7 +18,7 @@
 <div id="mark2" aria-hidden="true"></div>
 <div id="doors"></div>
 <button id="sleeve"><canvas width="640" height="640"></canvas></button>
-<div id="player" hidden></div>
+<div id="frame" aria-hidden="true"><i></i></div><div id="player" hidden></div>
 <button id="ad" aria-pressed="false" hidden>Skip an ad</button>
 <section id="sheet" hidden></section>
 <section id="info" hidden aria-label="This record and what comes next"></section>
@@ -42,6 +42,6 @@
   seek(s){at=Math.max(0,s);t0=now();window.STUBLOG.push(['seek',Math.round(s)])},volume(v){if(v==null)return vol;vol=v}});
  window.STUBLOG=[];setInterval(()=>{if(cur&&on&&time()>=cur.d){on=false;cur=null;emit('ended')}},250)})();
 </script>
-<script src="../game/cruise.js?v=11"></script>
+<script src="../game/cruise.js?v=12"></script>
 </body>
 </html>
