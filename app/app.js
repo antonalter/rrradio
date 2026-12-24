@@ -240,7 +240,7 @@ function showTrack(force) {
   if (n.id === shown && !force) return; shown = n.id;
   const ti = $('.ti'); ti.textContent = n.title || ''; ti.style.animation = 'none'; void ti.offsetWidth; ti.style.animation = '';
   $('.an').textContent = n.artist || ''; $('.lk').classList.toggle('on', isKept(n)); $('.lk').setAttribute('aria-pressed', isKept(n));
-  cover(n); why(n); progress();
+  OWN.track(n); cover(n); why(n); progress();
 }
 /* the cover, on the tunnel wall */
 const POST = { id: null, id_: null, im: null };
@@ -281,7 +281,7 @@ function why(n) {
   }
   const first = why.first;
   const cut = t => t.length > 60 ? t.slice(0, 58) + '…' : t;
-  const draw = tags => { $('.why').textContent = [first, ...tags].join(' · '); words = [n.title, n.artist, tags.join(' · '), first].filter(Boolean).map(cut); scn.setAttribute('aria-label', 'On the platform edge: ' + words.join(', ')) };
+  const draw = tags => { why.line = [first, ...tags].join(' · '); OWN.line(); words = [n.title, n.artist, tags.join(' · '), first, OWN.word(n)].filter(Boolean).map(cut); why.draw = () => draw(tags); scn.setAttribute('aria-label', 'On the platform edge: ' + words.join(', ')) };
   draw([]); mbTags(n.artist).then(t => { if (nowOn() === n || (nowOn() || {}).id === n.id) { draw(t.slice(0, 3)); mode() } });
 }
 async function mbTags(artist) {
@@ -292,6 +292,62 @@ async function mbTags(artist) {
     mbCache[artist] = t; store.set('mb', Object.fromEntries(Object.entries(mbCache).slice(-300))); return t;
   } catch (e) { return [] }
 }
+
+/* ================= from the air to the artist (rrsupport.js finds, here it is drawn) =================
+   One small word beside the tags, a sheet behind it, facts in the story and on the platform edge. Never over the player, never a pop-up. */
+const OWN = {
+  d: null, id: null, n: null, i: 0,
+  track(n) {   /* asked only for a record that stays a while: changing stations asks nothing */
+    if (this.id === n.id) return; Object.assign(this, { id: n.id, n, d: null, i: 0, thank: false }); this.line(); clearTimeout(this.t);
+    this.t = setTimeout(() => this.ask(n), 2500);
+  },
+  ask(n, f) { return RRSupport.get({ a: n.artist, t: n.title }, d => { if (this.id === n.id) { this.d = d; this.line(); why.draw && why.id === n.id && why.draw() } f && f(d) }).catch(() => { }) },
+  word(n) { const f = this.d && this.id === n.id && this.d.facts[0]; return f ? f.short.replace(/\.$/, '') : '' },
+  line() {
+    const b = $('.own'), w = $('.wt'), d = this.d; if (!b) return; const l = d ? this.thank && d.buy.some(x => x.direct) ? 'thank the artist' : RRSupport.label(d) : '';
+    b.hidden = !l; b.textContent = l && l + ' ›'; b.classList.toggle('hey', !!this.thank); b.title = 'Add this track to your library, or buy it';
+    const L = [why.line || '', ...(d ? d.facts.filter(f => f.short.length < 74).map(f => f.short.replace(/\.$/, '')) : [])], t = L[this.i % L.length]; if (w.textContent !== t) { w.textContent = t; w.style.animation = 'none'; void w.offsetWidth; w.style.animation = '' }
+  },
+  /* the second heart for the same artist: the small word says so while the record plays. Once a day, and never again after a visit to the shop */
+  kept(n, on) {
+    this.thank = false; const a = nm(n.artist), day = new Date().toDateString();
+    if (on && taste.get('likes', []).filter(l => nm(l.a) === a).length > 1 && store.get('nudge', '') !== day && !store.get('thanked', []).includes(a)) { this.thank = true; if (this.d && this.d.buy.some(x => x.direct)) store.set('nudge', day) } this.line();
+  },
+  went(to) { const d = this.open || this.d; signal('own', { to }); if (/^(sp|am|td|dz|sc)$/.test(to)) store.set('svc', to); else if (d && /^(bc|shop|pat|lb|mo|dg)$/.test(to)) { store.set('thanked', [...new Set([...store.get('thanked', []), nm(d.a)])].slice(-500)); this.thank = false; this.line() } },
+  L: () => taste.get('later', []),
+  has(it) { return this.L().some(x => nm(x.a) === nm(it.a) && nm(x.t) === nm(it.t)) },
+  later() { const it = this.it; if (!it) return; const L = this.L(); taste.set('later', this.has(it) ? L.filter(x => !(nm(x.a) === nm(it.a) && nm(x.t) === nm(it.t))) : [{ a: it.a, t: it.t, ts: Date.now() }, ...L].slice(0, 200)); this.draw() },
+  a: (x, cls, html) => `<a class="${cls}" data-own="${x.id}" data-out="${esc(x.url)}" href="${esc(x.url)}" target="_blank" rel="noopener">${html}</a>`,
+  adds(d) { const s = store.get('svc', ''); return [...d.add].sort((x, y) => (y.id === s) - (x.id === s)).map(x => this.a(x, 'sv', esc(x.name))).join('') },
+  buys(d) { return d.buy.map(x => this.a(x, 'row', `<div><b>${esc(x.name)}</b><small>${esc(x.note)}</small></div><span class="m">${x.direct ? x.label ? 'to the label' : 'to the artist' : ''} ↗</span>`)).join('') },
+  sheet(it) {
+    const n = this.n; it = it || (n && { a: n.artist, t: n.title }); if (!it) return; this.it = it; this.open = { a: it.a, t: it.t, add: [], buy: [], look: [], search: [], facts: [] }; sheet('<div class="ow"></div>'); this.head = DUTY.hand(it) || `<h3>${esc(it.t)}</h3>`; $('.sheet .ow').innerHTML = '<div class="owh"></div><div class="owb"></div>'; $('.owh').innerHTML = this.head + (it.rg ? `<h3>${esc(it.n)}</h3><p class="ows">${esc([it.a, it.y, it.l].filter(Boolean).join(' · '))}</p>` : `<p class="ows">${esc(it.a)}</p>`); this.draw();
+    RRSupport.get(it, d => { if (this.it !== it) return; this.open = d; this.draw() }).catch(() => { });
+  },
+  draw() {
+    const d = this.open, e = $('.sheet .owb'), it = this.it; if (!e) return;
+    /* a record off the shelf: its own page is known, whatever else is found */
+    if (it.bc) d.buy = [{ id: 'bc', name: 'Bandcamp', note: `“${it.n}”`, url: 'https://' + it.bc, direct: 1, label: it.bl }, ...d.buy.filter(x => x.id !== 'bc')]; const L = this.L().filter(x => !(nm(x.a) === nm(d.a) && nm(x.t) === nm(d.t))), all = this.L();
+    const find = d.search.filter(x => !(it.bc && x.id === 'bc')), add = `<h4>${it.rg ? 'Add “' + esc(d.t) + '” to your library' : 'Add it to your library'}</h4>${d.add.length ? `<div class="svs">${this.adds(d)}</div><p class="small">Opens this very track. Press + or ♥ there.</p>` : `<p class="small">${d.done ? 'No page of exactly this track found.' : 'Looking for the page of this very track…'}</p>`}`, own = `<h4>Own it · best straight from the artist</h4>${this.buys(d) || `<p class="small">${d.done ? 'No shop found that we are sure of.' : 'Looking for the shops…'}</p>`}
+     ${d.buy.some(x => x.id === 'bc' || x.id === 'lb') ? '<p class="small">On Bandcamp 82% of the money on average goes to the artist or their label.</p>' : ''}${d.buy.some(x => x.id === 'dg') ? '<p class="small">On Discogs copies are mostly second-hand: the record is yours, the money goes to its last owner.</p>' : ''}
+`;
+    e.innerHTML = `${it.rg ? own + add : add + own}
+     ${d.done && find.length ? `<p class="small sea">Search yourself: ${find.map(x => this.a(x, '', esc(x.name))).join(', ')}</p>` : ''}
+     ${it.rg && d.facts.length ? `<h4>Good to know</h4>${d.facts.map(f => `<p class="fct">${esc(f.s)}</p>`).join('')}<p class="small">From MusicBrainz</p>` : ''}
+     <h4>Look up</h4>${d.look.map(x => this.a(x, 'row', `<div><b>${esc(x.name)}</b><small>${esc(x.note)}</small></div><span class="m">↗</span>`)).join('')}
+     <button class="row" data-act="later" aria-pressed="${this.has(d)}"><div><b>${this.has(d) ? 'Saved for later' : 'Save for later'}</b><small>${this.has(d) ? 'it waits here; tap to take it off' : 'keep listening, buy when you are done'}</small></div><span class="tog ${this.has(d) ? 'on' : ''}"></span></button>
+     ${L.length ? `<h4>Waiting here · ${L.length}</h4>${L.slice(0, 30).map(x => `<button class="row" data-later="${all.indexOf(x)}"><div><b>${esc(x.t)}</b><small>${esc(x.a)}</small></div><span class="m">›</span></button>`).join('')}` : ''}
+     ${it.rg ? '' : '<button class="row" data-act="duty"><div><b>Duty Free</b><small>the shop at Arrivals: records straight from the artists</small></div><span class="m">›</span></button>'}
+     <p class="small us">First the artist. If something is left, <a href="${LANDING}#depot" data-out="${LANDING}#depot" target="_blank" rel="noopener">rrradio</a> lives on it too.</p>`;
+  },
+  /* the story: what is known, each with its source, and under it the way to the artist */
+  story(n, w, still) {
+    const show = d => { if (!still()) return; const F = [...d.facts, ...RRSupport.pick(w)], e = $('.iown');
+      e.innerHTML = (F.length ? `<span class="m">Good to know</span><ul>${F.map(f => `<li>${esc(f.s)} ${f.url ? `<a href="${esc(f.url)}" data-out="${esc(f.url)}" target="_blank" rel="noopener">${f.src}</a>` : ''}</li>`).join('')}</ul>` : '') + (d.add.length || d.buy.length ? `<span class="m">Yours for good</span><div class="svs">${d.buy.filter(x => x.direct || x.id === 'dg').map(x => this.a(x, 'sv buy', esc(x.name))).join('')}${this.adds(d)}</div>` : '') };
+    this.ask(n, show);
+  }
+};
+setInterval(() => { if (!document.hidden && S.on && !$('.info.on,.sheet.on,.plan.on')) { OWN.i++; OWN.line() } }, 14000);
 
 let toastT = 0;
 function toast(t) { const e = $('.toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200) }
@@ -304,7 +360,7 @@ addEventListener('pointerup', e => {
   if (!p0) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1], dt = Date.now() - p0[2], onPoster = p0[3]; p0 = null;
   if (lookX != null) { lookX = null; swallow(); return }
   const move = Math.hypot(dx, dy);
-  if (move < 12) { if (dt >= 650) { swallow(); oracle() } else if (!onPoster) { if (S.front) face(false); else if (!S.on) listen() } return }
+  if (move < 12) { if (dt >= 650) { swallow(); oracle() } else if (!onPoster) { if (S.front) face(false); else if (S.micro === 'fresh/dutyfree' && GS.inside && S.on) DUTY.open(); else if (!S.on) listen() } return }
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 44 || dt > 900) return; swallow();
   if (Math.abs(dx) > Math.abs(dy) * 1.2) { if (dx < 0) sheetQueue() }
   else if (Math.abs(dy) > Math.abs(dx) * 1.2) go(step(dy < 0 ? 1 : -1));
@@ -334,13 +390,13 @@ function like() {
   const n = nowOn(); if (!n) return; let L = taste.get('likes', []); const on = !isKept(n);
   if (on) L.unshift({ id: n.id, a: n.artist, t: n.title, st: S.ch, yt: n.yt || '', src: 'city', ts: Date.now() }); else L = L.filter(l => !(l.id === n.id || (nm(l.a) === nm(n.artist) && nm(l.t) === nm(n.title))));
   taste.set('likes', L); learn(n, on ? 'keep' : 'unkeep'); signal(on ? 'like' : 'unlike'); $('.lk').classList.toggle('on', on); $('.lk').setAttribute('aria-pressed', on);
-  if (on) S.my ? MY.say('like') : S.room && ROOMS.say('like'); toast(on ? S.my ? '♥ Kept · more of this comes next' : S.room ? '♥ Kept · it stays in this room' : '♥ Kept · the station will remember' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
+  OWN.kept(n, on); if (on) S.my ? MY.say('like') : S.room && ROOMS.say('like'); toast(on ? S.my ? '♥ Kept · more of this comes next' : S.room ? '♥ Kept · it stays in this room' : '♥ Kept · the station will remember' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
 }
 const ACT = {
   play: () => S.on ? stop() : listen(), like, air: () => air(($('.okey') || {}).value),
   notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } if (S.room) { ROOMS.say('miss'); toast('Noted · less of this in the room'); return } toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
-  my: () => S.my || MY.q.length ? MY.turn(!S.my) : BLD.open(), build: () => BLD.open(), queue: sheetQueue, read: sheetRead, map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
+  my: () => S.my || MY.q.length ? MY.turn(!S.my) : BLD.open(), build: () => BLD.open(), queue: sheetQueue, read: sheetRead, own: () => OWN.sheet(), duty: () => DUTY.open(), dutyback: () => DUTY.open(DUTY.at), later: () => OWN.later(), map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
   view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); if (S.view !== 'place' && S.micro) { S.micro = null; paint(); mode() } viewLabel() },
   about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
@@ -348,6 +404,9 @@ function viewLabel() { const b = $('#cview'); b.textContent = S.view === 'place'
 app.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (a) { a.dataset.act === 'spot' ? openMap(a.dataset.id) : ACT[a.dataset.act] && ACT[a.dataset.act](); return }
   const f = e.target.closest('[data-flag]'); if (f) { signal('flag', { why: f.dataset.flag }); closeSheet(); toast('Flag: ' + f.dataset.flag.toLowerCase()); return }
+  const o1 = e.target.closest('[data-own]'); if (o1) OWN.went(o1.dataset.own);
+  const du = e.target.closest('[data-duty]'); if (du) { DUTY.take(+du.dataset.duty); return }
+  const la = e.target.closest('[data-later]'); if (la) { OWN.sheet(OWN.L()[+la.dataset.later]); return }
   const g = e.target.closest('[data-go]'); if (g) { closeSheet(); closeMap(); go(g.dataset.go); return }
   const t = e.target.closest('[data-tag]'); if (t) { signal('tag', { tag: t.dataset.tag }); toast(`«${t.dataset.tag}» — noted, digging that way`); return }
   const th = e.target.closest('[data-theme]'); if (th) { document.body.dataset.t = th.dataset.theme; store.set('theme2', th.dataset.theme); paint(); sheetSettings(); return }
@@ -365,8 +424,9 @@ const HUB = RRGrow.HUB, paid = () => !!(taste.get('okey', '') || deskKey());
 const spotOf = n => { if (!n || S.my || S.room) return null; const id = RRGrow.match({ st: S.ch, artist: n.artist, tags: mbCache[n.artist] || [] }); return id && RRGrow.place(id) };
 /* a small station is a place to look at: it has no air of its own, the music stays the air of the station it belongs to */
 function visit(id) {
+  if (id === 'fresh/dutyfree' && !paid()) { DUTY.open(); return }   /* the shop is open to everybody, the room behind it with the key */
   if (!paid()) { signal('paid', { id }); sheetDeepot(`${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.`); return }
-  const k = home(id); S.view = 'place'; store.set('view', 'place'); viewLabel(); S.micro = id; S.my && k === S.ch ? 0 : go(k); paint(); mode(); toast(`${RRGrow.place(id).name} · the air is still ${ST[k].short}, live`);
+  const k = home(id); S.view = 'place'; store.set('view', 'place'); viewLabel(); S.micro = id; S.my && k === S.ch ? 0 : go(k); paint(); mode(); toast(`${RRGrow.place(id).name} · the air is still ${ST[k].short}, live${id === 'fresh/dutyfree' ? ' · tap the shelves' : ''}`);
 }
 function go(k) {
   if (S.micro && home(S.micro) !== k) S.micro = null;
@@ -611,7 +671,7 @@ async function sheetRead() {
   if (infoFor === key) { I_.classList.add('on'); return } infoFor = key;
   $('.ik').textContent = ST[S.ch].name + ' · now: ' + n.title;
   $('.inm').innerHTML = n.artist.split(/\s+/).map((w, i) => `<span><i style="transition-delay:${i * 90}ms">${esc(w)}</i></span>`).join('');
-  $('.ibio').innerHTML = ''; $('.imt').innerHTML = ''; $('.ism').innerHTML = ''; $('.ilong').innerHTML = '';
+  $('.ibio').innerHTML = ''; $('.imt').innerHTML = ''; $('.ism').innerHTML = ''; $('.iown').innerHTML = ''; $('.ilong').innerHTML = '';
   I_.classList.remove('on'); void I_.offsetWidth; I_.classList.add('on');
   const [w, tg] = await Promise.all([wiki(n.artist), mbTags(n.artist)]); if (infoFor !== key) return;
   const parts = w ? w.text.split(/\n={2,}\s*(.+?)\s*={2,}\n/) : [], lead = parts.length ? parts[0].trim().split(/\n+/) : [];
@@ -619,6 +679,7 @@ async function sheetRead() {
   $('.ibio').innerHTML = txt.split(/(?<=[.!?])\s+/).map((s, i) => `<span style="transition-delay:${.25 + i * .16}s">${esc(s)} </span>`).join('');
   $('.imt').innerHTML = w ? '<span>Source: Wikipedia</span>' : '';
   $('.ism').innerHTML = tg.map(t => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+  OWN.story(n, w, () => infoFor === key);
   if (!w) return;
   let html = lead.slice(1).map(p => `<p>${esc(p)}</p>`).join('');
   for (let k = 1; k < parts.length; k += 2) { const h = parts[k], b = (parts[k + 1] || '').trim(); if (!b || /^(References|External links|Notes|See also|Further reading|Bibliography|Citations|Sources|Discography)$/i.test(h)) continue; html += `<h4>${esc(h)}</h4>` + b.split(/\n+/).filter(x => x && !/^={3,}/.test(x)).map(p => `<p>${esc(p)}</p>`).join('') }
@@ -693,7 +754,7 @@ const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', E
 addEventListener('load', () => setTimeout(() => { const v = (document.querySelector('script[src*="app.js"]').src.match(/\?.*/) || [''])[0]; for (const n of ['', '_out', '_fresh', '_global', '_club', '_cellar', '_tube', '_clock', '_taste']) { const e = document.createElement('script'); e.async = false; e.src = 'rrsites' + n + '.js' + v; document.body.appendChild(e) } }, 900));
 poll().then(() => { const room = !EMBED && ROOMS.start(); return MY.start(room) || room || EMBED || firstRun() }); setInterval(poll, 10000);
 /* a link to a station (#clock), and the stop cards of the home page around the embedded app */
-const goHash = () => { const k = location.hash.slice(1); if (ST[k]) S.ch ? go(k) : store.set('ch', k) }; goHash(); addEventListener('hashchange', goHash);
+const goHash = () => { const k = location.hash.slice(1); if (k === 'dutyfree') { setTimeout(() => DUTY.open(), 300); return } if (ST[k]) S.ch ? go(k) : store.set('ch', k) }; goHash(); addEventListener('hashchange', goHash);
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return;
   if (ST[e.data.rrgo]) go(e.data.rrgo);
   if ('rrlight' in e.data) { document.body.dataset.t = e.data.rrlight ? 'paper' : ''; store.set('theme2', theme()); paint() } });
