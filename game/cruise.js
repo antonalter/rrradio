@@ -202,9 +202,9 @@
     ax.globalAlpha = 1;
   }
 
-  /* ---------- v9: the whole ride moves about three times slower (Anton, 24.12.2026: the speed made him feel sick). The scene gets a clock of its
+  /* ---------- v9: the whole ride moves slower (Anton, 24.12.2026: the speed made him feel sick; a third was too slow, so .6). The scene gets a clock of its
      own that runs at SLOW; the music, the timers and the finger keep real time. ?speed=1 shows the old pace ---------- */
-  const SLOW = Math.max(.1, Math.min(1, +(q.get('speed') || 1 / 3))); let vt = 0; const realNow = performance.now.bind(performance);
+  const SLOW = Math.max(.1, Math.min(1, +(q.get('speed') || .6))); let vt = 0; const realNow = performance.now.bind(performance);
   function scene(dt, f) { vt += dt * 1000 * SLOW; const pn = performance.now; performance.now = () => vt; try { f(vt) } finally { performance.now = pn } }
 
   /* ---------- a frame ---------- */
