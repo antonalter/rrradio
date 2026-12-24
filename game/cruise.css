@@ -35,3 +35,4 @@ footer{flex-wrap:wrap;row-gap:8px}#seek{flex:1 1 100%;order:-2;display:flex;alig
 #player.mini{box-shadow:0 0 0 1px var(--ring),0 6px 30px #000c}
 @media(max-width:699px){#strip button{min-height:44px;max-width:200px}#strip canvas{width:36px;height:36px}#strip b,#strip small{max-width:130px}#info:not([hidden])~footer #strip,#sheet:not([hidden])~footer #strip{display:none}#prev{flex:0 0 44px}}
 @media(max-height:480px){#strip{display:none}}
+@media(max-width:699px){footer{flex-wrap:nowrap}#seek,#strip{flex:none;width:100%}}
