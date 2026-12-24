@@ -230,7 +230,8 @@ function paint() {
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
 /* the line above the title */
-function mode() { $('.mode').innerHTML = S.room ? ROOMS.mode() : S.my ? '<i></i><b>My line</b><button class="mye" data-act="build">change</button>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${spotTag()}` + ROOMS.button() + MY.button() }
+function mode() { if (!S.room && !S.my && !ST[S.ch]) return;   /* the radio has not answered yet */
+  $('.mode').innerHTML = S.room ? ROOMS.mode() : S.my ? '<i></i><b>My line</b><button class="mye" data-act="build">change</button>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${spotTag()}` + ROOMS.button() + MY.button() }
 function spotTag() { if (metro && metro.now !== nowSpot()) metro.set({ now: nowSpot() }); const p = S.micro ? RRGrow.place(S.micro) : spotOf(nowOn()); return p ? `<button class="spot" data-act="spot" data-id="${p.id}" title="${S.micro ? 'You are here' : 'This record belongs to ' + esc(p.name)}">${S.micro ? '' : 'from '}${esc(p.name)} ›</button>` : '' }
 let shown = null;
 function showTrack(force) {
