@@ -13,6 +13,7 @@
   const ua = navigator.userAgent || '';
   const IOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PHONE = TG ? /^(ios|android|android_x)$/.test(TG.platform) : matchMedia('(pointer:coarse)').matches;
+  const EMBED = /[?&]embed=1/.test(location.search), small = () => !!TG && PHONE && !!store.get('small', false);
   const STANDALONE = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('rr-shell-' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
@@ -40,6 +41,12 @@
     /* stable height for anything that wants it (Telegram's viewport jumps while the sheet is dragged) */
     const h = TG && TG.viewportStableHeight ? TG.viewportStableHeight : W.innerHeight;
     H.style.setProperty('--vh', px(h));
+    /* the small window (24.12.2026): Telegram's half-height sheet, or half of a split screen. Telegram may keep the page taller than what
+       is seen of it, so there the app takes the seen height; app.css html.mini draws the player whole and one short dock under it.
+       While somebody types, the keyboard takes the height: the view stays as it was */
+    const part = !!TG && PHONE && !TG.isExpanded && !TG.isFullscreen && h < W.innerHeight - 4, f = document.activeElement;
+    H.classList.toggle('part', part);
+    if (!(f && /^(INPUT|TEXTAREA)$/.test(f.tagName))) { const m = PHONE && !EMBED && W.innerWidth <= 480 && h < 560; H.classList.toggle('mini', m); H.classList.toggle('tiny', m && h < 430) }
     H.classList.toggle('fs', !!(TG ? TG.isFullscreen : document.fullscreenElement || STANDALONE()));
   }
   let rq = 0;
@@ -47,7 +54,8 @@
 
   /* ---------- Telegram ---------- */
   function telegram() {
-    try { TG.ready(); TG.expand() } catch (e) { }
+    if (/[?&]small=1/.test(location.search) || (TG.initDataUnsafe || {}).start_param === 'small') store.set('small', true);
+    try { TG.ready(); if (!small()) TG.expand() } catch (e) { }
     if (ver('7.7')) try { TG.disableVerticalSwipes() } catch (e) { }       /* swipes are ours: they change stations */
     const bg = getComputedStyle(H).getPropertyValue('--bg').trim() || '#060607';
     try { TG.setHeaderColor(bg); TG.setBackgroundColor(bg) } catch (e) { }
@@ -55,7 +63,7 @@
     ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged'].forEach(ev => { try { TG.onEvent(ev, relayout) } catch (e) { } });
     try { TG.onEvent('fullscreenFailed', e => { H.classList.remove('fs'); if (e && e.error !== 'ALREADY_FULLSCREEN') store.set('tgfsfail', e && e.error || 1) }) } catch (e) { }
     /* full screen on phones unless the listener switched it off; desktop Telegram keeps its window */
-    if (ver('8.0') && PHONE && store.get('tgfs', true) && !TG.isFullscreen) try { TG.requestFullscreen() } catch (e) { }
+    if (ver('8.0') && PHONE && store.get('tgfs', true) && !small() && !TG.isFullscreen) try { TG.requestFullscreen() } catch (e) { }
     if (ver('8.0')) try { TG.checkHomeScreenStatus(st => { R.homeStatus = st; if (st === 'missed' && visits >= 3 && !store.get('homeAsked', 0)) later(offer, 25000) }) } catch (e) { }
     try { TG.onEvent('homeScreenAdded', () => { R.homeStatus = 'added'; note('rrradio is on your home screen') }) } catch (e) { }
   }
@@ -86,7 +94,7 @@
     return c;
   }
   function closeCard() { const c = document.querySelector('.rr-offer'); if (c) { c.classList.remove('on'); setTimeout(() => c.remove(), 400) } }
-  function note(t) { const c = card(`<p>${t}</p>`); setTimeout(closeCard, 3200); return c }
+  function note(t) { const c = card(`<p>${t}</p>`); setTimeout(closeCard, Math.max(3200, t.length * 65)); return c }
   function offer() {
     if (STANDALONE() || store.get('homeAsked', 0)) return;
     const ios = !TG && IOS;
@@ -98,6 +106,8 @@
     if (a === 'dismiss') { store.set('homeAsked', 1); closeCard(); return }
     if (a === 'install') { store.set('homeAsked', 1); closeCard(); R.install(); return }
     if (a === 'fs') { R.toggleFullscreen(); return }
+    if (a === 'small') { R.setSmall(true); return }
+    if (a === 'grow') { R.setSmall(false); return }
   }
 
   /* ---------- public ---------- */
@@ -115,25 +125,37 @@
     toggleFullscreen() {
       if (TG) {
         if (!ver('8.0')) return;
-        const on = !TG.isFullscreen; store.set('tgfs', on);
+        const on = !TG.isFullscreen; store.set('tgfs', on); if (on) store.set('small', false);
         try { on ? TG.requestFullscreen() : TG.exitFullscreen() } catch (e) { }
         return;
       }
       if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
       else H.requestFullscreen({ navigationUI: 'hide' }).catch(() => { });
     },
+    /* Telegram lets a page grow by itself, but only the listener's finger makes it lower: so leave full screen, say what to pull, and
+       remember it. The next time the app does not ask for more height, and Telegram opens it at half */
+    canSmall: () => !!TG && PHONE,
+    isSmall: () => small(),
+    setSmall(on) {
+      store.set('small', on);
+      if (on) { try { if (TG.isFullscreen) TG.exitFullscreen() } catch (e) { } setTimeout(() => { if (!H.classList.contains('mini')) note('Pull Telegram’s bar at the top down to the middle. Next time rrradio opens small by itself') }, 700); return }
+      R.grow(); if (ver('8.0') && store.get('tgfs', true)) try { TG.requestFullscreen() } catch (e) { }
+    },
+    grow() { if (TG && H.classList.contains('mini')) try { TG.expand() } catch (e) { } },
     /* rows for the app's Settings sheet; clicks come back here, not to app.js */
     settingsRows() {
       const rows = [];
       if (R.canFullscreen()) rows.push(`<button class="row" data-shell="fs"><div><b>Full screen</b><small>${TG ? 'over Telegram’s header, edge to edge' : 'hide the browser bars'}</small></div><span class="tog ${R.isFullscreen() ? 'on' : ''}"></span></button>`);
+      if (R.canSmall()) rows.push(`<button class="row" data-shell="${small() ? 'grow' : 'small'}"><div><b>Small window</b><small>half the screen: the video, the title, the buttons</small></div><span class="tog ${small() ? 'on' : ''}"></span></button>`);
       if (R.canInstall()) rows.push(`<button class="row" data-shell="install"><div><b>Add to home screen</b><small>${TG ? 'opens straight into rrradio, full screen' : IOS ? 'Share → Add to Home Screen' : 'install as an app'}</small></div><span class="m">＋</span></button>`);
       return rows.length ? '<h4>This device</h4>' + rows.join('') : '';
     }
   };
   /* settings rows live inside app.js's sheet: one delegated listener, then repaint the toggle */
   document.addEventListener('click', e => {
-    const b = e.target.closest('.sheet [data-shell]'); if (!b) return;
+    const b = e.target.closest('#app [data-shell]'); if (!b) return;
     e.stopPropagation(); act(b.dataset.shell);
+    if (/^(small|grow)$/.test(b.dataset.shell) && b.matches('.row')) { const on = R.isSmall(); b.dataset.shell = on ? 'grow' : 'small'; b.querySelector('.tog').classList.toggle('on', on) }
     if (b.dataset.shell === 'fs') setTimeout(() => { const t = b.querySelector('.tog'); t && t.classList.toggle('on', R.isFullscreen()) }, 350);
   }, true);
 

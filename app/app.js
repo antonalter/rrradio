@@ -147,7 +147,7 @@ function stop() { if (ID) ID.hush(); if (S.my) MY.hold(); PL.pause(); playing = 
 function screen_() {
   const on = S.on && PL.showing(); app.classList.toggle('screen', on); if (!on) return; if (S.front) face(false);
   const r = $('.art').getBoundingClientRect(), side = innerWidth - r.right >= 420 || innerWidth > innerHeight;
-  app.classList.toggle('beside', side); app.style.setProperty('--pb', Math.round(r.bottom + 12) + 'px'); app.style.setProperty('--pr', Math.round(r.right + 16) + 'px');
+  const mini = document.documentElement.classList.contains('mini'); app.classList.toggle('beside', side && !mini); app.style.setProperty('--pb', Math.round(r.bottom + 12) + 'px'); app.style.setProperty('--pr', Math.round(r.right + 16) + 'px');
 }
 function ppIcon() { const b = $('.pp'); b.innerHTML = S.on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'; b.title = S.on ? 'Pause' : 'Play'; b.setAttribute('aria-label', b.title); screen_() }
 
@@ -422,7 +422,7 @@ const ACT = {
   play: () => S.on ? stop() : listen(), like, air: () => air(($('.okey') || {}).value),
   notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } if (S.room) { ROOMS.say('miss'); toast('Noted · less of this in the room'); return } toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
-  my: () => S.my || MY.q.length ? MY.turn(!S.my) : BLD.open(), build: () => BLD.open(), queue: sheetQueue, read: sheetRead, own: () => OWN.sheet(), duty: () => DUTY.open(), dutyback: () => DUTY.open(DUTY.at), later: () => OWN.later(), map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
+  my: () => S.my || MY.q.length ? MY.turn(!S.my) : BLD.open(), build: () => (grow(), BLD.open()), queue: sheetQueue, read: sheetRead, own: () => OWN.sheet(), duty: () => DUTY.open(), dutyback: () => DUTY.open(DUTY.at), later: () => OWN.later(), map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
   view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); if (S.view !== 'place' && S.micro) { S.micro = null; paint(); mode() } viewLabel() },
   about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
@@ -663,7 +663,8 @@ function grown() {
   const DO = s => s.kind === 'like' ? 'love' : s.kind === 'heard' ? s.done ? 'done' : null : s.kind === 'notvibe' ? 'vibe' : null, day = t => (t - new Date(t).getTimezoneOffset() * 6e4) / 864e5;
   const ev = L.filter(s => DO(s) && s.artist && ST[s.st]).map(s => ({ t: day(s.t), st: s.st, do: DO(s), artist: s.artist, tags: mbCache[s.artist] || [] })), m = RRGrow.grow(ev, day(Date.now())); grew = { key, m }; return m;
 }
-function openMap(id) {
+const grow = () => window.RRShell && RRShell.grow && RRShell.grow();   /* a page needs more than the small window: Telegram gives the height */
+function openMap(id) { grow();
   closeSheet(); closeInfo(); if (metro) metro.destroy(); mapOpen = true; $('.plan').classList.add('on'); signal('map'); const at = S.room ? S.ch : S.micro || S.ch, n = store.get('seen', []).length; $('.pass').textContent = `you are at ${ST[S.ch].name} · ${n} of 7 stations visited`;
   /* one tap and you are on the way. With the key the map stays open at a main station, so that a small one can follow; else it closes on arrival */
   const ride = id => S.ride && S.ride.to !== home(id) ? setTimeout(() => ride(id), 250) : id.includes('/') ? visit(id) : id === S.ch && S.micro && !S.room ? (S.micro = null, paint(), mode()) : go(id);
@@ -674,7 +675,7 @@ const nowSpot = () => (spotOf(nowOn()) || {}).id || null;
 function closeMap() { $('.plan').classList.remove('on'); mapOpen = false; if (metro) { const m = metro; metro = null; setTimeout(() => m.destroy(), 350) } if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
 
 /* ================= sheets ================= */
-function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML = html; s.scrollTop = 0; s.classList.add('on'); if (TG) try { TG.BackButton.show() } catch (e) { } }
+function sheet(html) { grow(); const s = $('.sheet'); s.querySelector('.sc').innerHTML = html; s.scrollTop = 0; s.classList.add('on'); if (TG) try { TG.BackButton.show() } catch (e) { } }
 function closeSheet() { $('.sheet').classList.remove('on'); if (TG && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 function sheetQueue() {
   const L = upcoming().slice(0, 4);
@@ -699,7 +700,7 @@ async function wiki(a) {
 function closeInfo() { $('.info').classList.remove('on'); if (TG && !$('.sheet.on') && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 async function sheetRead() {
   const n = nowOn(); if (!n) return; const I_ = $('.info'), key = n.artist + '|' + n.id;
-  closeSheet(); signal('read'); I_.scrollTop = 0; if (TG) try { TG.BackButton.show() } catch (e) { }
+  closeSheet(); grow(); signal('read'); I_.scrollTop = 0; if (TG) try { TG.BackButton.show() } catch (e) { }
   if (infoFor === key) { I_.classList.add('on'); return } infoFor = key;
   $('.ik').textContent = ST[S.ch].name + ' · now: ' + n.title;
   $('.inm').innerHTML = n.artist.split(/\s+/).map((w, i) => `<span><i style="transition-delay:${i * 90}ms">${esc(w)}</i></span>`).join('');
@@ -777,7 +778,7 @@ function firstRun(force) {
 }
 
 /* ================= start ================= */
-if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if (BLD.close()) return; if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
+if (TG) { try { TG.ready(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if (BLD.close()) return; if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
 document.body.dataset.t = store.get('theme2', '').replace('blue', 'signal');
 /* inside the home page and nothing chosen yet: as light or dark as the page around it */
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
