@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Сборщик джинглов РРРАдио</title><link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wdth,wght@75..151,400..700&display=swap">
+<style>
+/* jingles.html · 24.12.2026 · every jingle the radio can say, built from the same parts and by the same rules as on the air (rrident.js) */
+:root{color-scheme:dark;--h:36;--acc:oklch(.8 .15 var(--h));--ink:#f3f1ec;--dim:#a9a69e;--line:#ffffff26}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0b0c;color:var(--ink);font:16px/1.5 "Roboto Flex",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding:0 16px}
+header{background:oklch(.36 .09 var(--h));transition:background .4s;padding:28px 0 20px}
+h1{font-size:clamp(30px,6vw,50px);line-height:1.05;font-weight:600;font-stretch:120%;margin:0 0 8px}
+header p{margin:0 0 20px;max-width:60ch}
+.st{display:flex;flex-wrap:wrap;gap:6px}
+.st button{padding:0 14px;border:1px solid #ffffff55;border-radius:22px}.st [aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+.f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.f label{display:grid;gap:4px;font-size:14px}.f select{width:100%;background:#0005;border:1px solid #ffffff55;border-radius:8px;padding:0 10px;font-size:16px}.f option{background:#222}
+.go{position:sticky;top:0;z-index:2;background:#0b0b0cf2;border-bottom:1px solid var(--line);padding:10px 0}
+.go .w{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.go button{padding:0 16px;border-radius:22px;border:1px solid var(--line)}.go #more{background:var(--acc);color:#111;border:0;font-weight:600}
+#msg{color:var(--dim);font-size:14px;margin-inline-start:auto}
+article{--acc:oklch(.8 .15 var(--h));display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center}
+.pl{width:52px;height:52px;border-radius:50%;background:var(--acc);color:#111;display:grid;place-items:center}.pl svg{width:22px;fill:currentColor}
+article h2{font-size:14px;font-weight:400;color:var(--acc);margin:0}article p{margin:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.x{display:flex}.x button{width:44px;display:grid;place-items:center}.x svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.6}.x .k[aria-pressed=true] svg{fill:var(--acc);stroke:var(--acc)}
+.t{grid-column:2/-1;position:relative;height:48px;margin-top:6px}
+.t button{position:absolute;top:0;height:44px;min-height:0;border-radius:6px;background:oklch(.36 .07 var(--h));border:1px solid #0b0b0c;font-size:13px;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
+.t button.v{background:oklch(.5 .11 var(--h))}.t button:hover:not(:disabled){filter:brightness(1.25)}.t button:disabled{cursor:default}
+.t i{position:absolute;top:-3px;bottom:0;width:2px;background:var(--ink);left:0;opacity:0;pointer-events:none}.on .t i{opacity:1}
+.note{color:var(--dim);font-size:14px;padding:20px 0 60px;max-width:70ch}
+@media(max-width:640px){.f{gap:8px}article{grid-template-columns:52px minmax(0,1fr)}.x{grid-column:2}.t{grid-column:1/-1}.go .w{flex-wrap:nowrap;overflow-x:auto}.go button{flex:none}#msg{position:fixed;left:16px;bottom:16px;background:var(--ink);color:#111;padding:8px 14px;border-radius:20px}}#msg:empty{display:none}
+</style></head><body>
+<header><div class="w"><h1>Сборщик джинглов</h1><p>Собирает джинглы РРРАдио из тех же деталей и по тем же правилам, что и живой эфир. Выберите станцию, формат и голос или оставьте всё как есть.</p>
+<div class="st" role="group" aria-label="Станция"></div>
+<div class="f"><label>Формат<select id="fmt"></select></label><label>Голос<select id="acc"></select></label><label>О чём<select id="abt"></select></label></div></div></header>
+<div class="go"><div class="w"><button id="more">Собрать ещё 12</button><button id="all">Играть подряд</button><button id="fav" aria-pressed="false">Избранное</button><button id="zip">Скачать избранное</button><button id="copy">Скопировать список</button><span id="msg" role="status"></span></div></div>
+<main class="w"><div id="list"></div><p class="note">Нажмите на деталь внутри джингла, и она сменится на другую такую же. Сердце сохраняет джингл в этом браузере. «Скопировать список» копирует избранное одной строкой на джингл: отправьте его в чат с Claude, и там соберутся те же самые джинглы. Голоса синтетические, все звуки посчитаны, чужих сэмплов нет.</p></main>
+<script src="rrident.js?v=652"></script>
+<script>
+{
+const $ = q => document.querySelector(q), el = (t, o = {}, ...c) => { const e = Object.assign(document.createElement(t), o); e.append(...c); return e };
+const ST = { global: ['Global Groove Center', 36], clock: ['State Library', 96], club: ['Dance Union Square', 318], fresh: ['Arrivals Hall', 192], tube: ['Lakefield', 152], cellar: ['Haunted Powerhouse', 18] };
+const FM = { here: 'объявление станции', guide: 'подсказка', motto: 'фраза без имени', sting: 'голое имя', short: 'короткий', medium: 'средний', long: 'длинный', extended: 'extended' };
+const AC = { x: 'свой голос станции', a: 'американский', b: 'британский', e: 'испанский', i: 'итальянский', p: 'португальский', f: 'французский', h: 'индийский', j: 'японский', z: 'китайский' };
+const AB = { here: 'объявление станции', guide: 'что делать и когда', say: 'наши фразы', hello: 'приветствие на борту', depth: 'Core, Orbit, Drift, Void', none: 'только имя' };
+const KIND = { open: 'вход', close: 'выход', bed: 'фон', name: 'РРРАдио', depth: 'глубина' };
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg>', STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>', HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>', DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let kit, lines, st = '', list = [], onlyFav = false, ctx, now = null, queue = false, seed = Date.now() % 1e6 | 0; const buf = {};
+let fav = []; try { fav = JSON.parse(localStorage.getItem('rr-jingles') || '[]') } catch (e) { }
+let sayT; const say = t => { $('#msg').textContent = t; clearTimeout(sayT); sayT = setTimeout(() => $('#msg').textContent = '', 5000) }, kind = id => id.split('-')[0], V = '?v=652';
+const text = (s, id) => kind(id) === 'name' ? 'РРРАдио' : (lines[s][id] || [])[1] || '', who = (s, id) => ((lines[s][id] || [])[0] || '')[0];
+const code = j => [j.st, j.size, j.parts.map(p => [p.id, +p.at.toFixed(3), p.gain, p.cut ? +p.cut.toFixed(3) : 0].join('~')).join('!')].join(':');
+const read = c => { const [s, size, p] = c.split(':'); const parts = p.split('!').map(x => { const [id, at, gain, cut] = x.split('~'); return { id, at: +at, gain: +gain, cut: +cut || undefined } }); if (!kit[s] || parts.some(x => !kit[s].parts[x.id])) return null; return { st: s, size, parts, dur: len(s, parts) } };
+const len = (s, P) => Math.max(...P.map(x => Math.max(0, x.at) + (x.cut || kit[s].parts[x.id] * kit[s].bar + Math.min(0, x.at))));
+const words = j => [...j.parts].filter(p => text(j.st, p.id)).sort((a, b) => a.at - b.at).map(p => text(j.st, p.id).replace(/\.$/, '')).join('. ') + '.';
+function make(s, size, n) { const g = Object.keys(kit[s].parts).filter(x => x.startsWith('guide')), P = RRIdent.plan(kit, s, n, size, g[n % g.length].slice(6)); return P && { st: s, size, parts: P.parts, dur: P.dur } }
+function fits(j) {
+  const a = $('#acc').value, b = $('#abt').value, v = j.parts.filter(p => !['bed', 'open', 'close'].includes(kind(p.id)));
+  return (!a || v.some(p => who(j.st, p.id) === a)) && (!b || (b === 'none' ? v.every(p => kind(p.id) === 'name') : v.some(p => kind(p.id) === b)));
+}
+function build(n) {
+  const S = st ? [st] : Object.keys(ST), F = $('#fmt').value ? [$('#fmt').value] : Object.keys(FM).filter(f => f !== 'extended'), have = new Set(list.map(code)), out = [];
+  for (let i = 0; i < 6000 && out.length < n; i++) { const k = seed++, j = make(S[k % S.length], F[(k * 5 + (k / S.length | 0)) % F.length], k * 7 + 3); if (!j || !fits(j)) continue; const c = code(j); if (have.has(c)) continue; have.add(c); out.push(j) }
+  list = [...out, ...list]; onlyFav = false; draw(); say(out.length ? `Собрано: ${out.length}` : 'С таким набором деталей ничего не собирается, снимите один из фильтров');
+}
+/* ---------- sound: the same way as on the air ---------- */
+const load = (s, id) => buf[s + id] || (buf[s + id] = fetch(`ident/${s}/${id}.mp3${V}`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => new OfflineAudioContext(2, 1, 48000).decodeAudioData(b)).catch(e => { delete buf[s + id]; throw e }));
+async function put(j, c, t0) {
+  const bs = await Promise.all(j.parts.map(p => load(j.st, p.id))), t = t0(), soft = c.createDynamicsCompressor(), out = c.createGain(); soft.threshold.value = -8; soft.ratio.value = 8; soft.knee.value = 6; soft.attack.value = .003; soft.release.value = .2; out.connect(soft); soft.connect(c.destination);
+  j.parts.forEach((x, i) => { const n = c.createBufferSource(), g = c.createGain(), at = t + Math.max(0, x.at); n.buffer = bs[i]; g.gain.value = x.gain; n.connect(g); g.connect(out); n.start(at, Math.max(0, -x.at)); if (x.cut && x.cut < bs[i].duration) { g.gain.setValueAtTime(x.gain, at + x.cut - .03); g.gain.linearRampToValueAtTime(0, at + x.cut); n.stop(at + x.cut + .01) } }); return { t, out };
+}
+function stop() { if (!now) return; const n = now; now = null; if (n.out) { n.out.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => n.out.disconnect(), 400) } paint() }
+async function play(j) {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); stop(); const me = now = { j }; paint(); document.documentElement.style.setProperty('--h', ST[j.st][1]);
+  try { const r = await put(j, ctx, () => ctx.currentTime + .06); if (now !== me) { r.out.disconnect(); return } Object.assign(me, r); run() } catch (e) { if (now === me) { now = null; queue = false; paint(); say('Звук не загрузился. Проверьте связь и нажмите ещё раз') } }
+}
+function run() {
+  const me = now; if (!me) return; const q = ctx.currentTime - me.t, a = document.querySelector('article.on .t i'); if (a) a.style.left = Math.min(100, Math.max(0, q / me.j.dur * 100)) + '%';
+  if (q > me.j.dur + 1.4) { now = null; paint(); if (queue) { const L = shown(), i = L.indexOf(me.j); L[i + 1] ? play(L[i + 1]) : (queue = false, paint()) } return } requestAnimationFrame(run);
+}
+async function wav(j) {
+  const c = new OfflineAudioContext(2, Math.ceil((j.dur + 2.6) * 48000), 48000); await put(j, c, () => 0); const o = await c.startRendering(), L = o.getChannelData(0), R = o.getChannelData(1), v = new DataView(new ArrayBuffer(44 + o.length * 4)), s = (a, t) => [...t].forEach((x, i) => v.setUint8(a + i, x.charCodeAt(0)));
+  s(0, 'RIFF'); v.setUint32(4, 36 + o.length * 4, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, 48000, true); v.setUint32(28, 192000, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, o.length * 4, true);
+  for (let i = 0; i < o.length; i++) { v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true) } return new Uint8Array(v.buffer);
+}
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0 }), crc = a => { let c = -1; for (const b of a) c = CRC[(c ^ b) & 255] ^ c >>> 8; return (c ^ -1) >>> 0 };
+function zip(files) {
+  const out = [], dir = []; let at = 0; const u = (...x) => { const v = new DataView(new ArrayBuffer(x.reduce((s, y) => s + y[1], 0))); let i = 0; for (const [n, z] of x) { z === 2 ? v.setUint16(i, n, true) : v.setUint32(i, n, true); i += z } return new Uint8Array(v.buffer) };
+  for (const [name, d] of files) { const n = new TextEncoder().encode(name), c = crc(d), h = [[20, 2], [0, 2], [0, 2], [0, 2], [33, 2], [c, 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]]; out.push(u([0x04034b50, 4], ...h), n, d); dir.push(u([0x02014b50, 4], [20, 2], ...h, [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]), n); at += 30 + n.length + d.length }
+  const z = dir.reduce((s, x) => s + x.length, 0); return new Blob([...out, ...dir, u([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [z, 4], [at, 4], [0, 2])], { type: 'application/zip' });
+}
+function save(b, name) { const a = el('a', { href: URL.createObjectURL(b), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4) }
+const file = (j, i) => `rrradio-${j.st}-${j.size}-${String(i + 1).padStart(2, '0')}.wav`;
+/* ---------- the list ---------- */
+const favs = () => fav.map(read).filter(Boolean); let F = null; const shown = () => onlyFav ? F || (F = favs()) : list;
+function swap(j, p) {
+  const K = kit[j.st].parts, same = Object.keys(K).filter(x => kind(x) === kind(p.id) && K[x] === K[p.id]).sort(); if (same.length < 2) return; const c = code(j), was = p.id; p.id = same[(same.indexOf(was) + 1) % same.length];
+  const i = fav.indexOf(c); if (i >= 0) { fav[i] = code(j); keep() } if (now && now.j === j) stop(); draw(); play(j);
+}
+const keep = () => { try { localStorage.setItem('rr-jingles', JSON.stringify(fav)) } catch (e) { } };
+function row(j) {
+  const [n, h] = ST[j.st], a = el('article'); a.style.setProperty('--h', h); a.J = j; const b = el('button', { className: 'pl', innerHTML: PLAY, ariaLabel: 'Играть' }); b.onclick = () => { queue = false; now && now.j === j ? stop() : play(j) };
+  const k = el('button', { className: 'k', innerHTML: HEART, ariaLabel: 'В избранное', ariaPressed: String(fav.includes(code(j))) }); k.onclick = () => { const c = code(j), i = fav.indexOf(c); i < 0 ? fav.push(c) : fav.splice(i, 1); keep(); if (!onlyFav) F = null; k.ariaPressed = String(i < 0); count() };
+  const d = el('button', { innerHTML: DOWN, ariaLabel: 'Скачать WAV' }); d.onclick = async () => { say('Собираю файл'); try { save(new Blob([await wav(j)], { type: 'audio/wav' }), file(j, shown().indexOf(j))); say('Готово') } catch (e) { say('Файл не собрался, попробуйте ещё раз') } };
+  const x = el('button', { innerHTML: CROSS, ariaLabel: 'Убрать' }); x.onclick = () => { if (now && now.j === j) stop(); if (onlyFav) { fav = fav.filter(c => c !== code(j)); keep(); F = F.filter(y => y !== j) } else list = list.filter(y => y !== j); draw() };
+  const t = el('div', { className: 't' }); const L = j.dur; for (const p of j.parts) {
+    if (kind(p.id) === 'bed') { const o = j.parts.find(q => q !== p && kind(q.id) !== 'bed' && q.at <= p.at + .01 && q.at + kit[j.st].parts[q.id] * kit[j.st].bar > p.at + .01); if (o) continue }
+    const s = Math.max(0, p.at), w = p.cut || kit[j.st].parts[p.id] * kit[j.st].bar + Math.min(0, p.at), z = text(j.st, p.id), K = kit[j.st].parts, one = Object.keys(K).filter(y => kind(y) === kind(p.id) && K[y] === K[p.id]).length < 2, q = el('button', { className: z ? 'v' : '', textContent: z || KIND[kind(p.id)] || p.id, title: one ? 'Другой такой детали нет' : 'Сменить деталь', disabled: one });
+    q.style.left = s / L * 100 + '%'; q.style.width = Math.min(w, L - s) / L * 100 + '%'; q.onclick = () => swap(j, p); t.append(q)
+  } t.append(el('i'));
+  const v = [...new Set(j.parts.map(p => AC[who(j.st, p.id)]).filter(Boolean))].join(', ');
+  a.append(b, el('div', {}, el('h2', { textContent: `${n}, ${FM[j.size]}, ${L.toFixed(0)} с` + (v ? ` · ${v}` : '') }), el('p', { textContent: words(j) })), el('div', { className: 'x' }, k, d, x), t); return a;
+}
+function count() { $('#fav').textContent = `Избранное (${fav.length})`; $('#fav').ariaPressed = String(onlyFav); $('#zip').disabled = $('#copy').disabled = !fav.length }
+function draw() { $('#list').replaceChildren(...shown().map(row)); if (onlyFav && !shown().length) $('#list').append(el('p', { textContent: 'Здесь пока пусто. Нажмите сердце у джингла, который понравился.' })); count(); paint() }
+function paint() { document.querySelectorAll('article').forEach(a => { const on = !!now && now.j === a.J; a.classList.toggle('on', on); a.firstChild.innerHTML = on ? STOP : PLAY; a.firstChild.ariaLabel = on ? 'Стоп' : 'Играть' }); $('#all').textContent = queue ? 'Стоп' : 'Играть подряд' }
+function stations() { $('.st').replaceChildren(...[['', ['Все станции', 36]], ...Object.entries(ST)].map(([k, [n, h]]) => { const b = el('button', { textContent: n, ariaPressed: String(k === st) }); b.onclick = () => { st = k; document.documentElement.style.setProperty('--h', h); stations(); build(12) }; return b })) }
+const opts = (q, o, first) => { $(q).append(new Option(first, ''), ...Object.entries(o).map(([k, v]) => new Option(v, k))); $(q).onchange = () => build(12) };
+opts('#fmt', FM, 'любой'); opts('#acc', AC, 'любой'); opts('#abt', AB, 'любое'); stations();
+$('#more').onclick = () => build(12); $('#all').onclick = () => { if (queue) { queue = false; stop(); paint(); return } const L = shown(); if (L.length) { queue = true; play(L[0]) } };
+$('#fav').onclick = () => { onlyFav = !onlyFav; F = null; queue = false; stop(); draw() };
+$('#copy').onclick = () => navigator.clipboard.writeText(fav.join('\n')).then(() => say('Список скопирован'), () => say('Браузер не дал скопировать'));
+$('#zip').onclick = async () => { const L = favs(), o = []; try { for (const [i, j] of L.entries()) { say(`Собираю ${i + 1} из ${L.length}`); o.push([file(j, i), await wav(j)]) } save(zip(o), 'rrradio-jingles.zip'); say('Готово') } catch (e) { say('Архив не собрался, попробуйте ещё раз') } };
+Promise.all(['kit', 'lines'].map(f => fetch(`ident/${f}.json${V}`).then(r => r.json()))).then(([k, l]) => {
+  kit = k; lines = l; const first = []; for (const [f, n] of [['here', 0], ['guide', 1], ['motto', 0], ['medium', 5]]) for (const [i, s] of Object.keys(ST).entries()) {
+    let j; for (let q = 0; q < 400; q++) { j = make(s, f, n + i + q * 11); if (f !== 'motto' && f !== 'medium' || j.parts.some(p => /^say-(x|jf|jm|zf|zm|hm|bm-lewis|bm-george|bf-isabella|am-fenrir)/.test(p.id))) break } first.push(j) }
+  list = first; draw(); say('24 новых для начала');
+}).catch(() => say('Детали не загрузились. Обновите страницу'));
+}
+</script></body></html>
