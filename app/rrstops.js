@@ -50,7 +50,7 @@
   /* a person of rrcast in a View: X, Z where they stand, face: 0 looks along +z */
   RRStops.prototype.man = function (V, I, e, key, o, X, Y, Z, tall, face) {
     const w = this.o.crowd; if (!w || !w.up) return; const v = V.v([X, Y, Z]); if (v[2] < .6) return; const s = V.s(v), h = tall * s[2]; if (h < 8 || s[0] < -h || s[0] > V.W + h) return; const a = (face || 0) - (V.c.yaw || 0), yaw = Math.atan2(S(a), -K(a)) + Math.atan2(v[0], v[2]);
-    const m = V.x.getTransform(); w.show(V.x, key, Object.assign({ yaw, tilt: Math.atan2(V.c.y - Y - tall * .5, v[2]) + (V.c.pitch ? -V.c.pitch : 0), ink: w.inks(this.o.bg, this.o.fg, this.ac) }, o), s[0], s[1], h, e.t * 1000, Math.hypot(m.a, m.b));
+    const m = V.x.getTransform(); w.show(V.x, key, Object.assign({ yaw, tilt: clamp(Math.atan2(V.c.y - Y - tall * .5, v[2]) + (V.c.pitch || 0), -.32, .32), ink: w.inks(this.o.bg, this.o.fg, this.ac) }, o), s[0], s[1], h, e.t * 1000, Math.hypot(m.a, m.b));
   };
   const shade = (V, I, X, Z, r, a) => { const p = V.p(X, 0, Z); if (!p) return; const x = V.x, R = r * p[2]; x.save(); x.translate(p[0], p[1]); x.scale(1, clamp(V.c.y / p[3], .06, .5)); const g = x.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, I.light ? `rgba(18,20,30,${a * .5})` : `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-R, -R, 2 * R, 2 * R); x.restore() };
 

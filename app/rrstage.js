@@ -29,10 +29,10 @@
     /* while YouTube's player stands in the scene it is the cover: the same record does not hang on the wall as well */
     const shown = () => [...slots.values()].filter(s => !(q.screen && s.i === ci));
 
-    /* ---------- the people: after the music has started; a phone gets the light set ---------- */
+    /* ---------- the people: after the music has started; fewer of them on a phone ---------- */
     function people(now) {
       if (folk || typeof RRCrowd !== 'function' || !q.playing || navigator.connection && navigator.connection.saveData) return; if (!asked) { asked = now; return } if (now - asked < 1500) return;
-      const small = o.lite || Math.min(innerWidth, innerHeight) < 600; try { folk = SC.crowd = new RRCrowd('people/', { pack: small ? 'far' : 'near', fps: small ? 20 : 30, size: small ? 1024 : 1536, max: small ? 420 : 640, most: small ? 16 : 40 }) } catch (e) { folk = {} }
+      const small = o.lite || Math.min(innerWidth, innerHeight) < 600; try { folk = SC.crowd = new RRCrowd('people/', { pack: 'mime', fps: small ? 20 : 30, size: small ? 1024 : 1536, max: small ? 420 : 640, most: small ? 16 : 40 }) } catch (e) { folk = {} }
     }
     const ear = { b: [], bpm: 0, at: 0, next: 0, id: null };
     function beat(now) {

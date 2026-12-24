@@ -566,7 +566,7 @@ function grown() {
 }
 function openMap(id) {
   closeSheet(); closeInfo(); if (metro) metro.destroy(); mapOpen = true; $('.plan').classList.add('on'); signal('map'); const at = S.micro || S.ch, n = store.get('seen', []).length; $('.pass').textContent = `you are at ${ST[S.ch].name} · ${n} of 7 stations visited`;
-  metro = new RRMetro($('.mh'), { at, full: paid(), hubKey: true, onGo: ({ to }) => setTimeout(() => { closeMap(); to.includes('/') ? visit(to) : go(to) }, 900), onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.` : '') } });
+  metro = new RRMetro($('.mh'), { at, full: paid(), hubKey: true, onPlant: id => { closeMap(); visit(id) }, onGo: ({ to }) => setTimeout(() => { closeMap(); to.includes('/') ? visit(to) : go(to) }, 900), onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.` : '') } });
   metro.set({ map: { ...grown(), first: null }, at }); if (id) metro.focus(id); if (TG) try { TG.BackButton.show() } catch (e) { }
 }
 function closeMap() { $('.plan').classList.remove('on'); mapOpen = false; if (metro) { const m = metro; metro = null; setTimeout(() => m.destroy(), 350) } if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
@@ -619,7 +619,7 @@ function sheetSettings() {
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['signal', 'Signal']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live, now</b><small>one air for everyone, no skips</small></div><span class="m">›</span></button>
-   ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button><p class="cred">Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bodies: MakeHuman, CC0.</p>
+   ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button><p class="cred">Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bone lengths: MakeHuman, CC0.</p>
    <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
 }

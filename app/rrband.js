@@ -7,7 +7,7 @@
   const C = G.RRCast.prototype, S = Math.sin, TAU = Math.PI * 2;
   const nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l) }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, u) => a.map((v, i) => v + b[i] * u);
   /* what it is made of: how light, how much of the station colour */
-  const MAT = { wood: [.62, .85], dark: [.22, .1], skin: [.95, 0], metal: [.85, .55], pale: [.8, .2] };
+  const MAT = { wood: [.62, .85], dark: [.22, .1], skin: [.95, 0], metal: [.85, .55], pale: [.8, .2], mime: [1, 1] };
   function Kit() { this.P = {} }
   Kit.prototype = {
     on(j) { this.j = j; return this }, of(m) { this.m = m; return this },
