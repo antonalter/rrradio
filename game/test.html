@@ -37,7 +37,7 @@
 (function(){const P=window.RRPlay,ev={},emit=(n,x)=>(ev[n]||[]).forEach(f=>f(x));let cur=null,t0=0,at=0,on=false,vol=100,T=0;const now=()=>performance.now()/1e3;
  const time=()=>cur?(on?at+(now()-t0)*(window.RRSPEED||1):at):0;
  Object.assign(P,{kind:'yt',on:(n,f)=>(ev[n]=ev[n]||[]).push(f),follow(){},showing:()=>!!cur,time,dur:()=>cur?cur.d:0,paused:()=>!on,
-  load(t,a,p){cur={id:t.id,d:(t.dur||180)};at=a||0;t0=now();on=p!==false;window.STUBLOG.push(['load',t.t,Math.round(at)]);emit('state',on?'playing':'paused');return Promise.resolve()},
+  load(t,a,p){cur={id:t.id,d:((window.CRUISE&&CRUISE.rec&&CRUISE.rec.dur)||240)};at=a||0;t0=now();on=p!==false;window.STUBLOG.push(['load',t.t,Math.round(at)]);emit('state',on?'playing':'paused');return Promise.resolve()},
   play(){if(!cur)return;at=time();t0=now();on=true;emit('state','playing')},pause(){at=time();on=false;emit('state','paused')},
   seek(s){at=Math.max(0,s);t0=now();window.STUBLOG.push(['seek',Math.round(s)])},volume(v){if(v==null)return vol;vol=v}});
  window.STUBLOG=[];setInterval(()=>{if(cur&&on&&time()>=cur.d){on=false;cur=null;emit('ended')}},250)})();
