@@ -58,14 +58,16 @@ const station = k => S.room && (!k || k === 'taste') ? S.room : S.data && S.data
 const step = n => LINE[(LINE.indexOf(S.ch) + n + LINE.length) % LINE.length];
 
 /* ================= radio data ================= */
+let pollAt = 0;
 async function poll() {
   try {
     const d = await fetch(API + '/api/stations', { cache: 'no-store' }).then(r => r.json());
-    const before = station() && station().now && station().now.id;
+    const was = station() && station().now, before = was && was.id;
     S.data = d; if (S.my || S.room) return;
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
-    if (now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
+    if (now && now.id !== before) { if (before) heard(true); showTrack(); ident(was, now) }
+    else if (now && S.on) { const e = now.started + now.dur, sl = ID && ID.due(now.started, e); left = e - Date.now() / 1e3; if (sl && left < 60) ID.warm(S.ch, sl); if (sl && left > 0 && left < 15) { clearTimeout(pollAt); pollAt = setTimeout(poll, left * 1e3 + 400) } }   /* so that everybody hears it together */
   } catch (e) { if (!S.ch) $('.ti').textContent = 'The radio is resting. Back in a minute' }
 }
 function firstStation() {
@@ -97,6 +99,17 @@ PL.on('error', x => {
   if (S.room) { ROOMS.over(true); return }
   toast('This record cannot be played here · the next one comes on its own');
 });
+/* the station says its name between two records, once in 25 minutes (rrident.js). YouTube is paused first, nothing sounds over a
+   record of YouTube; the new record is then joined where the air is. The owner's own stream runs on under it. Linear air only */
+const ID = window.RRIdent; let saying = false;
+async function ident(was, now) {
+  const slot = ID && S.on && !S.ride && was && now && !now.none ? ID.due(was.started, now.started) : 0;
+  if (!slot) { if (!saying) tune(); return }
+  const own = S.air && now.src !== 'yt' && was.src !== 'yt', ch = S.ch; if (own) tune(); else PL.pause();
+  ID.volume = PL.volume() / 100; saying = true; await ID.play(ch, slot); saying = false;
+  if (!own && S.on && S.ch === ch && !S.ride) { playing = null; tune() }
+}
+PL.on('state', s => { if (s === 'playing' && ID && !saying && PL.kind !== 'air') ID.hush() });   /* a record has begun: the doors fall silent */
 const nowOn = () => S.my ? MY.now() : (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
@@ -111,11 +124,11 @@ async function tune() {
 }
 function listen() {
   if (!S.ch) return;
-  S.on = true; S.t0 = Date.now(); if (S.my) MY.resume(); ppIcon();
+  if (ID) ID.unlock(); S.on = true; S.t0 = Date.now(); if (S.my) MY.resume(); ppIcon();
   playing = null; if (S.room) ROOMS.wake(); tune();
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
-function stop() { if (S.my) MY.hold(); PL.pause(); playing = null; S.on = false; ppIcon(); if (S.room) ROOMS.poll() }
+function stop() { if (ID) ID.hush(); if (S.my) MY.hold(); PL.pause(); playing = null; S.on = false; ppIcon(); if (S.room) ROOMS.poll() }
 /* YouTube's player stands in the scene only while it plays: the cover hangs on the wall until then, and again on pause.
    While it stands there nothing may lie over it, so the story, the sheets and the map open beside it or under it (--pr, --pb) */
 function screen_() {
@@ -411,6 +424,11 @@ app.addEventListener('click', e => {
   const t = e.target.closest('[data-tag]'); if (t) { signal('tag', { tag: t.dataset.tag }); toast(`«${t.dataset.tag}» — noted, digging that way`); return }
   const th = e.target.closest('[data-theme]'); if (th) { document.body.dataset.t = th.dataset.theme; store.set('theme2', th.dataset.theme); paint(); sheetSettings(); return }
   const tg = e.target.closest('[data-tog]'); if (tg) { const k = tg.dataset.tog; S[k] = !S[k]; store.set(k, S[k]); sheetSettings(); return }
+  const vc = e.target.closest('[data-voice]'); if (vc) {
+    const v = vc.dataset.voice; ID.unlock();
+    if (v === 'moves') ID.moves = !ID.moves; else if (v !== 'hear') ID.level = +v; else if (S.on && PL.kind !== 'air') toast('Pause the record first, then listen'); else { if (!ID.level) ID.level = 1; ID.hush(0); ID.volume = PL.volume() / 100; const n = store.get('idn', 0) + 1; store.set('idn', n); setTimeout(() => ID.play(ST[S.ch] && S.ch !== HUB ? S.ch : LINE.filter(k => k !== HUB)[n % 6], n), 60) }
+    if (v !== 'hear') sheetSettings(); return
+  }
   const ar = e.target.closest('[data-arrive]'); if (ar) { store.set('arrive', ar.dataset.arrive); sheetSettings(); return }
   /* Apple's sign-in needs a real browser window, so from Telegram this row opens there */
   const ou = e.target.closest('[data-out]'); if (ou && TG && TG.openLink) { e.preventDefault(); TG.openLink(new URL(ou.dataset.out, document.baseURI).href); return }
@@ -436,6 +454,7 @@ function go(k) {
   if (!k || k === S.ch || S.ride) return;
   heard(false); closeSheet(); face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
+  if (ID && S.on) { ID.hush(); saying = false; ID.volume = PL.volume() / 100; ID.move('door'); ID.move('arrive', 1.3) }
   if (S.on) { S.ch = k; playing = null; tune(); S.ch = from }                         /* the sound changes at once */
   if (TG) try { TG.HapticFeedback.selectionChanged() } catch (e) { }
   S.ride.fx = arrivalStyle(k); S.ride.ms = S.ride.fx === 'train' ? TRAIN_MS : S.ride.fx === 'tunnel' ? (2.8 + (S.view === 'place' ? 1.6 : 0)) * 1000 : RIDE; const RIDE_ = S.ride.ms; app.classList.add('riding'); if (S.ride.fx === 'doors') app.classList.add('shut');
@@ -689,6 +708,7 @@ function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['signal', 'Signal']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+   ${ID ? `<h4>Station voice</h4><div class="seg">${[[0, 'Off'], [.45, 'Quiet'], [1, 'Normal']].map(([v, n]) => `<button data-voice="${v}" class="${ID.level === v ? 'on' : ''}">${n}</button>`).join('')}</div><button class="row" data-voice="hear"><div><b>Hear this station</b><small>between records, once in 25 minutes</small></div><span class="m">›</span></button><button class="row" data-voice="moves"><div><b>Sounds of travel</b><small>doors and arrivals, never over a record</small></div><span class="tog ${ID.moves ? 'on' : ''}"></span></button>` : ''}
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live, now</b><small>one air for everyone, no skips</small></div><span class="m">›</span></button>
    ${ROOMS.on ? '<button class="row" data-act="rooms"><div><b>Rooms</b><small>your own place in Deepot, and other people’s</small></div><span class="m">›</span></button>' : ''}${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button><p class="cred">Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bone lengths: MakeHuman, CC0.</p>
    <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}
