@@ -49,6 +49,7 @@
   if (okey()) PL.airReady().then(() => { try { own = !!JSON.parse(localStorage.getItem('rr-play-pass')) } catch (e) { } }); else PL.warm();
 
   /* ---------- where the picture is ---------- */
+  const LK = window.RRLook = { yaw: 0, pitch: 0, x: 0, z: 0, f: 0, fine: 1, other: null };   /* where you look and stand; read by rrsites.js */
   function sign() { const p = RRGrow.place(micro); $('#where').textContent = p ? p.name : NAME[ch]; $('#mood').textContent = focus ? `Focus: ${focus.a}` : mine && RRMe.mood() ? `${NAME[ch]}, another mood` : NAME[ch]; $('#stay').setAttribute('aria-pressed', !!stay); $('#stay').textContent = stay ? 'You stay here' : 'Stay here'; $('#focus').setAttribute('aria-pressed', !!focus); document.documentElement.style.setProperty('--ring', col(ch)); $('#live').setAttribute('aria-pressed', main && !mine); $('#mine').setAttribute('aria-pressed', mine); $('#acts').hidden = !mine }
   /* for the small sounds of a way (rr-move on window): { step: 'train' | 'walk' | 'arrive' | 'door', from, to, playing } */
   let leg = '', way = ['', '']; const tell = s => { leg = s; dispatchEvent(new CustomEvent('rr-move', { detail: { step: s, from: way[0], to: way[1], playing: on } })) };
@@ -74,16 +75,17 @@
     if (D) { for (const f of D.facts.slice(0, 3)) s.append(el('p', 'fact', f.s)); const b = el('div', 'links'); for (const l of D.buy.slice(0, 3)) b.append(link(l, l.direct ? 'buy' : '')); for (const l of D.add.slice(0, 3)) b.append(link({ name: l.name, note: 'this track', url: l.url })); if (b.children.length) s.append(b) }
     s.append(el('h3', '', mine ? focus ? `Up next, around ${focus.a}` : stay ? `Up next, only ${NAME[ch]}` : 'Up next, for you' : `Up next on ${NAME[ch]}, for everybody`)); rows.slice(1).forEach((r, i) => { const b = el(mine ? 'button' : 'div', 'row'), p = r.p && RRGrow.place(r.p); b.append(el('b', '', r.t), el('small', '', [r.a, p && p.name, r.bpm && `${r.bpm} BPM`].filter(Boolean).join(', '))); if (mine) b.onclick = () => { queue.splice(0, i); mineNext() }; s.append(b) }); if (!mine) s.append(el('p', 'fact', 'In For you the order is yours: skip, love, focus.')); s.scrollTop = top;
   }
-  /* the doors: the next stations of the line to the left and to the right, and behind you another place of this one */
+  /* the ways on: the next stations of the line to the left and to the right, two more places of this one at your sides, and one right behind
+     you, which is the room you see when you turn round (rrsites.js) */
   let D = []; function doors() {
-    const h = $('#doors'), i = A.LINE.indexOf(ch), P = A.places(ch), wide = innerWidth < 700 ? .6 : .47, to = [[A.LINE[(i + 5) % 6], -wide], [A.LINE[(i + 1) % 6], wide]].map(([k, y]) => [A.place(k), y, NAME[k], A.now(k).a, k]); const o = P[(P.indexOf(micro) + 1) % P.length], w = P[(P.indexOf(micro) + 5) % P.length]; to.push([o, 1.9, RRGrow.place(o).name, NAME[ch], ch], [w, -1.9, RRGrow.place(w).name, NAME[ch], ch]);
+    const h = $('#doors'), i = A.LINE.indexOf(ch), P = A.places(ch), wide = innerWidth < 700 ? .6 : .47, to = [[A.LINE[(i + 5) % 6], -wide], [A.LINE[(i + 1) % 6], wide]].map(([k, y]) => [A.place(k), y, NAME[k], A.now(k).a, k]); const p = n => P[(P.indexOf(micro) + n) % P.length]; LK.other = p(3); for (const [q, y] of [[p(1), 1.45], [p(5), -1.45], [p(3), 3.1]]) to.push([q, y, RRGrow.place(q).name, NAME[ch], ch]);
     h.textContent = ''; D = to.map(([id, yaw, name, sub, k]) => { const b = document.createElement('button'), s = document.createElement('span'), m = document.createElement('small'); b.className = 'way'; b.innerHTML = '<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28"/><circle cx="39" cy="30" r="19"/><circle cx="48" cy="30" r="10"/></svg>'; b.style.setProperty('--ring', col(k)); s.textContent = name; m.textContent = sub; s.append(m); b.append(s); b.onclick = () => visit(id, true); h.append(b); return { b, yaw, w: 0 } });
   }
   $('#play').onclick = () => { if (ID) ID.unlock(); power(!on) }; $('#live').onclick = home; $('#mine').onclick = forYou; for (const [b, a] of [['next', 'skip'], ['keep', 'love'], ['focus', 'focus'], ['vibe', 'vibe'], ['know', 'know'], ['never', 'never'], ['stay', 'stay']]) $('#' + b).onclick = ACT[a]; $('#list').onclick = () => panel($('#info').hidden); $('#places').onclick = () => sheet($('#sheet').hidden);
   $('#enter').onclick = () => { if (started) return; started = true; if (ID) ID.unlock(); gyro(); $('#door').classList.add('gone'); $('footer').hidden = false; power(true); hint(touch ? 'Drag to look around. Hold to step closer' : 'Drag to look around, W A S D to walk', 7) };
 
   /* ---------- the whole circle: a finger, the mouse, the phone itself. Hold to walk ---------- */
-  const TAU = Math.PI * 2, LK = window.RRLook = { yaw: 0, pitch: 0, x: 0, z: 0, f: 0, fine: 1 }, my = { yaw: 0, pitch: 0 }, gy = { on: false, yaw: 0, pitch: 0, y0: 0, p0: 0 }, near = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI, tip = p => Math.max(-1.35, Math.min(1.35, p));
+  const TAU = Math.PI * 2, my = { yaw: 0, pitch: 0 }, gy = { on: false, yaw: 0, pitch: 0, y0: 0, p0: 0 }, near = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI, tip = p => Math.max(-1.35, Math.min(1.35, p));
   const keys = new Set(), K = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 }; let g = null, idle = 0, held = 0, drift = 0, step = 0, wheel = 0;
   const busy = () => { idle = 0; stayed = Math.max(stayed, performance.now()) };
   function sensor(e) {   /* where the back of the phone points, whichever way it is held */
@@ -97,7 +99,7 @@
     drift += ((!gy.on && !calm && idle > 5 && room ? 1 : 0) - drift) * Math.min(1, dt * .35);
     const t = Date.now() / 1000, yaw = near(my.yaw + (gy.on ? gy.yaw : 0) + drift * .6 * Math.sin(t * .13)), pitch = tip(my.pitch + (gy.on ? gy.pitch : 0) + drift * (.1 + .1 * Math.sin(t * .21))), u = Math.min(1, dt * 11);
     LK.yaw = near(LK.yaw + near(yaw - LK.yaw) * u); LK.pitch += (pitch - LK.pitch) * u; if (!room) { LK.x = LK.z = 0; return }
-    if (walk) { const v = walk * dt * 1.5, x = LK.x + Math.sin(LK.yaw) * v, z = Math.max(-.5, LK.z + Math.cos(LK.yaw) * v), far = (x, z) => Math.hypot(x / 1.2, z / 3.6); if (far(x, z) < 1 || far(x, z) < far(LK.x, LK.z)) { LK.x = x; LK.z = z } }
+    if (walk) { const v = walk * dt * 1.5, x = LK.x + Math.sin(LK.yaw) * v, z = LK.z + Math.cos(LK.yaw) * v, far = (x, z) => Math.hypot(x / 2.4, z / 9); if (far(x, z) < 1 || far(x, z) < far(LK.x, LK.z)) { LK.x = x; LK.z = z } }
   }
   addEventListener('keydown', e => { if (!started || e.metaKey || e.ctrlKey || e.altKey) return; if (K[e.code] || /^(Key[WS]|Arrow(Up|Down))$/.test(e.code)) { keys.add(e.code); e.preventDefault() } else if (e.code === 'Escape') { sheet(); panel(false) } else if (e.repeat) return; else if (e.code === 'Space' && !e.target.closest('button,a')) $('#play').click(); else if (mine && KEYS[e.code]) ACT[KEYS[e.code]](); else if (e.code === 'KeyQ') $('#list').click() });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); step = 0 });
@@ -112,15 +114,15 @@
      LEAN = 0 makes it flat again: YouTube's rules do not speak of a tilt, neither for nor against ---------- */
   const scr = { x: 0, y: 0, t: 0, up: false, front: false, flat: true }, LEAN = 30, FAR = 760; let host = null;
   /* an ad is skipped with YouTube's own button, and only there. Chrome tells YouTube when its frame is tilted, moving or covered, and then the
-     button does not answer (seen on a phone, 24.12.2026). So the screen is tilted only while the music itself runs. Until then it stands flat
-     and quite still; and when the record's time does not move on, which is what an ad looks like from here, it comes to the front by itself.
+     button does not answer (seen on a phone, 24.12.2026). So the screen is tilted only once the music has run for 45 seconds. Until then it stands flat
+     and quite still, on the way as well, and while it is in front the scene is drawn less often, so that a busy phone answers the finger; and when the record's time does not move on, which is what an ad looks like from here, it comes to the front by itself.
      The button does the same by hand: want = true to the front, false aside, null by itself */
   let want = null, tick = -1, still = 0, runs = 0; const front = x => { want = x; if (x) { sheet(); panel(false) } };
   $('#ad').onclick = () => { const x = !scr.front; front(x); if (x) hint('Press Skip on the YouTube screen', 5) };
   setInterval(() => {
     const t = PL.time(), d = PL.dur(), live = on && !saying && PL.kind === 'yt' && PL.showing() && ytst !== 'paused', move = t - tick > .3 && t - tick < 3; tick = t; if (!live) { still = 0; scr.front = want === true; return }
     const song = move && t >= from0 - 3 && (from0 > 8 || !d || d > 100); runs = song ? runs + 1 : 0; still = song ? 0 : still + 1; if (runs === 2 && want) want = null; if (still === 3) want = null;
-    scr.flat = runs < 2; const x = want == null ? still > 2 || scr.front && runs < 2 : want; if (x && !scr.front) { sheet(); panel(false) } scr.front = x;
+    scr.flat = runs < 45; const x = want == null ? still > 2 || scr.front && runs < 2 : want; if (x && !scr.front) { sheet(); panel(false) } scr.front = x;
   }, 1000);
   function hang(dt, room) {
     const W = innerWidth, H = innerHeight, f = LK.f || W * .62, b = $('#player'), port = W < 700, low = H < 480, big = scr.front && !b.hidden, flat = big || scr.flat, bw = big ? Math.min(W - 16, 720, (H - 190) * 16 / 9) : 0; b.style.width = big ? Math.max(300, bw) + 'px' : ''; b.style.height = big ? Math.max(212, bw * 9 / 16) + 'px' : ''; const w = b.offsetWidth, h = b.offsetHeight, foot = $('footer').offsetHeight || 90; if (foot !== hang.f) document.documentElement.style.setProperty('--foot', (hang.f = foot) + 'px');
@@ -128,7 +130,7 @@
     const u = scr.up ? Math.min(1, dt * (flat ? 11 : 5)) : 1; scr.up = w > 0; scr.x += (x - scr.x) * u; scr.y += (y - scr.y) * u; scr.t += (t - scr.t) * u; if (flat && Math.abs(scr.x - x) + Math.abs(scr.y - y) + Math.abs(scr.t) < 1.5) { scr.x = Math.round(x); scr.y = Math.round(y); scr.t = 0 } const o = (W / 2 - scr.x - w / 2) / (W / 2) < 0 ? '100% 50%' : '0 50%', m = `translate(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px)` + (scr.t ? ` perspective(${FAR}px) rotateY(${scr.t.toFixed(2)}deg)` : ''), a = $('#ad'), lb = big ? 'Put it aside' : 'Skip an ad'; $('#steps').hidden = big; if (a.textContent !== lb) { a.textContent = lb; a.setAttribute('aria-pressed', big) } b.style.transformOrigin = o; b.style.transform = m;
     host = host || document.querySelector('.rrplay'); if (host) for (const [k, v] of [['--scr', m], ['--o', o], ['--w', w + 'px'], ['--h', h + 'px']]) host.style.setProperty(k, v); if (!b.hidden) PL.follow(b); const box = b.getBoundingClientRect(), ad = $('#ad'); ad.hidden = b.hidden || !started || port && list; if (!ad.hidden) { const aw = ad.offsetWidth; ad.style.transform = `translate(${(big ? W / 2 - aw / 2 : left ? box.left : box.right - aw).toFixed(1)}px,${(box.bottom + 6).toFixed(1)}px)` }
     const S = b.hidden || !w ? null : [box.left - 8, box.top - 8, box.right + 8, box.bottom + 54]; for (const d of D) { if (!d.w) d.w = d.b.offsetWidth; const a = near(d.yaw - LK.yaw), x = W / 2 + Math.tan(a) * f, r = [x - 34, 0, x - 34 + d.w, 0]; let y = H / 2 - Math.tan(tip((port ? 0 : .14) - LK.pitch)) * f; const on = () => S && r[0] < S[2] && r[2] > S[0] && y - 34 < S[3] && y + 34 > S[1]; if (on()) y = port ? S[3] + 44 : S[1] - 38; const see = started && room && Math.abs(a) < 1.2 && r[2] > 0 && r[0] < W - 40 && y > 90 && y < H - foot - 34 && !on(); d.b.classList.toggle('on', !!see); d.b.tabIndex = see ? 0 : -1; if (Math.abs(a) < 1.2) d.b.style.transform = `translate(${(x - 34).toFixed(1)}px,${(y - 34).toFixed(1)}px)` }
-    const tall = $('#hint'); if (port) tall.style.top = S ? S[3] + 6 + 'px' : ''; else tall.style.top = '';
+    const tall = $('#hint'); if (port) tall.style.top = !S ? '' : big ? S[1] - 30 + 'px' : S[3] + 6 + 'px'; else tall.style.top = '';
   }
 
   /* ---------- the air: dust and spray in the wind, slow in a hall, a rush in the tunnel ---------- */
@@ -143,15 +145,15 @@
   }
 
   /* ---------- a frame ---------- */
-  let last = 0, lean = 0, beat = '', slow = 16, seen = 0; sync(); sign(); doors();
+  let last = 0, lean = 0, beat = '', slow = 16, seen = 0, skipped = 0; sync(); sign(); doors();
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+    requestAnimationFrame(frame); if (scr.front && scr.t === 0 && ++skipped % 3) return; const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
     /* a slow phone gets a coarser hall and less dust, never a jerky one */
-    if (started && !document.hidden && dt < .1) { slow += (dt * 1000 - slow) * .04; if (++seen > 60 && slow > 27 && LK.fine > .5) { LK.fine = Math.max(.5, LK.fine * .82); dust = LK.fine; seen = 0 } } const S = G.state(), room = S.pic === micro && !!S.inside, real = PL.kind === 'air' && !PL.paused();
+    if (started && !scr.front && !document.hidden && dt < .1) { slow += (dt * 1000 - slow) * .04; if (++seen > 60 && slow > 27 && LK.fine > .5) { LK.fine = Math.max(.5, LK.fine * .82); dust = LK.fine; seen = 0 } } const S = G.state(), room = S.pic === micro && !!S.inside, real = PL.kind === 'air' && !PL.paused();
     rush += ((S.trip ? 1 : !room && started ? .25 : 0) - rush) * Math.min(1, dt * 1.6); P.step(dt, Date.now() / 1e3 - rec.started, on && (real || !PL.paused()), rush); if (real) { const e = PL.energy(now); if (e.on) { P.spec.set(e.spec); P.bass = e.bass; P.breath = .25 + e.bass * .7; P.ring = e.flux * .6 } }
     if (leg === 'train' && !ride && !S.trip) tell('arrive'); if (leg && room) { tell('door'); leg = '' } gaze(dt, room); { const w = Math.max(-1, Math.min(1, LK.yaw)) * .9; if (!room && Math.abs(S.pan - w) > .004) G.pan((S.pan - w) * innerHeight * .5) } if (S.trip) ride = null;
     G.draw(now, { k: ride ? S.here : ch, ride, micro, inside: started, open: false, rows, cover, screen: started, prog: rec.dur ? Math.min(1, (Date.now() / 1e3 - rec.started) / rec.dur) : 0, bass: P.bass, spec: P.spec, fg: RRColor.now.fg, bg: RRColor.now.bg, tone: RRColor.now.tone, layers: true, playing: true, real });
-    blow(dt); hang(dt, room); if (!calm) { const b = P.bass, w = P.wind, a = P.flow, tilt = room ? 0 : Math.max(-.16, Math.min(.16, LK.pitch * .3)); lean += (tilt - lean) * Math.min(1, dt * 5); cv.style.transform = `translate(${(Math.sin(a * 1.3) * w * 2.4).toFixed(2)}px,${(Math.cos(a * 1.7) * w * 1.8 + lean * innerHeight).toFixed(2)}px) scale(${(1.016 + b * .012 + Math.abs(lean) * 2).toFixed(4)})` } const bb = (Math.round(P.bass * 14) / 14).toFixed(2); if (bb !== beat) document.documentElement.style.setProperty('--b', beat = bb);
+    blow(dt); hang(dt, room); if (!calm) { const b = P.bass, w = P.wind, a = P.flow, tilt = room ? 0 : Math.max(-.16, Math.min(.16, LK.pitch * .3)); lean += (tilt - lean) * Math.min(1, dt * 5); cv.style.transform = `translate(${(Math.sin(a * 1.3) * w * 2.4).toFixed(2)}px,${(Math.cos(a * 1.7) * w * 1.8 + lean * innerHeight).toFixed(2)}px) scale(${(1.016 + b * .012 + Math.abs(lean) * 2).toFixed(4)})` } const bb = (Math.round(P.bass * 14) / 14).toFixed(2); if (bb !== beat && !scr.front) document.documentElement.style.setProperty('--b', beat = bb);
   }
   $('header a').innerHTML = RRLOGO_MARK; mark($('#mark')); requestAnimationFrame(frame);
   window.CRUISE = { G, visit, home, my, scr, get on() { return on }, get micro() { return micro }, get rec() { return rec }, get main() { return main }, get mine() { return mine } };
