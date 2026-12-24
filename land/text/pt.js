@@ -1,0 +1,27 @@
+WORDS.pt = {
+  nav: { start: 'Início', depth: 'Fundo', try: 'Testar', city: 'Cidade', where: 'Onde', price: 'Preço' },
+  title: 'rrradio · música que você ainda não conhece', lang: 'Idioma', map: 'Mapa', close: 'Fechar', sound: 'Som', soundOn: 'Um sintetizador de exemplo, não a transmissão', look: 'Cor', looks: { black: 'Preto', light: 'Claro', contrast: 'Contraste', bright: 'Vivo' }, flat: 'Abrir como página simples', deep: 'Voltar à rede', back: 'Voltar', next: 'Próximo',
+  hintK: 'pela linha', hintD: 'mais fundo', hintE: 'mapa inteiro', hintT: 'Deslize ou toque num nó',
+  start: { h: 'Música que você ainda não conhece', p: 'Uma rádio que procura o que você provavelmente nunca ouviu e provavelmente vai amar.', a: 'Ouvir grátis', b: 'Como funciona' },
+  depth: { h: 'Até onde vamos?', lv: [['Core', 'Perto do que você ama.', 'Cerca de uma em cada três é nova'], ['Orbit', 'Os vizinhos dos seus artistas.', 'Mais da metade é nova'], ['Drift', 'Dois passos para o lado.', 'Cerca de quatro em cada cinco são novas'], ['Void', 'O mais longe do conhecido. Abre com uma chave Deepot.', 'Quase tudo é novo']], lab: 'Profundidade da busca' },
+  learn: { n: 'Com o que ela aprende', h: 'Suas três respostas', li: [['Um coração', 'conta mais'], ['Um pulo rápido', 'é um não claro'], ['Ouvida até o fim', 'é um sim discreto']] },
+  taste: { n: 'Onde fica o seu gosto', h: 'Seu gosto fica com você', p: 'Ele fica no seu navegador. Sem conta, sem rastreamento. Apague quando quiser.' },
+  try: { h: 'Experimente', skip: 'Pular a lição', again: 'De novo', sample: 'Demo: faixas e artistas inventados', st: [
+    ['Aperte o play', 'O botão grande.', 'Space'], ['Não é para você? Próxima', 'Quanto antes pular, mais clara a resposta.', 'N'], ['Gostou? Coração', 'A rádio começa a cavar em torno desse artista.', 'L'],
+    ['Clima errado? A onda', 'Muda o clima, não o seu gosto.', 'M'], ['Quer o desconhecido? Fundo', 'Mais à direita é mais longe de casa.', ']'], ['As capas no túnel são a fila', 'Toque em qualquer uma.', ''],
+    ['Desça na estação', 'Cada uma tem seu próprio lugar.', ''], ['É só isso', 'Os outros botões você descobre.', '']],
+    b: { lk: 'Gostei', bn: 'Nunca este artista', pv: 'Voltar', pp: 'Tocar ou pausar', nx: 'Próxima', vb: 'Clima errado', fc: 'Foco: ficar nesta faixa', fl: 'Estação errada' }, inside: 'Entrar', outside: 'Para a plataforma',
+    say: { lk: 'Anotado. Cavando em torno deste artista', bn: 'Você não ouvirá mais este artista', vb: 'Outro clima, o mesmo gosto', fc: 'Foco mantém a rádio em torno desta faixa. Abre com uma chave Deepot', fl: 'Obrigado, vamos conferir a estação', void: 'Void abre com uma chave Deepot' } },
+  city: { h: 'Sete estações, uma linha', dance: 'Aqui se dança', danceK: 'segure', danceT: 'segure a imagem', st: {
+    fresh: ['Arrivals', 'Tudo o que saiu nos últimos meses.'], tube: ['Lakefield', 'Psicodelia, folk e guitarras à beira da água.'], global: ['Global', 'O mundo inteiro em duas paradas.'], club: ['Union Sq', 'Só música para dançar.'], clock: ['Library', 'Uma onda calma para trabalhar e ler.'], cellar: ['Powerhouse', 'Escuro, pesado, experimental.'], taste: ['Deepot', 'Tudo o que você guarda vem parar aqui.'] } },
+  where: { h: 'Onde ouvir', lab: 'Aparelho', o: { phone: ['Telefone', 'A transmissão comum, no Telegram ou no navegador.', 'Abrir no Telegram'], laptop: ['Computador', 'Sua própria rádio no Chrome, com controles.', 'Baixar a extensão'], platform: ['Na plataforma', 'Assim fica o cartaz na própria cidade.', ''] } },
+  install: { n: 'Pronto em dois minutos', h: 'Quatro passos', li: [['Baixe', 'e descompacte o arquivo'], ['Abra', 'chrome://extensions e ative o modo de desenvolvedor'], ['Carregue', 'a pasta descompactada'], ['Aperte', 'o ícone do rrradio']] },
+  price: { h: 'Ouvir é sempre grátis', free: ['Rádio', '0 €', 'Transmissão, sua rádio, sete estações'], paid: ['Deepot', '{start}', 'Nos três primeiros meses, depois a partir de {month} por mês'], note: 'A chave Deepot ainda não está à venda.', a: 'Começar grátis' },
+  incl: { n: 'O que inclui', h: 'A música é grátis, as ferramentas têm chave', a: 'Grátis', b: 'Com a chave Deepot', al: ['Sete estações e a transmissão', 'Fundo: Core, Orbit, Drift', 'Coração, pular, nunca', 'Mudar o clima: 3 por dia'], bl: ['Void, o mais fundo', 'Foco em torno de uma faixa', 'Mudar o clima sem limite', 'Gêneros e tags à mão'] },
+  year: { n: 'Um ano e para sempre', h: 'Pagar menos vezes', li: [['{year}', 'por um ano'], ['{life}', 'uma vez, para sempre'], ['{found}', 'para sempre, os cem primeiros']], p: 'O preço anual depende do país. A venda ainda não está aberta.' },
+  music: { n: 'De onde vem a música', h: 'A música toca pelo YouTube', p: 'O player normal do YouTube, com os anúncios dele. Não vendemos música. A chave abre ferramentas, não canções.' },
+  vow: { n: 'Promessas', h: 'O que não vai mudar', li: [['Sem anúncios nossos', 'em lugar nenhum, nunca'], ['O que é grátis', 'continua grátis'], ['Sair', 'leva um passo']] },
+  about: { n: 'Sobre', h: 'Todo o resto', lk: ['A transmissão no navegador', 'Telegram', 'Extensão para Chrome', 'A página /radio/', 'A página inicial anterior', 'Termos', 'Privacidade', 'Aviso legal'], p: 'O site lembra o idioma e a cor no seu navegador. Sem rastreamento, sem cookies de anúncios.' },
+  shared: { n: 'A estação de um amigo', h: 'Enviaram uma estação para você', of: 'Estação: {n}', on: 'Feita com: {a}', tags: 'Tags elevadas: {t}', a: 'Baixar a extensão' },
+  foot: 'Um projeto independente, sem ligação com YouTube, Spotify ou Apple.'
+};
