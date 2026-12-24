@@ -101,7 +101,8 @@ const nowOn = () => S.my ? MY.now() : (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
   const n = nowOn(); if (!S.on || !n || n.none) return;
-  if (S.air && !S.my && !S.room) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
+  /* a record of the track base (src yt) has no sound in the server's stream: the owner hears it on YouTube like everyone, and the stream returns with the next */
+  if (S.air && !S.my && !S.room && n.src !== 'yt') { if (((station() || {}).next || [])[0]?.src === 'yt') PL.warm(); const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
   const key = (S.my ? 'my' : S.ch) + '|' + n.id; if (playing === key) return; playing = key;
   PL.follow($('.art'));
   const at = Math.max(0, Date.now() / 1e3 - n.started);
