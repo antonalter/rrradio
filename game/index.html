@@ -9,7 +9,7 @@
 <base href="../app/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;600&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,400..700&display=swap">
-<link rel="stylesheet" href="../game/cruise.css?v=9">
+<link rel="stylesheet" href="../game/cruise.css?v=17">
 </head>
 <body>
 <main id="stage"><canvas id="scn" tabindex="0" aria-label="The place you are in. Drag to look around, W A S D to walk."></canvas><canvas id="air" aria-hidden="true"></canvas></main>
@@ -18,20 +18,20 @@
 <div id="mark2" aria-hidden="true"></div>
 <div id="doors"></div>
 <button id="sleeve"><canvas width="640" height="640"></canvas></button>
-<div id="player" hidden></div>
+<div id="frame" aria-hidden="true"><i></i></div><div id="player" hidden></div>
 <button id="ad" aria-pressed="false" hidden>Skip an ad</button>
 <section id="sheet" hidden></section>
 <section id="info" hidden aria-label="This record and what comes next"></section>
-<footer hidden><div id="track"><p><b id="title"></b><span id="by"></span></p><button id="list" aria-expanded="false">Up next</button></div><div id="acts" hidden>
+<footer hidden><div id="seek" aria-label="Where in the record"><span id="t0">0:00</span><div id="sb" role="slider" tabindex="0" aria-label="Move through the record" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b></b></div><span id="t1">0:00</span></div><div id="strip" aria-label="What comes next. Press one to hear it now"></div><div id="track"><p><b id="title"></b><span id="by"></span></p><button id="list" aria-expanded="false">Up next</button></div><div id="acts" hidden>
 <button id="keep" aria-pressed="false" title="Love: more like this (L)"><svg viewBox="0 0 24 24"><path d="M12 20.500 4.400 12.900a4.900 4.900 0 0 1 6.900-6.900l.7.700.7-.7a4.900 4.900 0 0 1 6.900 6.900z"/></svg>Love</button>
 <button id="next" title="Skip (N)"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM18 5v14"/></svg>Skip</button>
 <button id="focus" aria-pressed="false" title="Focus: stay around this record (F)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Focus</button>
 <button id="vibe" title="Not the vibe: another mood now, your taste stays (M)"><svg viewBox="0 0 24 24"><path d="M3 9c3-4 6 4 9 0s6 4 9 0M3 16c3-4 6 4 9 0s6 4 9 0M5 21 19 3"/></svg>Not the vibe</button>
 <button id="know" title="I know this: not a dislike, the artist rests (G)"><svg viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></svg>I know this</button>
-<button id="never" title="Never this artist (B)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></svg>Never</button></div><nav><button id="play" aria-label="Stop"></button><button id="live" aria-pressed="true">Live</button><button id="mine" aria-pressed="false">For you</button><button id="places" aria-expanded="false">Stations</button></nav><div id="steps"><button id="near" aria-label="Step closer">+</button><button id="back" aria-label="Step back">−</button></div></footer>
+<button id="never" title="Never this artist (B)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></svg>Never</button></div><nav><button id="prev" aria-label="Back to the record before (H)" title="Back (H)"><svg viewBox="0 0 24 24"><path d="M19 5v14L9 12zM6 5v14"/></svg></button><button id="play" aria-label="Stop"></button><button id="live" aria-pressed="true">Live</button><button id="mine" aria-pressed="false">For you</button><button id="places" aria-expanded="false">Stations</button></nav><div id="steps"><button id="near" aria-label="Step closer">+</button><button id="back" aria-label="Step back">−</button></div></footer>
 <section id="door"><div id="mark" aria-hidden="true"></div><h1>One air for everybody</h1><button id="enter">Go live</button><p>Six stations, 36 places. Turn the phone, or drag, and look around. The music plays from YouTube, with its ads; <a href="https://www.youtube.com/premium" target="_blank" rel="noopener">YouTube Premium</a> plays without them.</p></section>
 <script src="rrcolor.js"></script><script src="rrgrow.js"></script><script src="rrcity.js"></script><script src="rrplaces.js"></script><script src="rrscene.js"></script><script src="rrmove.js"></script><script src="rrcast.js"></script><script src="rrband.js"></script><script src="rrmime.js"></script><script src="rrfolk.js"></script><script src="rrcrowd.js"></script><script src="rrstops.js"></script><script src="rrturns.js"></script>
-<script src="../game/rrsites.js?v=9"></script><script src="rrsites_out.js"></script><script src="rrsites_fresh.js"></script><script src="rrsites_global.js"></script><script src="rrsites_club.js"></script><script src="rrsites_cellar.js"></script><script src="rrsites_tube.js"></script><script src="rrsites_clock.js"></script><script src="rrsites_taste.js"></script>
-<script src="rrstage.js"></script><script src="../brand/rrlogo.js"></script><script src="../game/pulse.js?v=9"></script><script src="players.js"></script><script src="rrident.js"></script><script src="rrsupport.js"></script><script src="../game/me.js?v=9"></script><script src="../game/air.js?v=9"></script><script src="../game/cruise.js?v=9"></script>
+<script src="../game/rrsites.js?v=17"></script><script src="rrsites_out.js"></script><script src="rrsites_fresh.js"></script><script src="rrsites_global.js"></script><script src="rrsites_club.js"></script><script src="rrsites_cellar.js"></script><script src="rrsites_tube.js"></script><script src="rrsites_clock.js"></script><script src="rrsites_taste.js"></script>
+<script src="rrstage.js"></script><script src="../brand/rrlogo.js"></script><script src="../game/pulse.js?v=17"></script><script src="players.js"></script><script src="rrident.js"></script><script src="rrsupport.js"></script><script src="../game/me.js?v=17"></script><script src="../game/air.js?v=17"></script><script src="../game/cruise.js?v=17"></script><script src="../game/duty.js?v=17"></script>
 </body>
 </html>
