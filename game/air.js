@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const API = 'https://rrradio-radio.rrradio.workers.dev', LINE = ['clock', 'cellar', 'tube', 'global', 'club', 'fresh'], TURN = 1200, SLIDE = 120, clock = () => Date.now() / 1e3;
-  const FEEL = { club: [124, .8, .8], global: [108, .6, .7], clock: [80, .3, .3], tube: [112, .6, .45], cellar: [100, .65, .4], fresh: [104, .5, .5] }, crate = {}, gone = new Set(), known = new Map(); let live = null, at = 0;
+  const FEEL = { club: [124, .8, .8], global: [108, .6, .7], clock: [80, .3, .3], tube: [112, .6, .45], cellar: [100, .65, .4], fresh: [104, .5, .5] }, crate = {}, gone = new Set(), known = new Map(); let live = null, at = 0, soon = 0;
   const nm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   /* the crate of a station: its six places take turns, so neighbours on the air never come from one shelf */
   function lay(lists) {
@@ -15,12 +15,12 @@
   }
   function from(k, t) { const c = crate[k]; let u = t % c.all, i = 0; while (u >= c.L[i].dur) u -= c.L[i++].dur; return [i, t - u] }
   const dig = (k, n = 0) => { const c = crate[k], [i, s] = from(k, clock()), q = c.L[(i + n) % c.L.length]; return Object.assign({}, q, { started: s }) };
-  const core = n => { const q = known.get(nm(n.artist) + '|' + nm(n.title)) || {}; return { id: n.id, a: n.artist, t: n.title, y: n.year, yt: n.yt || q.yt, dur: n.dur || 0, started: n.started, bpm: n.bpm || q.bpm, e: q.e, dn: q.dn, src: n.src, from: 'core' } };
+  const core = n => { const q = known.get(nm(n.artist) + '|' + nm(n.title)) || {}; return { id: n.id, a: n.artist, t: n.title, y: n.year, yt: n.yt || q.yt, dur: n.dur || 0, started: n.started, bpm: n.bpm || q.bpm, e: q.e, dn: q.dn, src: n.src, gap: n.gap, from: 'core' } };
   const station = k => live && clock() - at < 90 ? live.find(s => s.id === k) : null;
-  async function poll() { try { const r = await fetch(API + '/api/stations', { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.json()); if (r && r.stations) { live = r.stations; at = clock() } } catch (e) { } }
+  async function poll() { try { const r = await fetch(API + '/api/stations', { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.json()); if (r && r.stations) { live = r.stations; at = clock(); const g = live.map(s => s.now && s.now.gap).filter(Boolean).map(g => g.at + g.sec - at).filter(v => v > -8 && v < 30); if (g.length) { clearTimeout(soon); soon = setTimeout(poll, Math.max(1000, Math.min(...g) * 1e3 + 400)) } } } catch (e) { } }
   const A = {
     LINE, API, SLIDE, start(lists) { lay(lists); setInterval(poll, 8000); return poll() },
-    now(k) { const s = station(k), n = s && s.now; if (n && !n.none && n.title && !gone.has(n.id) && (!n.dur || n.started + n.dur > clock() - 20)) return core(n); return dig(k) },
+    now(k) { const s = station(k), n = s && s.now; if (n && !n.none && n.title && !gone.has(n.id) && (!n.dur || (n.gap ? n.gap.at + n.gap.sec + 12 > clock() : n.started + n.dur > clock() - 20))) return core(n); return dig(k) },
     next(k, n) { const s = station(k); return s && s.next && s.next[n - 1] && A.now(k).from === 'core' ? core(s.next[n - 1]) : dig(k, n) },
     feel: (k, n) => ({ bpm: n.bpm || FEEL[k][0], e: n.e == null ? FEEL[k][1] : n.e, dn: n.dn == null ? FEEL[k][2] : n.dn }),
     missing(n) { gone.add(n.id) },
