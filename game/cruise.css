@@ -36,3 +36,9 @@ footer{flex-wrap:wrap;row-gap:8px}#seek{flex:1 1 100%;order:-2;display:flex;alig
 @media(max-width:699px){#strip button{min-height:44px;max-width:200px}#strip canvas{width:36px;height:36px}#strip b,#strip small{max-width:130px}#info:not([hidden])~footer #strip,#sheet:not([hidden])~footer #strip{display:none}#prev{flex:0 0 44px}}
 @media(max-height:480px){#strip{display:none}}
 @media(max-width:699px){footer{flex-wrap:nowrap}#seek,#strip{flex:none;width:100%}}
+/* v9: the YouTube screen as small and quiet as its rules allow: never under 200 x 200, nothing over it, nothing done to the picture itself.
+   No glow that pulses with the beat, a thin quiet edge, and a smaller size; it grows only for an ad (Skip an ad) */
+#player{width:292px;height:204px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ring) 45%,transparent),0 8px 28px #0008}
+#player.mini{box-shadow:0 0 0 1px color-mix(in srgb,var(--ring) 35%,transparent),0 6px 24px #0009}
+@media(max-width:699px){#player{width:222px;height:202px}}
+@media(max-height:480px) and (min-width:700px){#player{width:260px;height:202px}}
