@@ -89,11 +89,13 @@
     place() {
       const h = this.host; if (!h) return;
       const el = this.el, show = el && el.isConnected && RR.kind === 'yt' && this.want;
-      if (!show) { h.style.opacity = 0; return }
+      if (!show) { h.style.opacity = 0; h.style.pointerEvents = 'none'; return }
       const r = el.getBoundingClientRect(); let o = 1;
       for (let n = el; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); o *= +c.opacity; if (c.visibility === 'hidden' || c.display === 'none') o = 0 }
       h.style.transform = `translate(${r.left}px,${r.top}px)`; h.style.width = r.width + 'px'; h.style.height = r.height + 'px';
       h.style.borderRadius = getComputedStyle(el).borderRadius; h.style.opacity = o;
+      /* a finger has to reach YouTube's own buttons: Skip inside an ad cannot be pressed from outside the frame. RR.touch = false: only when a tap is asked for */
+      const pe = o > .9 && (RR.touch || this.locked) ? 'auto' : 'none'; if (h.style.pointerEvents !== pe) h.style.pointerEvents = pe;
     },
     async load(t, at, play) {
       await this.boot(); const id = await ytId(t);
@@ -107,7 +109,7 @@
       if (play) this.lockT = setTimeout(() => { if (this.want === id && this.p.getPlayerState && this.p.getPlayerState() !== 1 && this.p.getPlayerState() !== 2) { this.unlock(true); emit('needtap') } }, 3500);
       return true;
     },
-    unlock(on) { this.locked = on; if (this.host) { this.host.style.pointerEvents = on ? 'auto' : 'none'; this.host.classList.toggle('tap', on) } },
+    unlock(on) { this.locked = on; if (this.host) { if (!RR.touch) this.host.style.pointerEvents = on ? 'auto' : 'none'; this.host.classList.toggle('tap', on) } },
     play() { this.p && this.p.playVideo() }, pause() { clearTimeout(this.lockT); this.p && this.p.pauseVideo() },
     seek(s) { this.p && this.p.seekTo(Math.max(0, s), true) },
     time() { return this.p && this.p.getCurrentTime ? this.p.getCurrentTime() || 0 : 0 },
@@ -214,7 +216,7 @@
   /* ---------- the one interface ---------- */
   const B = { yt: YTP, apple: AM, air: AIR };
   const RR = {
-    kind: 'yt', cfg: CFG,
+    kind: 'yt', cfg: CFG, touch: false,
     names: { yt: 'YouTube', apple: 'Apple Music' },
     services: () => CFG.apple ? ['yt', 'apple'] : ['yt'],
     /* Telegram's and the Android app's built-in browsers have no pop-up windows, and Apple's sign-in is one */

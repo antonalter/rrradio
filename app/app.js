@@ -94,6 +94,13 @@ function upcoming(k) {
    even loaded (S.air); for everyone else each phone plays the record from the same second in YouTube's own player (players.js). */
 const PL = window.RRPlay; let playing = null;
 PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
+PL.touch = true;  /* YouTube's player takes the finger itself: Skip in an ad, its own buttons */
+/* a tap on the picture pauses YouTube's player. Here that is the same as Pause: the cover comes back, and Play returns to the live moment.
+   The page only learns of such a tap by losing the focus; it takes the focus back, so that the keys and the next tap work */
+{ let tap = 0, last = '';
+  addEventListener('blur', () => setTimeout(() => { const f = document.activeElement; if (f && f.closest && f.closest('.rrplay')) { tap = Date.now(); setTimeout(() => { if (document.activeElement === f) { f.blur(); focus() } }, 800) } }));
+  PL.on('state', s => { last = s; if (s === 'paused' && S.on && PL.kind === 'yt') setTimeout(() => { if (last === 'paused' && S.on && PL.kind === 'yt' && Date.now() - tap < 2500 && !document.hidden) stop() }, 900) });
+}
 PL.airKey = () => taste.get('okey', '') || deskKey();
 PL.on('ended', () => { playing = null; S.my ? MY.next() : S.room ? ROOMS.over() : poll() });
 PL.on('remote', k => { if (PL.kind === 'air') k === 'play' ? S.on || listen() : stop() });   /* the lock screen */
