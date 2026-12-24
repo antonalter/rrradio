@@ -54,7 +54,7 @@ const EMB = {
 const emb = (k, cls = 'em') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${EMB[k]}"/></svg>`;
 const EMBP = {}; const embPath = k => EMBP[k] || (EMBP[k] = new Path2D(EMB[k]));
 const cssv = n => getComputedStyle(document.body).getPropertyValue(n).trim();
-const station = k => S.data && S.data.stations.find(s => s.id === (k || S.ch));
+const station = k => S.room && (!k || k === 'taste') ? S.room : S.data && S.data.stations.find(s => s.id === (k || S.ch));
 const step = n => LINE[(LINE.indexOf(S.ch) + n + LINE.length) % LINE.length];
 
 /* ================= radio data ================= */
@@ -62,7 +62,7 @@ async function poll() {
   try {
     const d = await fetch(API + '/api/stations', { cache: 'no-store' }).then(r => r.json());
     const before = station() && station().now && station().now.id;
-    S.data = d; if (S.my) return;
+    S.data = d; if (S.my || S.room) return;
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
     if (now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
@@ -88,19 +88,20 @@ function upcoming(k) {
 const PL = window.RRPlay; let playing = null;
 PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
 PL.airKey = () => taste.get('okey', '') || deskKey();
-PL.on('ended', () => { playing = null; S.my ? MY.next() : poll() });
+PL.on('ended', () => { playing = null; S.my ? MY.next() : S.room ? ROOMS.over() : poll() });
 PL.on('remote', k => { if (PL.kind === 'air') k === 'play' ? S.on || listen() : stop() });   /* the lock screen */
 PL.on('error', x => {
   if (!S.on) return;
   if (x && x.svc === 'air') { stop(); toast(x.code === 'tap' ? 'Tap play once more' : x.code === 'key' ? 'The key was not accepted. Settings, Owner' : 'The radio server does not answer. Try again in a minute'); return }
   if (S.my) { MY.next(true); return }
+  if (S.room) { ROOMS.over(true); return }
   toast('This record cannot be played here · the next one comes on its own');
 });
 const nowOn = () => S.my ? MY.now() : (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
-  const n = nowOn(); if (!S.on || !n) return;
-  if (S.air && !S.my) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
+  const n = nowOn(); if (!S.on || !n || n.none) return;
+  if (S.air && !S.my && !S.room) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
   const key = (S.my ? 'my' : S.ch) + '|' + n.id; if (playing === key) return; playing = key;
   PL.follow($('.art'));
   const at = Math.max(0, Date.now() / 1e3 - n.started);
@@ -110,10 +111,10 @@ async function tune() {
 function listen() {
   if (!S.ch) return;
   S.on = true; S.t0 = Date.now(); if (S.my) MY.resume(); ppIcon();
-  playing = null; tune();
+  playing = null; if (S.room) ROOMS.wake(); tune();
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
-function stop() { if (S.my) MY.hold(); PL.pause(); playing = null; S.on = false; ppIcon() }
+function stop() { if (S.my) MY.hold(); PL.pause(); playing = null; S.on = false; ppIcon(); if (S.room) ROOMS.poll() }
 /* YouTube's player stands in the scene only while it plays: the cover hangs on the wall until then, and again on pause.
    While it stands there nothing may lie over it, so the story, the sheets and the map open beside it or under it (--pr, --pb) */
 function screen_() {
@@ -173,9 +174,9 @@ const MY = {
   },
   got(r) { this.ok = !!r.on; this.set = !!r.set; this.line = r.on && r.line || null; if (r.on) this.take(r); else this.q = [] },
   /* true when the listener was on the own line last time, or a link leads to it */
-  start() {
-    if (EMBED) return false; const link = /[?&]my=1/.test(location.search), want = link || store.get('my', false);
-    this.ask({ do: 'next' }).then(r => { if (!r) { if (want) toast('Your line does not answer. Here is the city, live'); return } this.got(r); if (this.q.length && want) { this.turn(true); store.set('first', 1); $('.first').classList.remove('on') } else if (link && this.set) BLD.open(); else if (!r.on) store.set('my', false); mode() });
+  start(room) {
+    if (EMBED) return false; const link = /[?&]my=1/.test(location.search), want = !room && (link || store.get('my', false));
+    this.ask({ do: 'next' }).then(r => { if (!r) { if (want) toast('Your line does not answer. Here is the city, live'); return } this.got(r); if (this.q.length && want) { this.turn(true); store.set('first', 1); $('.first').classList.remove('on') } else if (link && this.set && !room) BLD.open(); else if (!r.on) store.set('my', false); mode() });
     return want;
   },
   turn(on, stay = true) {
@@ -224,12 +225,12 @@ function paint() {
   wear();
   document.body.style.setProperty('--acc', col(S.ch)); document.body.style.setProperty('--deepc', DEEP());
   $$('.line .nd').forEach(n => { const on = n.dataset.k === S.ch; n.classList.toggle('on', on); on ? n.setAttribute('aria-current', 'true') : n.removeAttribute('aria-current') });
-  rail && rail.draw({ at: S.micro || S.ch, open: LINE.flatMap(k => grown().stops[k].map(x => x.id)), t: theme() });
+  rail && rail.draw({ at: S.room ? S.ch : S.micro || S.ch, open: LINE.flatMap(k => grown().stops[k].map(x => x.id)), t: theme() });
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = cssv('--bg') || '#060607';
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
 /* the line above the title */
-function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><button class="mye" data-act="build">change</button>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${spotTag()}` + MY.button() }
+function mode() { $('.mode').innerHTML = S.room ? ROOMS.mode() : S.my ? '<i></i><b>My line</b><button class="mye" data-act="build">change</button>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${spotTag()}` + ROOMS.button() + MY.button() }
 function spotTag() { if (metro && metro.now !== nowSpot()) metro.set({ now: nowSpot() }); const p = S.micro ? RRGrow.place(S.micro) : spotOf(nowOn()); return p ? `<button class="spot" data-act="spot" data-id="${p.id}" title="${S.micro ? 'You are here' : 'This record belongs to ' + esc(p.name)}">${S.micro ? '' : 'from '}${esc(p.name)} ›</button>` : '' }
 let shown = null;
 function showTrack(force) {
@@ -263,7 +264,7 @@ function small(n) {
 }
 function progress() {
   const n = nowOn(); if (!n) return;
-  if (S.my) MY.clock(n);
+  if (S.my) MY.clock(n); else if (S.room) ROOMS.clock(n);
   const dur = n.dur || 0, el = S.my && !S.on ? n.pos : Date.now() / 1e3 - n.started;
   $('.prog b').style.width = (dur ? clamp(el / dur) * 100 : 0) + '%'; $('.p0').textContent = mmss(el); $('.p1').textContent = mmss(dur);
 }
@@ -331,11 +332,11 @@ function like() {
   const n = nowOn(); if (!n) return; let L = taste.get('likes', []); const on = !isKept(n);
   if (on) L.unshift({ id: n.id, a: n.artist, t: n.title, st: S.ch, yt: n.yt || '', src: 'city', ts: Date.now() }); else L = L.filter(l => !(l.id === n.id || (nm(l.a) === nm(n.artist) && nm(l.t) === nm(n.title))));
   taste.set('likes', L); learn(n, on ? 'keep' : 'unkeep'); signal(on ? 'like' : 'unlike'); $('.lk').classList.toggle('on', on); $('.lk').setAttribute('aria-pressed', on);
-  if (S.my && on) MY.say('like'); toast(on ? S.my ? '♥ Kept · more of this comes next' : '♥ Kept · the station will remember' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
+  if (on) S.my ? MY.say('like') : S.room && ROOMS.say('like'); toast(on ? S.my ? '♥ Kept · more of this comes next' : S.room ? '♥ Kept · it stays in this room' : '♥ Kept · the station will remember' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
 }
 const ACT = {
   play: () => S.on ? stop() : listen(), like, air: () => air(($('.okey') || {}).value),
-  notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } toast('Less of this on ' + ST[S.ch].short) },
+  notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } if (S.room) { ROOMS.say('miss'); toast('Noted · less of this in the room'); return } toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
   my: () => S.my || MY.q.length ? MY.turn(!S.my) : BLD.open(), build: () => BLD.open(), queue: sheetQueue, read: sheetRead, map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
   view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); if (S.view !== 'place' && S.micro) { S.micro = null; paint(); mode() } viewLabel() },
@@ -359,7 +360,7 @@ const home = id => String(id).split('/')[0];
 /* Anton, 24.12.2026: six main stations are free, Deepot and all small stations belong to Deepot. Keys are not sold yet, so for now the owner's key opens them */
 const HUB = RRGrow.HUB, paid = () => !!(taste.get('okey', '') || deskKey());
 /* which small station the record belongs to, by its genres: everybody may see it */
-const spotOf = n => { if (!n || S.my) return null; const id = RRGrow.match({ st: S.ch, artist: n.artist, tags: mbCache[n.artist] || [] }); return id && RRGrow.place(id) };
+const spotOf = n => { if (!n || S.my || S.room) return null; const id = RRGrow.match({ st: S.ch, artist: n.artist, tags: mbCache[n.artist] || [] }); return id && RRGrow.place(id) };
 /* a small station is a place to look at: it has no air of its own, the music stays the air of the station it belongs to */
 function visit(id) {
   if (!paid()) { signal('paid', { id }); sheetDeepot(`${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.`); return }
@@ -369,6 +370,7 @@ function go(k) {
   if (S.micro && home(S.micro) !== k) S.micro = null;
   if (k === HUB && !paid()) { signal('paid', { id: k }); sheetDeepot(); return }
   if (S.my && k && ST[k]) { MY.turn(false, k === S.ch); if (k === S.ch) return }
+  if (S.room && k && ST[k]) { ROOMS.leave(k); if (k === S.ch) { showTrack(true); if (S.on) tune(); return } }
   if (!k || k === S.ch || S.ride) return;
   heard(false); closeSheet(); face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
@@ -568,9 +570,9 @@ function grown() {
   const ev = L.filter(s => DO(s) && s.artist && ST[s.st]).map(s => ({ t: day(s.t), st: s.st, do: DO(s), artist: s.artist, tags: mbCache[s.artist] || [] })), m = RRGrow.grow(ev, day(Date.now())); grew = { key, m }; return m;
 }
 function openMap(id) {
-  closeSheet(); closeInfo(); if (metro) metro.destroy(); mapOpen = true; $('.plan').classList.add('on'); signal('map'); const at = S.micro || S.ch, n = store.get('seen', []).length; $('.pass').textContent = `you are at ${ST[S.ch].name} · ${n} of 7 stations visited`;
+  closeSheet(); closeInfo(); if (metro) metro.destroy(); mapOpen = true; $('.plan').classList.add('on'); signal('map'); const at = S.room ? S.ch : S.micro || S.ch, n = store.get('seen', []).length; $('.pass').textContent = `you are at ${ST[S.ch].name} · ${n} of 7 stations visited`;
   /* one tap and you are on the way. With the key the map stays open at a main station, so that a small one can follow; else it closes on arrival */
-  const ride = id => S.ride && S.ride.to !== home(id) ? setTimeout(() => ride(id), 250) : id.includes('/') ? visit(id) : id === S.ch && S.micro ? (S.micro = null, paint(), mode()) : go(id);
+  const ride = id => S.ride && S.ride.to !== home(id) ? setTimeout(() => ride(id), 250) : id.includes('/') ? visit(id) : id === S.ch && S.micro && !S.room ? (S.micro = null, paint(), mode()) : go(id);
   metro = new RRMetro($('.mh'), { at, full: paid(), hubKey: true, onArrive: id => { if (id.includes('/') || !paid()) closeMap(); ride(id) }, onLeave: closeMap, onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.` : '') } });
   metro.set({ map: grown(), at, now: nowSpot() }); if (id) metro.focus(id); if (TG) try { TG.BackButton.show() } catch (e) { }
 }
@@ -582,7 +584,7 @@ function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML =
 function closeSheet() { $('.sheet').classList.remove('on'); if (TG && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 function sheetQueue() {
   const L = upcoming().slice(0, 4);
-  sheet(`<h3>Coming up · ${S.my ? 'My line' : ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">${t.eta == null ? '' : 'in ' + mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
+  sheet(`<h3>Coming up · ${S.my ? 'My line' : S.room ? esc(S.room.name) : ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">${t.eta == null ? '' : 'in ' + mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}${ROOMS.row()}
    <h4>In the city now</h4>${LINE.filter(k => k !== S.ch).map(k => { const s = station(k); return `<button class="row" data-go="${k}" >${emb(k)}<div><b>${esc(s && s.now ? s.now.title : '—')}</b><small>${esc(s && s.now ? s.now.artist : '')} · ${ST[k].short}</small></div><span class="m">›</span></button>` }).join('')}`);
 }
 /* the artist page, as in the extension: the name huge, the story sentence by sentence, where to listen, then the whole article */
@@ -625,7 +627,7 @@ function sheetSettings() {
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['signal', 'Signal']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live, now</b><small>one air for everyone, no skips</small></div><span class="m">›</span></button>
-   ${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button><p class="cred">Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bone lengths: MakeHuman, CC0.</p>
+   ${ROOMS.on ? '<button class="row" data-act="rooms"><div><b>Rooms</b><small>your own place in Deepot, and other people’s</small></div><span class="m">›</span></button>' : ''}${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button><p class="cred">Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bone lengths: MakeHuman, CC0.</p>
    <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}
    ${S.admin ? `<h4>Admin</h4><button class="row" data-act="admin"><div><b>Panel</b><small>signals, air</small></div><span class="m">›</span></button>` : ''}`);
 }
@@ -642,13 +644,13 @@ const MONUMENT = (() => {
 function sheetDeepot(lead) {
   const arr = upcoming('fresh').slice(0, 5), radar = LINE.filter(k => k !== 'fresh').map(k => [k, station(k)]).filter(x => x[1] && x[1].now);
   sheet(`<div class="metal">${MONUMENT}<div class="mk">rrradio city · the last stop</div><h3 style="margin:8px 0 6px">Diggers Depot</h3><div class="lead">${esc(lead || 'The city was built for this: diggers’ finds, every arrival and your own depth. Not just your taste, a depot of people who dig.')}</div></div>
-   <h4>Depth</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<div><b>${n}${i >= 3 ? ' ◆' : ''}</b><small>${d}</small></div>`).join('')}</div><p class="small">Depth belongs to your own radio in the browser extension. The city is live, the same for everyone.</p>
+   ${ROOMS.on && paid() ? '<button class="row" data-act="rooms"><div><b>Rooms</b><small>make your own, or see what others keep</small></div><span class="m">›</span></button>' : ''}<h4>Depth</h4><div class="depth">${DEPTHS.map(([n, , d], i) => `<div><b>${n}${i >= 3 ? ' ◆' : ''}</b><small>${d}</small></div>`).join('')}</div><p class="small">Depth belongs to your own radio in the browser extension. The city is live, the same for everyone.</p>
    <h4>Arrivals · in the queue</h4>${arr.map(t => `<div class="row">${emb('fresh')}<div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>Arrivals are updating…</p>'}
    <h4>Diggers’ radar · in the city now</h4>${radar.map(([k, s]) => `<button class="row" data-go="${k}" >${emb(k)}<div><b>${esc(s.now.artist)}</b><small>${esc(s.now.title)} · ${ST[k].short}</small></div><span class="m">›</span></button>`).join('')}
    <h4>What Deepot gives you</h4><div class="dp">
     <div><b>Your own radio</b>tune it tag by tag and genre by genre, your own queue</div><div><b>Void</b>the deepest finds, far from your sound</div>
     <div><b>Your crate</b>every heart kept, out as a file in one click</div><div><b>Your month</b>what you found, what grew, where you went</div>
-    <div><b>Artist stories</b>with sources, news from your artists</div><div><b>As much as you like</b>Not the vibe and day retunes</div></div>
+    <div><b>Artist stories</b>with sources, news from your artists</div>${ROOMS.on ? '<div><b>Rooms</b>your own place with your records, that finds new ones by itself</div>' : ''}<div><b>As much as you like</b>Not the vibe and day retunes</div></div>
    <h4>Price · plain and fair</h4><div class="price"><a class="hl" href="${LANDING}#depot" target="_blank" rel="noopener"><b>€3</b><small>first 3 months, then from €3</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€33</b><small>a year</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€59</b><small>for life</small></a></div>
    <p style="font-size:13px;color:var(--mut);margin-top:12px">The six main stations are always free, live. Paid through Lemon Squeezy in euros, cancel in one click, 14-day refund. Can’t spare €3? Write to us and we’ll send a key.</p>`);
 }
@@ -685,7 +687,7 @@ document.body.dataset.t = store.get('theme2', '').replace('blue', 'signal');
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
 wear(); ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (S.air) PL.airReady(); else PL.warm(); airByDesk();
 const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', EMBED);   /* the first screen of the site's home page */
-poll().then(() => MY.start() || EMBED || firstRun()); setInterval(poll, 10000);
+poll().then(() => { const room = !EMBED && ROOMS.start(); return MY.start(room) || room || EMBED || firstRun() }); setInterval(poll, 10000);
 /* a link to a station (#clock), and the stop cards of the home page around the embedded app */
 const goHash = () => { const k = location.hash.slice(1); if (ST[k]) S.ch ? go(k) : store.set('ch', k) }; goHash(); addEventListener('hashchange', goHash);
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return;

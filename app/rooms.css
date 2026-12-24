@@ -1,0 +1,18 @@
+/* rooms in Deepot (rooms.js) */
+.rml{margin:0 0 10px;color:var(--mut2);font-size:14px;line-height:1.45}.rml.note{padding:12px 14px;border:1px solid color-mix(in srgb,var(--fg) 22%,transparent)}
+.rmg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+.rmc{display:block;text-align:left;min-width:0}.rmc img,.rmp img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}
+.rmc b{display:block;margin-top:9px;font-weight:500;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}.rmc small{display:block;margin-top:2px;color:var(--mut);font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmc .lv{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--acc)}
+.rmc.new span{display:grid;place-items:center;aspect-ratio:8/5;border:1px dashed color-mix(in srgb,var(--fg) 45%,transparent);font-size:34px;font-weight:200}
+.rmp .big{position:relative}.rmp .big .btn{position:absolute;right:10px;bottom:10px;height:40px;padding:0 16px;font-size:14px;background:var(--bg);color:var(--fg)}
+.rmk{display:flex;gap:8px;margin:10px -22px 16px;padding:3px 22px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}.rmk::-webkit-scrollbar{display:none}
+.rmk button{flex:none;width:92px;text-align:left}.rmk small{display:block;margin-top:5px;font-size:12px;color:var(--mut)}.rmk .on img{outline:2px solid var(--acc);outline-offset:1px}.rmk .on small{color:var(--fg)}
+.rmf{display:block;margin:0 0 14px}.rmf span{display:block;margin-bottom:6px;font-size:13px;color:var(--mut2)}
+.sheet :is(.rmf input,.rms input,.rmt textarea,.rmu){width:100%;min-width:0;height:48px;padding:0 14px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:0;background:none;color:var(--fg);font:400 16px var(--body);user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none}
+.sheet .rmt textarea{height:auto;padding:12px 14px;margin:10px 0;touch-action:pan-y;resize:vertical}.sheet :is(.rmf,.rms,.rmt,.rmu) :is(input,textarea):focus-visible{outline:2px solid var(--acc);outline-offset:1px}.sheet ::placeholder{color:var(--mut);opacity:1}
+.rms{display:flex;gap:8px;margin:10px 0}.rms .btn{flex:none;height:48px}.rmt{margin:4px 0 12px;font-size:14px}.rmt summary{padding:10px 0;cursor:pointer}.rmt .btn,.rmw{height:44px;font-size:14.5px}
+.rma{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.rma .btn{height:46px;padding:0 20px;font-size:15px}
+.sheet .row>div{min-width:0;overflow-wrap:anywhere}.sheet .row>.ib{flex:none;width:44px;height:44px;margin:-8px -8px -8px auto;font-size:22px;font-weight:300}.sheet .row>.m+.ib{margin-left:0}
+.rmgo,.rmx{width:100%;margin-top:18px}.rmx{height:auto;min-height:46px;margin-top:10px;font-size:14.5px;box-shadow:none;color:var(--mut2)}.btn.wait{opacity:.5}
+.sheet [hidden]{display:none!important}

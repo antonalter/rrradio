@@ -8,7 +8,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:300 16px/1.5 var(--body);overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-#app{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;background:var(--bg);transition:background .6s var(--e)}
+#app{position:fixed;inset:0;overflow:hidden;overflow:clip;user-select:none;-webkit-user-select:none;touch-action:none;background:var(--bg);transition:background .6s var(--e)}
 /* ---------- place ---------- */
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.08) translateY(-1%)}}
 /* ---------- the ride ---------- */
@@ -251,6 +251,7 @@ body.light .logo img{filter:invert(1) hue-rotate(180deg)}
 /* beside the player, or under it */
 #app.screen:not(.beside) :is(.info,.sheet,.plan,.first){top:var(--pb);bottom:0;height:auto;max-height:none}
 #app.screen.beside :is(.info,.sheet,.plan,.first){left:var(--pr);width:auto;margin-left:0}
+html.pages #app.screen.beside .sheet{max-height:100%}   /* a long sheet on a phone on its side scrolls instead of growing out of the top */
 #app.screen .info{padding-top:24px}#app.screen .info .ix{position:sticky;float:right;top:0;right:0}
 #app.screen :is(.info,.plan,.sheet){border-radius:0}#app.screen .pass{display:none}
 .txt{grid-area:1/1;min-width:0;align-self:end}
@@ -355,7 +356,7 @@ body.light .prog b{background:var(--fg)}
 .mode .spot{min-width:0;height:28px;padding:0;border:0;background:none;color:var(--fg);font:inherit;letter-spacing:.05em;text-transform:none;overflow:hidden;text-overflow:ellipsis;position:relative}.mode b{flex:0 1 auto}
 .mode .mye{flex:none;position:relative;font:inherit;letter-spacing:inherit;text-transform:none;color:var(--mut2);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.mode .mye::after{content:"";position:absolute;inset:-14px -8px}
 /* laying your own line (rrbuild.js): yours on top, the seven of the city below, all at once on a phone */
-.bld{position:absolute;inset:0;z-index:28;display:flex;flex-direction:column;padding:calc(var(--sat) + 14px) 0 calc(var(--sab) + 14px);background:var(--bg);opacity:0;visibility:hidden;transition:opacity .3s var(--e),visibility 0s .3s;touch-action:pan-y;overflow:hidden}
+.bld{position:absolute;inset:0;z-index:28;display:flex;flex-direction:column;padding:calc(var(--sat) + 14px) 0 calc(var(--sab) + 14px);background:var(--bg);opacity:0;visibility:hidden;transition:opacity .3s var(--e),visibility 0s .3s;touch-action:pan-y;overflow:hidden;overflow:clip}
 .bld.on{opacity:1;visibility:visible;transition:opacity .3s var(--e),visibility 0s}
 .bld>:not(.bl,.bw){width:100%;max-width:600px;margin-inline:auto}
 .bld header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;min-height:44px}

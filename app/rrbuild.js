@@ -99,7 +99,7 @@ const BLD = {
   },
   done() {
     const L = MY.line, e = this.el(); this.view = 'done';
-    e.innerHTML = `<header><h2>Your line is open</h2><button class="ib" data-b="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="bl"></div><div class="bd">${L.dirs.slice(0, 4).map(([n, w], i) => `<div style="--w:${w}%;--i:${i}"><b>${esc(n || 'mixed')}</b><span>${w}</span></div>`).join('')}</div><p class="bh">How far from what you know</p><div class="seg">${this.far.map((n, i) => `<button data-n="${i}" class="${L.layer === i ? 'on' : ''}">${n}</button>`).join('')}</div><p class="bf"></p><footer><button class="btn pri" data-b="ride">Ride</button><div class="bm"><button class="bx" data-b="again">change the stops</button></div></footer>`;
+    e.innerHTML = `<header><h2>Your line is open</h2><button class="ib" data-b="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="bl"></div><div class="bd">${L.dirs.slice(0, 4).map(([n, w], i) => `<div style="--w:${w}%;--i:${i}"><b>${esc(n || 'mixed')}</b><span>${w}%</span></div>`).join('')}</div><p class="bh">How far from what you know</p><div class="seg">${this.far.map((n, i) => `<button data-n="${i}" class="${L.layer === i ? 'on' : ''}">${n}</button>`).join('')}</div><p class="bf"></p><footer><button class="btn pri" data-b="ride">Ride</button><div class="bm"><button class="bx" data-b="again">change the stops</button></div></footer>`;
     this.line(); this.first();
   },
   first() { const f = this.el().querySelector('.bf'); if (f) f.innerHTML = '<small>First on the line</small>' + MY.q.slice(0, 3).map(n => `<b>${esc(n.artist)}</b>`).join('') },
