@@ -7,7 +7,7 @@
   const NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse' }, LV = { club: 0, global: 1, clock: 1, tube: 2, cellar: 2, fresh: 3 };
   const LISTS = await fetch('../game/tracks.json').then(r => r.json()), times = RRMe.visit(); await Promise.race([A.start(LISTS), new Promise(r => setTimeout(r, 2500))]);
   RRColor.use(RRColor.THEMES.night); const col = k => RRColor.level(LV[k] == null ? 3 : LV[k]), st = id => id.split('/')[0], cv = $('#scn');
-  let main = true, ch = A.main(), micro = A.place(ch), rec = null, on = false, started = false, ride = null, stayed = 0, rows = [], own = false, sounding = '', mine = false, queue = [];
+  let main = true, ch = A.main(), micro = A.place(ch), rec = null, on = false, started = false, ride = null, stayed = 0, rows = [], own = false, sounding = '', shown = '', over = '', mine = false, queue = [];
   if (q.get('at') && NAME[st(q.get('at'))]) { micro = q.get('at'); ch = st(micro); main = false; stayed = 1e9 }
   const G = RRStage({ canvas: cv, stage: $('#stage'), name: k => NAME[k] || k, col, lv: k => ['Core', 'Orbit', 'Drift', 'Void'][LV[k]], line: ['fresh', 'tube', 'global', 'club', 'clock', 'cellar', 'taste'], words: () => rec ? [rec.a, rec.t] : ['rrradio'], lite: Math.min(innerWidth, innerHeight) < 600 });
 
@@ -16,13 +16,14 @@
 
   /* ---------- the sound: the record that is on, from the second it is at ---------- */
   function mineNext(first) { if (rec && !first && rec.from === 'me') RRMe.learn(rec, Math.min(1, (Date.now() / 1e3 - rec.started) / (rec.dur || 200))); while (queue.length < 6) queue.push(RRMe.pick(LISTS, queue[queue.length - 1] || rec)); const n = queue.shift(); queue.push(RRMe.pick(LISTS, queue[queue.length - 1])); n.started = Date.now() / 1e3; rec = n; goto(n.p); sync(true) }
-  function sync(force) {
-    if (mine && rec.dur && Date.now() / 1e3 - rec.started > rec.dur + 90) return mineNext(); const n = mine ? rec : A.now(ch), key = ch + '|' + n.id; if (!force && key === sounding) return; rec = n; P.track(A.feel(ch, n)); rows = [n, ...(mine ? queue.slice(0, 5) : [1, 2, 3, 4, 5].map(i => A.next(ch, i)))]; $('#keep').setAttribute('aria-pressed', RRMe.kept(n)); $('#title').textContent = n.t; $('#by').textContent = `${n.a}${n.y ? `, ${n.y}` : ''}`;
+  let quiet = 0; function sync(force) {
+    if (mine && rec.dur && Date.now() / 1e3 - rec.started > rec.dur + 90) return mineNext(); const n = mine ? rec : A.now(ch), key = ch + '|' + n.id; if (!force && (key === (on ? sounding : shown) || key === over)) return; over = ''; shown = key; rec = n; if (started) doors(); P.track(A.feel(ch, n)); rows = [n, ...(mine ? queue.slice(0, 5) : [1, 2, 3, 4, 5].map(i => A.next(ch, i)))]; $('#keep').setAttribute('aria-pressed', RRMe.kept(n)); $('#title').textContent = n.t; $('#by').textContent = `${n.a}${n.y ? `, ${n.y}` : ''}`;
     if (!on) return; sounding = key; if (own && !mine && rec.from === 'core' && rec.src !== 'yt') { const m = { id: n.id, title: n.t, artist: n.a, album: 'rrradio' }; PL.kind === 'air' && PL.st === ch ? PL.airMeta(m) : (PL.st = ch, PL.air(ch, m)); $('#player').hidden = true; return }
-    $('#player').hidden = false; PL.follow($('#player')); PL.load({ id: n.id, a: n.a, t: n.t, yt: n.yt }, Math.max(0, Date.now() / 1e3 - n.started), true);
+    $('#player').hidden = false; PL.follow($('#player')); clearTimeout(quiet); quiet = setTimeout(() => { if (on && !PL.showing()) hint('YouTube does not open here, so the ride is silent', 9) }, 12000); PL.load({ id: n.id, a: n.a, t: n.t, yt: n.yt }, Math.max(0, Date.now() / 1e3 - n.started), true);
   }
-  function power(x) { on = x; if (x) sync(true); else { PL.pause(); sounding = '' } $('#play').classList.toggle('off', !x); $('#play').setAttribute('aria-label', x ? 'Stop' : 'Listen') }
-  let fails = 0; PL.on('ended', () => { if (mine) return mineNext(); sounding = ''; setTimeout(sync, 300) }); PL.on('needtap', () => hint('Tap the screen once', 9)); PL.on('state', s => { if (s === 'playing') { fails = 0; if (!on) PL.pause() } });
+  function power(x) { on = x; if (x) { sync(true); awake() } else { PL.pause(); clearTimeout(quiet); sounding = ''; if (lamp) { lamp.release(); lamp = null } } $('#play').classList.toggle('off', !x); $('#play').setAttribute('aria-label', x ? 'Stop' : 'Listen') }
+  let fails = 0, lamp = null; const awake = () => { if (on && navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(l => { lamp && lamp.release(); lamp = l }).catch(() => {}) }; document.addEventListener('visibilitychange', awake);   /* a slideshow must not let the phone go dark */
+  PL.on('ended', () => { if (mine) return mineNext(); over = sounding; sounding = ''; setTimeout(sync, 300) });   /* over before its time: the next one comes with the clock */ PL.on('needtap', () => hint('Tap the screen once', 9)); PL.on('state', s => { if (s === 'playing') { fails = 0; if (!on) PL.pause() } });
   PL.on('error', x => { if (!on || !rec) return; if (x.svc === 'air') { if (x.code !== 'tap') own = false; else hint('Tap Listen once more', 6); sounding = ''; if (x.code === 'tap') power(false); else sync(true); return } if (mine) { if (++fails < 6) mineNext(true); else hint('YouTube does not play these here', 7) } else if (rec.from === 'core') { A.missing(rec); sync(true) } else if (++fails === 1) hint('YouTube does not play this one here. The next comes by itself', 7) });
   PL.on('remote', k => power(k === 'play'));
   /* the owner's key, where the app keeps it: then the sound is the station's own stream, and the picture hears it for real */
@@ -31,7 +32,9 @@
 
   /* ---------- where the picture is ---------- */
   function sign() { const p = RRGrow.place(micro); $('#where').textContent = p ? p.name : NAME[ch]; $('#mood').textContent = NAME[ch]; document.documentElement.style.setProperty('--ring', col(ch)); $('#live').setAttribute('aria-pressed', main && !mine); $('#mine').setAttribute('aria-pressed', mine); $('#next').hidden = $('#keep').hidden = !mine }
-  function goto(id) { if (id === micro) return; const k = st(id); if (k !== ch) { ch = k; ride = k; if (started) mark($('#mark2')) } micro = id; sign(); doors(); sheet(); sync() }
+  /* for the small sounds of a way (rr-move on window): { step: 'train' | 'walk' | 'arrive' | 'door', from, to, playing } */
+  let leg = '', way = ['', '']; const tell = s => { leg = s; dispatchEvent(new CustomEvent('rr-move', { detail: { step: s, from: way[0], to: way[1], playing: on } })) };
+  function goto(id) { if (id === micro) return; const k = st(id); if (started) { way = [micro, id]; tell(k === ch ? 'walk' : 'train') } if (k !== ch) { ch = k; ride = k; if (started) mark($('#mark2')) } micro = id; sign(); doors(); sheet(); sync() }
   const visit = (id, forMe) => { if (mine) { rec && RRMe.learn(rec, .3); RRMe.look(id, 60); queue = []; const t = RRMe.pick({ [id]: LISTS[id] }); queue.push(t); mineNext(true); return } if (forMe) { main = main && st(id) === ch; stayed = performance.now() } goto(id); sign() }, home = () => { const was = mine; mine = false; main = true; stayed = 0; const k = A.main(); goto(A.place(k)); sign(); if (was) { sounding = ''; sync(true) } };
   function forYou() { if (mine) return; mine = true; main = false; queue = []; sign(); hint(times > 1 ? `Visit ${times}. It goes where you like it` : 'It learns where you like to stay. Only this browser knows', 7); mineNext(true) }
   /* nobody touches anything: the picture follows the common course */
@@ -53,7 +56,7 @@
   $('#enter').onclick = () => { if (started) return; started = true; gyro(); $('#door').classList.add('gone'); $('footer').hidden = false; power(true); hint(touch ? 'Drag to look around. Hold to step closer' : 'Drag to look around, W A S D to walk', 7) };
 
   /* ---------- the whole circle: a finger, the mouse, the phone itself. Hold to walk ---------- */
-  const TAU = Math.PI * 2, LK = window.RRLook = { yaw: 0, pitch: 0, x: 0, z: 0, f: 0 }, my = { yaw: 0, pitch: 0 }, gy = { on: false, yaw: 0, pitch: 0, y0: 0, p0: 0 }, near = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI, tip = p => Math.max(-1.35, Math.min(1.35, p));
+  const TAU = Math.PI * 2, LK = window.RRLook = { yaw: 0, pitch: 0, x: 0, z: 0, f: 0, fine: 1 }, my = { yaw: 0, pitch: 0 }, gy = { on: false, yaw: 0, pitch: 0, y0: 0, p0: 0 }, near = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI, tip = p => Math.max(-1.35, Math.min(1.35, p));
   const keys = new Set(), K = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 }; let g = null, idle = 0, held = 0, drift = 0, step = 0, wheel = 0;
   const busy = () => { idle = 0; stayed = Math.max(stayed, performance.now()) };
   function sensor(e) {   /* where the back of the phone points, whichever way it is held */
@@ -81,16 +84,16 @@
   const scr = { x: 0, y: 0, up: false }; let side = 1, hung = '';
   function hang(dt, room) {
     const W = innerWidth, H = innerHeight, f = LK.f || W * .62, b = $('#player'), port = W < 700, w = b.offsetWidth, h = b.offsetHeight; if (hung !== micro) { hung = micro; side = -side } const at = port ? .06 * side : -.62 * (side < 0 ? 1 : -1), dy = near(at - (room ? LK.yaw : LK.yaw * .4)), ay = port ? .7 : -.2;
-    const X = Math.abs(dy) > 1.3 ? Math.sign(dy) * 1e4 : Math.tan(dy) * f, foot = $('footer').offsetHeight || 90, x = Math.max(14, Math.min(W - w - (port ? 14 : 76), W / 2 + X - w / 2)), y = Math.max(66, Math.min(Math.max(66, H - h - foot - (port ? 116 : 14)), H / 2 - Math.tan(tip(ay - LK.pitch) * .9) * f - h / 2)), u = scr.up ? Math.min(1, dt * 5) : 1; scr.up = w > 0; scr.x += (x - scr.x) * u; scr.y += (y - scr.y) * u; b.style.transform = `translate(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px)`; if (!b.hidden) PL.follow(b);
+    const list = !$('#sheet').hidden, X = list ? -1e4 : Math.abs(dy) > 1.3 ? Math.sign(dy) * 1e4 : Math.tan(dy) * f, foot = $('footer').offsetHeight || 90, x = Math.max(14, Math.min(W - w - (port ? 14 : 76), W / 2 + X - w / 2)), y = list && port ? 66 : Math.max(66, Math.min(Math.max(66, H - h - foot - (port ? 116 : 14)), H / 2 - Math.tan(tip(ay - LK.pitch) * .9) * f - h / 2)), u = scr.up ? Math.min(1, dt * 5) : 1; scr.up = w > 0; scr.x += (x - scr.x) * u; scr.y += (y - scr.y) * u; b.style.transform = `translate(${scr.x.toFixed(1)}px,${scr.y.toFixed(1)}px)`; if (!b.hidden) PL.follow(b);
     const S = b.hidden || !w ? null : [scr.x - 8, scr.y - 8, scr.x + w + 8, scr.y + h + 8]; for (const d of D) { if (!d.w) d.w = d.b.offsetWidth; const a = near(d.yaw - LK.yaw), x = W / 2 + Math.tan(a) * f, r = [x - 34, 0, x - 34 + d.w, 0]; let y = H / 2 - Math.tan(tip((port ? 0 : .14) - LK.pitch)) * f; const on = () => S && r[0] < S[2] && r[2] > S[0] && y - 34 < S[3] && y + 34 > S[1]; if (on()) y = port ? S[3] + 44 : S[1] - 38; const see = started && room && Math.abs(a) < 1.2 && r[2] > 0 && r[0] < W - 40 && y > 90 && y < H - foot - 34 && !on(); d.b.classList.toggle('on', !!see); d.b.tabIndex = see ? 0 : -1; if (Math.abs(a) < 1.2) d.b.style.transform = `translate(${(x - 34).toFixed(1)}px,${(y - 34).toFixed(1)}px)` }
     const tall = $('#hint'); if (port) tall.style.top = S ? S[3] + 6 + 'px' : ''; else tall.style.top = '';
   }
 
   /* ---------- the air: dust and spray in the wind, slow in a hall, a rush in the tunnel ---------- */
-  const air = $('#air'), ax = air.getContext('2d'), N = calm ? 0 : innerWidth < 700 ? 70 : 150, R = Math.random, M = Array.from({ length: N }, () => [R() * 2 - 1, R() * 2 - 1, R() * 3 + .2, R()]); let AW = 0, AH = 0, rush = 0;
+  const air = $('#air'), ax = air.getContext('2d'), N = calm ? 0 : innerWidth < 700 ? 70 : 150, R = Math.random, M = Array.from({ length: N }, () => [R() * 2 - 1, R() * 2 - 1, R() * 3 + .2, R()]); let AW = 0, AH = 0, rush = 0, dust = 1;
   function blow(dt) {
     const d = Math.min(1.5, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (AW !== W || AH !== H) { AW = W; AH = H; air.width = W * d; air.height = H * d; ax.setTransform(d, 0, 0, d, 0, 0) } ax.clearRect(0, 0, W, H); if (!N) return; const t = P.flow, f = H * .7, side = P.wind * .22, fwd = .05 + rush * 2.6 + P.bass * .12; ax.strokeStyle = col(ch); ax.lineCap = 'round';
-    for (const p of M) {
+    for (let i = 0, n = N * dust; i < n; i++) { const p = M[i];
       const [x, y, z, s] = p, ex = Math.sin(y * 3.1 + t * .9 + s * 6) * .5 + Math.sin(z * 2.3 - t * 1.7 + s * 9) * .35, ey = Math.cos(x * 2.7 - t * .8 + s * 6) * .4 - .15; p[0] += (side + ex * (.05 + P.wind * .22)) * dt; p[1] += ey * (.05 + P.wind * .16) * dt; p[2] -= fwd * (.5 + s) * dt; if (p[2] < .12 || Math.abs(p[0]) > 2.6 || Math.abs(p[1]) > 1.8) { p[0] = R() * 3 - 1.5; p[1] = R() * 2.4 - 1.2; p[2] = rush > .2 ? 2 + R() * 1.4 : .4 + R() * 2.8 }
       const X = W / 2 + p[0] / p[2] * f, Y = H / 2 + p[1] / p[2] * f, X0 = W / 2 + x / (z + fwd * .02) * f, Y0 = H / 2 + y / (z + fwd * .02) * f; if (X < -20 || X > W + 20 || Y < -20 || Y > H + 20) continue; const a = Math.min(1, (3.2 - p[2]) * .6) * Math.min(1, (p[2] - .1) * 4); ax.globalAlpha = Math.max(0, a * (.1 + .3 * P.on * (s > .7 ? P.bass * 1.6 + .2 : .5))); ax.lineWidth = Math.min(3, .9 / p[2] + .4); ax.beginPath(); ax.moveTo(X0, Y0); ax.lineTo(X + .1, Y); ax.stroke()
     }
@@ -98,13 +101,15 @@
   }
 
   /* ---------- a frame ---------- */
-  let last = 0, lean = 0; sync(); sign(); doors();
+  let last = 0, lean = 0, beat = '', slow = 16, seen = 0; sync(); sign(); doors();
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; const S = G.state(), room = S.pic === micro && !!S.inside, real = PL.kind === 'air' && !PL.paused();
+    requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+    /* a slow phone gets a coarser hall and less dust, never a jerky one */
+    if (started && !document.hidden && dt < .1) { slow += (dt * 1000 - slow) * .04; if (++seen > 60 && slow > 27 && LK.fine > .5) { LK.fine = Math.max(.5, LK.fine * .82); dust = LK.fine; seen = 0 } } const S = G.state(), room = S.pic === micro && !!S.inside, real = PL.kind === 'air' && !PL.paused();
     rush += ((S.trip ? 1 : !room && started ? .25 : 0) - rush) * Math.min(1, dt * 1.6); P.step(dt, Date.now() / 1e3 - rec.started, on && (real || !PL.paused()), rush); if (real) { const e = PL.energy(now); if (e.on) { P.spec.set(e.spec); P.bass = e.bass; P.breath = .25 + e.bass * .7; P.ring = e.flux * .6 } }
-    gaze(dt, room); { const w = Math.max(-1, Math.min(1, LK.yaw)) * .9; if (!room && Math.abs(S.pan - w) > .004) G.pan((S.pan - w) * innerHeight * .5) } if (S.trip) ride = null;
+    if (leg === 'train' && !ride && !S.trip) tell('arrive'); if (leg && room) { tell('door'); leg = '' } gaze(dt, room); { const w = Math.max(-1, Math.min(1, LK.yaw)) * .9; if (!room && Math.abs(S.pan - w) > .004) G.pan((S.pan - w) * innerHeight * .5) } if (S.trip) ride = null;
     G.draw(now, { k: ride ? S.here : ch, ride, micro, inside: started, open: false, rows, cover, screen: started, prog: rec.dur ? Math.min(1, (Date.now() / 1e3 - rec.started) / rec.dur) : 0, bass: P.bass, spec: P.spec, fg: RRColor.now.fg, bg: RRColor.now.bg, tone: RRColor.now.tone, layers: true, playing: true, real });
-    blow(dt); hang(dt, room); if (!calm) { const b = P.bass, w = P.wind, a = P.flow, tilt = room ? 0 : Math.max(-.16, Math.min(.16, LK.pitch * .3)); lean += (tilt - lean) * Math.min(1, dt * 5); cv.style.transform = `translate(${(Math.sin(a * 1.3) * w * 2.4).toFixed(2)}px,${(Math.cos(a * 1.7) * w * 1.8 + lean * innerHeight).toFixed(2)}px) scale(${(1.016 + b * .012 + Math.abs(lean) * 2).toFixed(4)})` } document.documentElement.style.setProperty('--b', P.bass.toFixed(2));
+    blow(dt); hang(dt, room); if (!calm) { const b = P.bass, w = P.wind, a = P.flow, tilt = room ? 0 : Math.max(-.16, Math.min(.16, LK.pitch * .3)); lean += (tilt - lean) * Math.min(1, dt * 5); cv.style.transform = `translate(${(Math.sin(a * 1.3) * w * 2.4).toFixed(2)}px,${(Math.cos(a * 1.7) * w * 1.8 + lean * innerHeight).toFixed(2)}px) scale(${(1.016 + b * .012 + Math.abs(lean) * 2).toFixed(4)})` } const bb = (Math.round(P.bass * 14) / 14).toFixed(2); if (bb !== beat) document.documentElement.style.setProperty('--b', beat = bb);
   }
   $('header a').innerHTML = RRLOGO_MARK; mark($('#mark')); requestAnimationFrame(frame);
   window.CRUISE = { G, visit, home, my, scr, get on() { return on }, get micro() { return micro }, get rec() { return rec }, get main() { return main }, get mine() { return mine } };
