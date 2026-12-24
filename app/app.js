@@ -156,23 +156,26 @@ async function air(key) {
 /* the owner who opened the desk in this browser needs no second key; switched off by hand, it stays off */
 async function airByDesk() { const k = deskKey(); if (S.air || !k || store.get('air', null) !== null) return; if (await checkKey(k) === 200 && !S.air) { taste.set('okey', k); await PL.airReady(); setAir(true) } }
 
-/* ================= My line: the personal air, set up in the bot chat (radio/tgline.py) =================
-   Only inside Telegram, whose signature tells the server whose line it is. Linear like the city: no skip, no rewind.
+/* ================= My line: the personal air, laid in rrbuild.js, kept by radio/tgline.py =================
+   Linear like the city: no skip, no rewind.
    A heart and "not the vibe" change what comes after this record. A pause holds it, because nobody else is on this air. */
 const MY = {
-  ok: false, q: [], no: 0, turnN: 0, line: Promise.resolve(),
+  ok: false, q: [], no: 0, turnN: 0, chain: Promise.resolve(), line: null,
   now() { return this.q[0] }, up() { return this.q.slice(1) },
-  button() { return this.ok ? `<button class="myb" data-act="my">${S.my ? 'city live' : 'my line'} ›</button>` : '' },
-  async ask(o) {
-    try { const r = await fetch(API + '/api/my', { method: 'POST', body: JSON.stringify({ init: TG.initData, ...o }) }); return r.ok ? await r.json() : null } catch (e) { return null }
+  button() { return this.set || this.ok ? `<button class="myb" data-act="my">${S.my ? 'city live' : 'my line'} ›</button>` : '' },
+  /* in Telegram its signature says whose line it is; on the site a random key which only this browser has, made when a line is laid */
+  async ask(o, make) {
+    let me; if (TG && TG.initData) me = { init: TG.initData }; else { let key = store.get('my-key', null); if (!key && make) { key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('my-key', key) } if (key) me = { key }; else if (o.do === 'next') o = { do: 'state' }; else if (o.do !== 'state' && o.do !== 'near') return null }
+    try { const r = await fetch(API + '/api/my', { method: 'POST', body: JSON.stringify({ ...me, ...o }) }); return r.ok ? await r.json() : null } catch (e) { return null }
   },
   take(r) {
     const old = this.q[0]; this.q = (r.items || []).map(x => old && old.id === x.id ? old : { id: x.id, artist: x.a, title: x.t, why: x.why, dur: 0, pos: 0, started: Date.now() / 1e3 });
   },
-  /* true when the bot sent the listener here for the line */
+  got(r) { this.ok = !!r.on; this.set = !!r.set; this.line = r.on && r.line || null; if (r.on) this.take(r); else this.q = [] },
+  /* true when the listener was on the own line last time, or a link leads to it */
   start() {
-    if (!TG || !TG.initData) return false; const want = /[?&]my=1/.test(location.search) || store.get('my', false);
-    this.ask({ do: 'next' }).then(r => { if (!r) { if (want) toast('Your line does not answer. Here is the city, live'); return } this.ok = !!r.on; if (!r.on) { if (want) toast('You have no line of your own yet. Here is the city, live'); store.set('my', false) } else { this.take(r); if (want && this.q.length) { this.turn(true); store.set('first', 1); $('.first').classList.remove('on') } } mode() });
+    if (EMBED) return false; const link = /[?&]my=1/.test(location.search), want = link || store.get('my', false);
+    this.ask({ do: 'next' }).then(r => { if (!r) { if (want) toast('Your line does not answer. Here is the city, live'); return } this.got(r); if (this.q.length && want) { this.turn(true); store.set('first', 1); $('.first').classList.remove('on') } else if (link && this.set) BLD.open(); else if (!r.on) store.set('my', false); mode() });
     return want;
   },
   turn(on, stay = true) {
@@ -192,7 +195,7 @@ const MY = {
   say(kind) { const n = this.q[0]; if (n) this.send({ do: kind, id: n.id }) },
   /* one after another, and only the last answer counts */
   send(o) {
-    const k = ++this.turnN; this.line = this.line.then(() => this.ask(o)).then(r => {
+    const k = ++this.turnN; this.chain = this.chain.then(() => this.ask(o)).then(r => {
       if (k !== this.turnN) return; const was = this.q[0]; if (r && r.on) this.take(r);
       if (S.my && !this.q.length) { this.turn(false); toast('Your line needs a break. Here is the city, live'); return }
       if (S.my && this.q[0] !== was) { this.resume(); showTrack(); tune() }
@@ -226,8 +229,8 @@ function paint() {
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
 /* the line above the title */
-function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><span>only for you</span>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${spotTag()}` + MY.button() }
-function spotTag() { const p = S.micro ? RRGrow.place(S.micro) : spotOf(nowOn()); return p ? `<button class="spot" data-act="spot" data-id="${p.id}" title="${S.micro ? 'You are here' : 'This record belongs to ' + esc(p.name)}">${S.micro ? '' : 'from '}${esc(p.name)} ›</button>` : '' }
+function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><button class="mye" data-act="build">change</button>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${spotTag()}` + MY.button() }
+function spotTag() { if (metro && metro.now !== nowSpot()) metro.set({ now: nowSpot() }); const p = S.micro ? RRGrow.place(S.micro) : spotOf(nowOn()); return p ? `<button class="spot" data-act="spot" data-id="${p.id}" title="${S.micro ? 'You are here' : 'This record belongs to ' + esc(p.name)}">${S.micro ? '' : 'from '}${esc(p.name)} ›</button>` : '' }
 let shown = null;
 function showTrack(force) {
   const n = nowOn(); mode(); if (!n) return;
@@ -334,7 +337,7 @@ const ACT = {
   play: () => S.on ? stop() : listen(), like, air: () => air(($('.okey') || {}).value),
   notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
-  my: () => MY.turn(!S.my), queue: sheetQueue, read: sheetRead, map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
+  my: () => S.my || MY.q.length ? MY.turn(!S.my) : BLD.open(), build: () => BLD.open(), queue: sheetQueue, read: sheetRead, map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
   view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); if (S.view !== 'place' && S.micro) { S.micro = null; paint(); mode() } viewLabel() },
   about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
@@ -562,13 +565,16 @@ let mapOpen = false, metro = null, grew = null; RRGrow.hands = () => [];   /* th
 function grown() {
   const L = store.get('signals', []), key = L.length + '|' + (L.length ? L[L.length - 1].t : 0) + '|' + Math.floor(Date.now() / 864e5); if (grew && grew.key === key) return grew.m;
   const DO = s => s.kind === 'like' ? 'love' : s.kind === 'heard' ? s.done ? 'done' : null : s.kind === 'notvibe' ? 'vibe' : null, day = t => (t - new Date(t).getTimezoneOffset() * 6e4) / 864e5;
-  const ev = L.filter(s => DO(s) && s.artist && ST[s.st]).map(s => ({ t: day(s.t), st: s.st, do: DO(s), artist: s.artist, tags: mbCache[s.artist] || [] })), m = RRGrow.grow(ev, day(Date.now()), { keepFirst: true }); grew = { key, m }; return m;
+  const ev = L.filter(s => DO(s) && s.artist && ST[s.st]).map(s => ({ t: day(s.t), st: s.st, do: DO(s), artist: s.artist, tags: mbCache[s.artist] || [] })), m = RRGrow.grow(ev, day(Date.now())); grew = { key, m }; return m;
 }
 function openMap(id) {
   closeSheet(); closeInfo(); if (metro) metro.destroy(); mapOpen = true; $('.plan').classList.add('on'); signal('map'); const at = S.micro || S.ch, n = store.get('seen', []).length; $('.pass').textContent = `you are at ${ST[S.ch].name} · ${n} of 7 stations visited`;
-  metro = new RRMetro($('.mh'), { at, full: paid(), hubKey: true, onPlant: id => { closeMap(); visit(id) }, onGo: ({ to }) => setTimeout(() => { closeMap(); to.includes('/') ? visit(to) : go(to) }, 900), onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.` : '') } });
-  metro.set({ map: { ...grown(), first: null }, at }); if (id) metro.focus(id); if (TG) try { TG.BackButton.show() } catch (e) { }
+  /* one tap and you are on the way. With the key the map stays open at a main station, so that a small one can follow; else it closes on arrival */
+  const ride = id => S.ride && S.ride.to !== home(id) ? setTimeout(() => ride(id), 250) : id.includes('/') ? visit(id) : id === S.ch && S.micro ? (S.micro = null, paint(), mode()) : go(id);
+  metro = new RRMetro($('.mh'), { at, full: paid(), hubKey: true, onArrive: id => { if (id.includes('/') || !paid()) closeMap(); ride(id) }, onLeave: closeMap, onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.` : '') } });
+  metro.set({ map: grown(), at, now: nowSpot() }); if (id) metro.focus(id); if (TG) try { TG.BackButton.show() } catch (e) { }
 }
+const nowSpot = () => (spotOf(nowOn()) || {}).id || null;
 function closeMap() { $('.plan').classList.remove('on'); mapOpen = false; if (metro) { const m = metro; metro = null; setTimeout(() => m.destroy(), 350) } if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
 
 /* ================= sheets ================= */
@@ -673,7 +679,7 @@ function firstRun(force) {
 }
 
 /* ================= start ================= */
-if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
+if (TG) { try { TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes(); TG.BackButton.onClick(() => { if (BLD.close()) return; if ($('.info.on')) closeInfo(); else if ($('.sheet.on')) closeSheet(); else closeMap() }) } catch (e) { } }
 document.body.dataset.t = store.get('theme2', '').replace('blue', 'signal');
 /* inside the home page and nothing chosen yet: as light or dark as the page around it */
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }

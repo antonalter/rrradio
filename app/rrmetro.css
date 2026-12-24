@@ -4,7 +4,7 @@
 .rrm svg.map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}.rrm svg.map.drag{cursor:grabbing}
 .rrm path,.rrm circle,.rrm rect{vector-effect:non-scaling-stroke}
 .rrm .main{fill:none;stroke:var(--fg);stroke-width:2.4;stroke-linecap:round;transition:opacity .45s}.rrm .bed{fill:none;stroke:var(--bg);stroke-width:8;stroke-linecap:round}
-.rrm .road{stroke-width:5;vector-effect:none;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;animation:rrmway .9s cubic-bezier(.4,0,.2,1) both}@keyframes rrmway{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.rrm .road{stroke-width:5;vector-effect:none;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;animation:rrmway .45s cubic-bezier(.4,0,.2,1) both}@keyframes rrmway{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .rrm .way .main{opacity:.45}
 .rrm .d{fill:var(--fg);stroke:var(--bg);stroke-width:3;paint-order:stroke;opacity:.7}.rrm .nd.no:hover .d,.rrm .nd.no.sel .d{opacity:1;fill:var(--h)}.rrm .nd.no:focus-visible .d{stroke:var(--fg);stroke-width:4}.rrm .hid{display:none}
 .rrm text.dp{font:500 11px Geologica,sans-serif;opacity:.55;cursor:pointer}.rrm text.dp.on{opacity:1;font-weight:700}.rrm .lv{opacity:.66}
@@ -13,6 +13,7 @@
 .rrm .nd:hover .c,.rrm .nd.sel .c{opacity:.45}.rrm .nd.on .c{opacity:1}
 .rrm .nd:focus-visible .o{stroke:var(--fg);stroke-width:3.5}
 .rrm .nd.mi .o{stroke-width:1.8}.rrm .nd.mi .c{opacity:1}.rrm .nd.mi.shut .c{opacity:0}
+.rrm .nd.now .o,.rrm .nd.now .d{stroke:var(--h);stroke-width:3;opacity:1}.rrm .nd.now text{font-weight:700;opacity:1}
 .rrm .nd.wk .o{stroke-dasharray:2 3;stroke-width:1.2;opacity:.7}.rrm .nd.wk .p{fill:none;stroke:var(--k);stroke-width:2.2;stroke-linecap:round}
 .rrm .nd.new .o{animation:rrmnew 1.5s cubic-bezier(.2,.8,.2,1)}@keyframes rrmnew{0%{stroke-width:26;stroke-opacity:.15}100%{stroke-width:1.8;stroke-opacity:1}}
 .rrm .sh{fill:none;stroke:var(--k);stroke-width:1;opacity:.45}
@@ -21,7 +22,7 @@
 .rrm .dim{opacity:.34}.rrm .gone{opacity:0!important;pointer-events:none}
 .rrm .pt{stroke:none;fill:var(--fg);pointer-events:none}.rrm .tr{fill:none;stroke:var(--fg);stroke-width:3.5;stroke-linecap:round;pointer-events:none}.rrm .tr.go{stroke-width:6}
 .rrm .you{fill:none;stroke:var(--h);stroke-width:1.2;pointer-events:none}
-.rrm .card{position:absolute;z-index:2;left:20px;bottom:20px;width:min(352px,calc(100% - 40px));max-height:calc(100% - 40px);overflow:auto;padding:18px 20px 20px;background:color-mix(in srgb,var(--bg) 93%,var(--fg));border-radius:18px;touch-action:pan-y;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;scrollbar-width:none}
+.rrm .card{position:absolute;z-index:2;left:20px;bottom:20px;width:min(352px,calc(100% - 40px));max-height:calc(100% - 96px);overflow:auto;padding:18px 20px 20px;background:color-mix(in srgb,var(--bg) 93%,var(--fg));border-radius:18px;touch-action:pan-y;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .18s;scrollbar-width:none}
 .rrm .card.r{left:auto;right:20px}.rrm .card[hidden]{display:block;visibility:hidden;opacity:0;transform:translateY(24px);pointer-events:none;transition:transform .3s,opacity .2s,visibility 0s .3s}
 .rrm .card .top{display:flex;align-items:center;gap:12px;color:var(--h)}.rrm .card .top svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round}
 .rrm .card h2{flex:1;margin:0;font:700 23px/1.1 "Roboto Flex",Geologica,sans-serif;letter-spacing:-.01em;color:var(--fg)}
@@ -32,8 +33,12 @@
 .rrm .rows{margin:13px 0 0;padding:0;list-style:none}.rrm .rows button{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;text-align:left;border-top:1px solid color-mix(in srgb,var(--fg) 13%,transparent)}
 .rrm .rows b{font-weight:500}.rrm .rows small{margin-left:auto;font-size:12.5px;opacity:.62;text-align:right}.rrm .rows i{flex:none;width:10px;height:10px;border-radius:50%;border:1.8px solid var(--h);background:var(--h)}.rrm .rows .w i{background:none;border-style:dashed}.rrm .rows .s i{background:none}
 .rrm .bar{height:3px;margin-top:14px;border-radius:9px;background:color-mix(in srgb,var(--fg) 15%,transparent)}.rrm .bar i{display:block;height:100%;border-radius:9px;background:var(--h)}
-.rrm details{margin-top:12px;border-top:1px solid color-mix(in srgb,var(--fg) 13%,transparent)}.rrm summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500;list-style:none}.rrm summary::after{content:'+';margin-left:auto;font-size:20px;font-weight:400}.rrm details[open] summary::after{content:'–'}.rrm summary::-webkit-details-marker{display:none}.rrm summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.rrm .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}.rrm .chips button{min-height:38px;padding:0 13px;border-radius:99px;font-size:13px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 30%,transparent)}.rrm .chips button:hover{box-shadow:inset 0 0 0 1.5px var(--h)}
+.rrm .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}.rrm .chips button{min-height:44px;padding:0 14px;border-radius:99px;font-size:13.5px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 26%,transparent)}.rrm .chips button:hover{box-shadow:inset 0 0 0 1.5px var(--h)}
+.rrm .chips .o{font-weight:600}.rrm .chips .s{color:color-mix(in srgb,var(--fg) 66%,transparent)}.rrm .chips .now{box-shadow:inset 0 0 0 1.5px var(--h);color:var(--fg);font-weight:600}.rrm .chips .on{background:var(--fg);color:var(--bg);box-shadow:none}
+.rrm .ln{text-decoration:underline;text-underline-offset:3px}.rrm .belongs{color:var(--h);opacity:1!important}.rrm .near{margin-top:16px!important}
+.rrm .mrail{position:absolute;z-index:2;top:0;left:0;right:0;display:grid;grid-template-columns:repeat(7,1fr);max-width:760px;margin:0 auto;padding:2px 4px 6px;background:color-mix(in srgb,var(--bg) 88%,transparent)}.rrm .mrail[hidden]{display:none}
+.rrm .mrail button{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;height:54px;opacity:.62;touch-action:manipulation}.rrm .mrail button:hover{opacity:1}.rrm .mrail .on{opacity:1;color:var(--h)}
+.rrm .mrail svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}.rrm .mrail span{font-size:clamp(9.5px,2.7vw,12px);line-height:1;letter-spacing:-.01em;white-space:nowrap;color:var(--fg)}
 .rrm .say{position:absolute;z-index:3;top:16px;left:50%;transform:translate(-50%,-14px);max-width:calc(100% - 32px);padding:9px 16px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:500;font-size:13.5px;opacity:0;transition:opacity .3s,transform .4s;pointer-events:none;text-align:center}.rrm .say.on{opacity:1;transform:translate(-50%,0)}
-@media(max-width:640px){.rrm .card,.rrm .card.r{left:10px;right:10px;bottom:10px;width:auto;max-height:min(42%,216px);padding:14px 16px 16px}.rrm .card .go:disabled{display:none}.rrm .card h2{font-size:20px}.rrm .card p{margin-top:6px}.rrm .card .go{margin-top:10px}}
+@media(max-width:640px){.rrm .card,.rrm .card.r{left:10px;right:10px;bottom:10px;width:auto;max-height:min(44%,236px);padding:14px 16px 16px}.rrm .card h2{font-size:20px}.rrm .card p{margin-top:6px}.rrm .card .go{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){.rrm *{transition:none!important;animation:none!important}}
