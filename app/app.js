@@ -69,7 +69,7 @@ async function poll() {
   } catch (e) { if (!S.ch) $('.ti').textContent = 'The radio is resting. Back in a minute' }
 }
 function firstStation() {
-  const last = store.get('ch', null); if (ST[last]) return last;
+  const last = store.get('ch', null); if (ST[last] && (last !== HUB || paid())) return last;
   const h = new Date().getHours(), part = h < 6 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'day' : h < 22 ? 'evening' : 'night';
   const s = S.data && S.data.stations.find(x => x.part === part); return s ? s.id : 'club';
 }
@@ -226,7 +226,8 @@ function paint() {
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
 /* the line above the title */
-function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><span>only for you</span>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${S.micro ? `<span>· ${esc(RRGrow.place(S.micro).name)}</span>` : ''}` + MY.button() }
+function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><span>only for you</span>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>${spotTag()}` + MY.button() }
+function spotTag() { const p = S.micro ? RRGrow.place(S.micro) : spotOf(nowOn()); return p ? `<button class="spot" data-act="spot" data-id="${p.id}" title="${S.micro ? 'You are here' : 'This record belongs to ' + esc(p.name)}">${S.micro ? '' : 'from '}${esc(p.name)} ›</button>` : '' }
 let shown = null;
 function showTrack(force) {
   const n = nowOn(); mode(); if (!n) return;
@@ -275,7 +276,7 @@ function why(n) {
   const first = why.first;
   const cut = t => t.length > 60 ? t.slice(0, 58) + '…' : t;
   const draw = tags => { $('.why').textContent = [first, ...tags].join(' · '); words = [n.title, n.artist, tags.join(' · '), first].filter(Boolean).map(cut); scn.setAttribute('aria-label', 'On the platform edge: ' + words.join(', ')) };
-  draw([]); mbTags(n.artist).then(t => { if (nowOn() === n || (nowOn() || {}).id === n.id) draw(t.slice(0, 3)) });
+  draw([]); mbTags(n.artist).then(t => { if (nowOn() === n || (nowOn() || {}).id === n.id) { draw(t.slice(0, 3)); mode() } });
 }
 async function mbTags(artist) {
   if (!artist) return []; if (mbCache[artist]) return mbCache[artist];
@@ -333,13 +334,13 @@ const ACT = {
   play: () => S.on ? stop() : listen(), like, air: () => air(($('.okey') || {}).value),
   notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
-  my: () => MY.turn(!S.my), queue: sheetQueue, read: sheetRead, map: openMap, mapclose: closeMap, settings: sheetSettings, close: closeSheet,
+  my: () => MY.turn(!S.my), queue: sheetQueue, read: sheetRead, map: () => openMap(), mapclose: closeMap, settings: sheetSettings, close: closeSheet,
   view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); if (S.view !== 'place' && S.micro) { S.micro = null; paint(); mode() } viewLabel() },
   about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
 function viewLabel() { const b = $('#cview'); b.textContent = S.view === 'place' ? 'platform' : 'go inside'; b.title = S.view === 'place' ? 'Back to the platform and the tunnel' : 'Go into the place itself' }
 app.addEventListener('click', e => {
-  const a = e.target.closest('[data-act]'); if (a) { ACT[a.dataset.act] && ACT[a.dataset.act](); return }
+  const a = e.target.closest('[data-act]'); if (a) { a.dataset.act === 'spot' ? openMap(a.dataset.id) : ACT[a.dataset.act] && ACT[a.dataset.act](); return }
   const f = e.target.closest('[data-flag]'); if (f) { signal('flag', { why: f.dataset.flag }); closeSheet(); toast('Flag: ' + f.dataset.flag.toLowerCase()); return }
   const g = e.target.closest('[data-go]'); if (g) { closeSheet(); closeMap(); go(g.dataset.go); return }
   const t = e.target.closest('[data-tag]'); if (t) { signal('tag', { tag: t.dataset.tag }); toast(`«${t.dataset.tag}» — noted, digging that way`); return }
@@ -352,12 +353,18 @@ app.addEventListener('click', e => {
 
 /* ================= the ride: doors close, the train runs, doors open ================= */
 const home = id => String(id).split('/')[0];
+/* Anton, 24.12.2026: six main stations are free, Deepot and all small stations belong to Deepot. Keys are not sold yet, so for now the owner's key opens them */
+const HUB = RRGrow.HUB, paid = () => !!(taste.get('okey', '') || deskKey());
+/* which small station the record belongs to, by its genres: everybody may see it */
+const spotOf = n => { if (!n || S.my) return null; const id = RRGrow.match({ st: S.ch, artist: n.artist, tags: mbCache[n.artist] || [] }); return id && RRGrow.place(id) };
 /* a small station is a place to look at: it has no air of its own, the music stays the air of the station it belongs to */
 function visit(id) {
+  if (!paid()) { signal('paid', { id }); sheetDeepot(`${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.`); return }
   const k = home(id); S.view = 'place'; store.set('view', 'place'); viewLabel(); S.micro = id; S.my && k === S.ch ? 0 : go(k); paint(); mode(); toast(`${RRGrow.place(id).name} · the air is still ${ST[k].short}, live`);
 }
 function go(k) {
   if (S.micro && home(S.micro) !== k) S.micro = null;
+  if (k === HUB && !paid()) { signal('paid', { id: k }); sheetDeepot(); return }
   if (S.my && k && ST[k]) { MY.turn(false, k === S.ch); if (k === S.ch) return }
   if (!k || k === S.ch || S.ride) return;
   heard(false); closeSheet(); face(false);
@@ -550,17 +557,17 @@ function wagon(x, w, h, u, m, R, now) {
 const rgbaHex = (hx, a) => { const n = parseInt(hexOr(hx, '#efebe2').slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a))})` };
 
 /* ================= the city map (rrmetro.js, rrcity.js): the city from above ================= */
-/* small stations open from what is kept here, by the same rules as in the extension: the first one that grew stays open for good */
+/* small stations grow from what is kept here, by the same rules as in the extension; looking into one needs Deepot */
 let mapOpen = false, metro = null, grew = null; RRGrow.hands = () => [];   /* they have no music of their own on the live air, so none is promised */
 function grown() {
   const L = store.get('signals', []), key = L.length + '|' + (L.length ? L[L.length - 1].t : 0) + '|' + Math.floor(Date.now() / 864e5); if (grew && grew.key === key) return grew.m;
   const DO = s => s.kind === 'like' ? 'love' : s.kind === 'heard' ? s.done ? 'done' : null : s.kind === 'notvibe' ? 'vibe' : null, day = t => (t - new Date(t).getTimezoneOffset() * 6e4) / 864e5;
   const ev = L.filter(s => DO(s) && s.artist && ST[s.st]).map(s => ({ t: day(s.t), st: s.st, do: DO(s), artist: s.artist, tags: mbCache[s.artist] || [] })), m = RRGrow.grow(ev, day(Date.now()), { keepFirst: true }); grew = { key, m }; return m;
 }
-function openMap() {
+function openMap(id) {
   closeSheet(); closeInfo(); if (metro) metro.destroy(); mapOpen = true; $('.plan').classList.add('on'); signal('map'); const at = S.micro || S.ch, n = store.get('seen', []).length; $('.pass').textContent = `you are at ${ST[S.ch].name} · ${n} of 7 stations visited`;
-  metro = new RRMetro($('.mh'), { at, full: false, onGo: ({ to }) => setTimeout(() => { closeMap(); to.includes('/') ? visit(to) : go(to) }, 900), onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. The first small station that grew for you stays open for good.` : '') } });
-  metro.set({ map: grown(), at }); if (TG) try { TG.BackButton.show() } catch (e) { }
+  metro = new RRMetro($('.mh'), { at, full: paid(), hubKey: true, onGo: ({ to }) => setTimeout(() => { closeMap(); to.includes('/') ? visit(to) : go(to) }, 900), onOffer: id => { closeMap(); sheetDeepot(id && id.includes('/') && RRGrow.place(id) ? `${RRGrow.place(id).name} opens with Deepot. Its records also play on ${ST[home(id)].name}, live and free.` : '') } });
+  metro.set({ map: { ...grown(), first: null }, at }); if (id) metro.focus(id); if (TG) try { TG.BackButton.show() } catch (e) { }
 }
 function closeMap() { $('.plan').classList.remove('on'); mapOpen = false; if (metro) { const m = metro; metro = null; setTimeout(() => m.destroy(), 350) } if (TG && !$('.sheet.on')) try { TG.BackButton.hide() } catch (e) { } }
 
@@ -637,7 +644,7 @@ function sheetDeepot(lead) {
     <div><b>Your crate</b>every heart kept, out as a file in one click</div><div><b>Your month</b>what you found, what grew, where you went</div>
     <div><b>Artist stories</b>with sources, news from your artists</div><div><b>As much as you like</b>Not the vibe and day retunes</div></div>
    <h4>Price · plain and fair</h4><div class="price"><a class="hl" href="${LANDING}#depot" target="_blank" rel="noopener"><b>€3</b><small>first 3 months, then from €3</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€33</b><small>a year</small></a><a href="${LANDING}#depot" target="_blank" rel="noopener"><b>€59</b><small>for life</small></a></div>
-   <p style="font-size:13px;color:var(--mut);margin-top:12px">The live radio is always free. Paid through Lemon Squeezy in euros, cancel in one click, 14-day refund. Can’t spare €3? Write to us and we’ll send a key.</p>`);
+   <p style="font-size:13px;color:var(--mut);margin-top:12px">The six main stations are always free, live. Paid through Lemon Squeezy in euros, cancel in one click, 14-day refund. Can’t spare €3? Write to us and we’ll send a key.</p>`);
 }
 function sheetAdmin() {
   const L = store.get('signals', []);

@@ -352,3 +352,4 @@ body.light .prog b{background:var(--fg)}
 .plan .rrm .card .top{height:auto;padding:0;gap:12px}.plan .rrm{font-family:var(--body)}
 @media(min-width:901px){.line{width:min(920px,calc(100% - 32px));justify-self:center;margin:0}}
 .sheet .cred{margin:18px 0 0;font:400 12px/1.5 var(--body);color:var(--mut)}
+.mode .spot{min-width:0;height:28px;padding:0;border:0;background:none;color:var(--fg);font:inherit;letter-spacing:.05em;text-transform:none;overflow:hidden;text-overflow:ellipsis;position:relative}.mode b{flex:0 1 auto}

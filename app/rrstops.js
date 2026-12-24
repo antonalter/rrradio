@@ -209,5 +209,5 @@
     if (k === 'global') { if (!n) return { id: 'global/square', turn: 0, tour: 1 }; const i = G.RRBand ? G.RRBand.LAND.findIndex(l => l[0] === n) : -1; return i < 0 ? null : { id: 'global/square', turn: i } }
     return k === 'cellar' && /^(rust|dynamo|turbine|furnace)$/.test(n) ? { id: 'cellar/works', turn: 0 } : null;
   };
-  RRStops.PLACE = PLACE; RRStops.LIST = Object.keys(PLACE); G.RRStops = RRStops;
+  RRStops.View = View; RRStops.PLACE = PLACE; RRStops.LIST = Object.keys(PLACE); G.RRStops = RRStops;
 })(typeof window !== 'undefined' ? window : this);

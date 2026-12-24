@@ -1,8 +1,8 @@
 /* rrradio service worker · 09.12.2026
    Installable PWA + instant second start. Caches the shell (html, css, js, icons, halls, fonts).
    Never caches the API, audio, covers or the players (YouTube / Apple): those must stay live. */
-const V = 'rr-shell-635';
-const CORE = ['index.html', 'feed.html', 'app.css', 'feed.css', 'shell.css', 'shell.js', 'app.js', 'feed.js', 'players.js', 'rrvis.js', 'rrmetro.css', 'rrline.css', 'rrcolor.js', 'rrgrow.js', 'rrcity.js', 'rrmetro.js', 'rrline.js', 'rrplaces.js', 'rrscene.js', 'rrmove.js', 'rrcast.js', 'rrband.js', 'rrfolk.js', 'rrcrowd.js', 'rrstops.js', 'rrstage.js', 'logo.svg', 'icon.svg', 'icon.png', 'app.webmanifest'];
+const V = 'rr-shell-637';
+const CORE = ['index.html', 'feed.html', 'app.css', 'feed.css', 'shell.css', 'shell.js', 'app.js', 'feed.js', 'players.js', 'rrvis.js', 'rrmetro.css', 'rrline.css', 'rrcolor.js', 'rrgrow.js', 'rrcity.js', 'rrmetro.js', 'rrline.js', 'rrplaces.js', 'rrscene.js', 'rrmove.js', 'rrcast.js', 'rrband.js', 'rrfolk.js', 'rrcrowd.js', 'rrstops.js', 'rrturns.js', 'rrstage.js', 'logo.svg', 'icon.svg', 'icon.png', 'app.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))).catch(() => { })).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())) });
 const live = u => /\/api\/|\/stream\/|\.mp3|workers\.dev|youtube|ytimg|googlevideo|spotify|scdn|apple|mzstatic|telegram\.org/.test(u);

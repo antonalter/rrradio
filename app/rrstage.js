@@ -62,6 +62,20 @@
       if (way.fade && was) lay(c, was, sm(way.fade)); if (s) lay(g, sheet, way.a);
     }
 
+    /* ---------- the ways between (rrturns.js): on foot between two places of one station, by train through the hall of tracks ---------- */
+    const HOP = .45, walks = () => !!root.RRTurns && !calm, outOf = id => id && RRGrow.place(id) ? clamp(RRGrow.out(id)) : 0; let pass = null, turn = 0;
+    function shot() { was = was || document.createElement('canvas'); paper(was); const g = was.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0) }
+    function enter(kind, foot, from) { shot(); turn++; pass = Object.assign(RRTurns.plan(kind, { side: turn % 2 ? 1 : -1 }), { age: 0, foot, from, to: here, name: sign(here), out: 0 }) }
+    const over = () => pass && pass.age > HOP && !pass.out && pass.age < pass.dur - HOP;   /* the way fills the picture: nothing behind it need be drawn */
+    function passing(dt) {
+      if (!pass) return; const p = pass; p.age += dt; if (p.foot && (!q.inside || trip) && !p.out) p.out = p.age;   /* you changed your mind: the way fades at once */
+      const a = Math.min(sm(clamp(p.age / HOP)), 1 - sm(clamp((p.age - (p.out || p.dur - HOP)) / HOP))); if (p.out ? p.age - p.out >= HOP : p.age >= p.dur) { pass = null; return }
+      const g = a < 1 ? paper(page = page || document.createElement('canvas')) : x; if (p.age < HOP && was) lay(x, was, 1);
+      SP = SP || new RRStops({ col: o.col }); SP.o.bg = PL.o.bg; SP.o.fg = PL.o.fg; SP.ac = o.col(p.to); SP.o.crowd = folk && folk.up ? folk : null;
+      RRTurns.draw(g, p, clamp(p.age / p.dur), { W, H, t: performance.now() / 1000, spec: q.spec, b: q.bass, k: p.from, to: p.to, name: p.name, bg: PL.o.bg, fg: PL.o.fg, ac: o.col(p.to), one: o.col('club') === o.col('fresh'), stops: SP, covers: [1, 2, 3, 4].map(n => (slots.get(ci + n) || {}).im) });
+      p.drawn = (p.drawn || 0) + 1; if (a < 1) lay(x, page, a);
+    }
+
     /* ---------- a frame ---------- */
     const goal = now => q.inside && !trip && now - stood > D.stand * 1000 ? 1 : 0;
     function draw(now, query) {
@@ -70,32 +84,36 @@
       SC.o.fg = PL.o.fg = q.fg; SC.o.bg = PL.o.bg = q.bg; people(now); if (folk && folk.up) beat(now);
       /* a new station: back into the train if you were outside, then the tunnel. Another small place of the same one: from here on */
       const to = q.ride || q.k; if (!here) { here = q.k; micro = q.micro }
-      if (!trip && to === here && q.micro !== micro) { if (inside > .985) { was = was || document.createElement('canvas'); paper(was); was.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); was.getContext('2d').drawImage(cv, 0, 0); way.fade = 1; way.z = START; way.v = 0 } micro = q.micro }
+      if (!trip && to === here && q.micro !== micro) {
+        const d0 = outOf(micro); micro = q.micro;
+        if (inside > .985) { if (walks()) { enter(RRTurns.pick(d0, outOf(micro), turn), true, here); aim(); way.v = 0; way.z = Math.max(START, way.to - 1.2); if (way.pic) way.in = 1 } else { shot(); way.fade = 1; way.z = START; way.v = 0 } }
+      }
       if (!trip && to !== here) { if (q.ride) trip = { to }; else { here = to; micro = q.micro; org += S.GAP; clear(); stood = now; pan = 0 } }
       if (!(trip && !trip.on)) row(now);
       if (calm) { pos = ci; posV = 0 } else for (let i = 0, n = dt > .05 ? 6 : 2; i < n; i++) { const h = dt / n; posV += ((ci - pos) * 15 - posV * 7.6) * h; pos += posV * h }
       creep += ((calm ? 0 : clamp(q.prog) * .5 + Math.sin(t * .23) * .05) - creep) * Math.min(1, dt * .8);
       const g1 = goal(now); inside = clamp(inside + (g1 > inside ? 1 / D.inn : g1 < inside && !way.a ? -1 / D.back : 0) * dt * (calm ? 100 : 1)); if (Math.abs(inside - g1) < .001) inside = g1;
       if (trip && !trip.on && inside <= 0 && front < .02) {
-        const V = org + pos * PITCH + creep; trip = { from: here, on: true, t0: now, V, org, old: { k: here, z: V + S.REST.z - creep * .2, pos, slots: shown() } }; here = to; micro = q.micro; org = V + S.GAP; clear(); row(now);
+        const V = org + pos * PITCH + creep; trip = { from: here, on: true, hall: walks() && Math.abs(o.line.indexOf(here) - o.line.indexOf(to)) > 1, t0: now, V, org, old: { k: here, z: V + S.REST.z - creep * .2, pos, slots: shown() } }; here = to; micro = q.micro; org = V + S.GAP; clear(); row(now);
       }
+      if (trip && trip.on) { if (trip.hall && now - trip.t0 > D.ride * 500) { trip.hall = false; enter('yard', false, trip.from) } if (pass && !pass.foot && pass.age < pass.dur - HOP) trip.t0 = now - D.ride * 500 }   /* the tunnel waits while the train is in the hall */
       front = clamp(front + (q.open ? 1 : -1) * dt / (calm ? .01 : .55));
       const f = port ? W * .78 : Math.min(W * .55, H * .92), mine = { k: here, z: org + S.REST.z + pos * PITCH + creep * .8, pos, slots: shown() }; let cam, zs, rows, vel = Math.abs(posV) * PITCH * .4;
       if (trip && trip.on) {
         const u = clamp((now - trip.t0) / 1000 / (calm ? .4 : D.ride)), l = S.leave(u, trip.V, gaze); cam = l.cam; vel = l.vel; rows = [trip.old, mine];
         zs = [{ z: trip.org, k: trip.from, a: -Infinity, b: trip.V + l.end - trip.org }, { z: org, k: here, a: -S.ZONE, b: Infinity, label: true }]; if (u >= 1) { trip = null; stood = now; pan = 0 }
       } else { S.track({ v: org, b: 0 }); const gate = org + Math.round(pos) * PITCH; cam = S.step(S.rest(org + pos * PITCH + creep, gaze + (calm ? 0 : Math.sin(t * .6) * .01)), gate, inside); zs = [{ z: org, k: here, a: -Infinity, b: Infinity, gate }]; rows = [mine] }
-      const lim = PL.reach(W, S.full(W, H).h), home = RRPlaces.PLACES[here].look || 0; pan = clamp(pan, -lim - home, lim - home); travel(dt, inside > .985 && g1 === 1 && !calm, t);
+      const lim = PL.reach(W, S.full(W, H).h), home = RRPlaces.PLACES[here].look || 0; pan = clamp(pan, -lim - home, lim - home); if (!(pass && pass.foot && pass.age < pass.dur - HOP)) travel(dt, inside > .985 && g1 === 1 && !calm, t);
       look += (clamp(pan + (calm ? 0 : Math.sin(t * .11) * .05), -lim - home, lim - home) - look) * Math.min(1, dt * 6);
       x.fillStyle = q.bg; x.fillRect(0, 0, W, H);
-      SC.draw(x, { vpx: W / 2, vpy: H * .5, f, cam, gaze, bz: q.bass, spec: q.spec, acc: o.col(here), zs, rows, vel, gain: 1, layers: q.layers ? { glow: .5, op: 1, dust: 1 } : {}, tone: q.tone, inside, look, prog: clamp(q.prog), ride, low: sm(clamp(way.a)), whole: way.a >= 1 && way.k === here, front: sm(front), size: Math.min(W * .74, (H - 28) * .94) });
-      api.hit = trip || q.screen ? null : (SC.hits || []).find(h => h.i === ci) || null;
+      if (!over()) SC.draw(x, { vpx: W / 2, vpy: H * .5, f, cam, gaze, bz: q.bass, spec: q.spec, acc: o.col(here), zs, rows, vel, gain: 1, layers: q.layers ? { glow: .5, op: 1, dust: 1 } : {}, tone: q.tone, inside, look, prog: clamp(q.prog), ride, low: sm(clamp(way.a)), whole: way.a >= 1 && way.k === here, front: sm(front), size: Math.min(W * .74, (H - 28) * .94) });
+      passing(dt); api.hit = trip || pass || q.screen ? null : (SC.hits || []).find(h => h.i === ci) || null;
       /* a slow phone: first a coarser picture, then fewer people, then the flat figures. Never a jerky one */
       if (gap < 900 && !api.hold) { cost += (Math.min(gap, 200) - cost) * .05; if (cost > (o.lite ? 48 : 40)) { cost = 20; if (sharp > .5 && DPR > 1) { sharp *= .75; size() } else if (folk && folk.up && eased < 2) { if (++eased === 1) { folk.every = 80; folk.o.most = 8; folk.size = 768 } else folk.up = false } } }
     }
     const api = { hold: false, draw, size, hit: null, SC, pan: d => { pan -= d / S.full(W, H).h }, get inside() { return inside > .985 && !trip },
-      busy: now => !!trip || Math.abs(ci - pos) > .002 || Math.abs(posV) > .002 || (front > 0 && front < 1) || !!q.open !== front > 0 || inside !== goal(now),
-      state: () => ({ here, micro, inside, trip: !!trip, pic: way.in >= 1 ? way.pic.id : null, z: way.z, people: !!(folk && folk.up), sharp, eased, cost: Math.round(cost), slots: slots.size, pan }) };
+      busy: now => !!trip || !!pass || Math.abs(ci - pos) > .002 || Math.abs(posV) > .002 || (front > 0 && front < 1) || !!q.open !== front > 0 || inside !== goal(now),
+      state: () => ({ here, micro, inside, trip: !!trip, way: pass && pass.drawn ? pass.kind : null, pic: !pass && way.in >= 1 ? way.pic.id : null, z: way.z, people: !!(folk && folk.up), sharp, eased, cost: Math.round(cost), slots: slots.size, pan }) };
     return api;
   };
 })(window);
