@@ -66,7 +66,7 @@
     /* the whole way of a route, as one line to ride on */
     way(stops) {
       const P = [pos(stops[0])], add = L => L.forEach(p => { const q = P[P.length - 1]; if (p[0] !== q[0] || p[1] !== q[1]) P.push(p) });
-      for (let i = 1; i < stops.length; i++) { const a = stops[i - 1], b = stops[i]; if (a.includes('/')) add(C.leg(a).reverse()); add(C.run(home(a), home(b))); if (b.includes('/')) add(C.leg(b)) }
+      for (let i = 1; i < stops.length; i++) { const a = stops[i - 1], b = stops[i]; if (home(a) === home(b) && a !== b) { add(C.walk(a, b)); continue } if (a.includes('/')) add(C.leg(a).reverse()); add(C.run(home(a), home(b))); if (b.includes('/')) add(C.leg(b)) }
       return new Line(P);
     }
 
@@ -108,7 +108,9 @@
     }
     shade() {   /* what you chose is clear, the rest of the city steps back; the way there draws itself */
       const go = this.trip ? this.trip.to : this.sel, k = go ? home(go) : null, k0 = home(this.at), way = go && go !== this.at ? this.at + '>' + go : '';
-      this.N.forEach(n => { const own = n.k === k0 || n.k === k; n.g.classList.toggle('own', own); n.g.classList.toggle('dim', !!k && !own); n.g.classList.toggle('hid', n.cls === 'no' && n.k !== k && n.id !== this.now) });
+      /* over the whole city only the places you play most carry a sign; the houses of the others stand there without one */
+      const top = new Set(LINE.flatMap(q => this.all(q)).sort((a, b) => (b.opened != null) - (a.opened != null) || b.heat - a.heat).slice(0, 6).map(s => s.id));
+      this.N.forEach(n => { const own = n.k === k0 || n.k === k; n.g.classList.toggle('own', own); n.g.classList.toggle('dim', !!k && !own); n.g.classList.toggle('hid', n.cls !== 'rs' && n.k !== k && n.id !== this.now && n.id !== this.at && !(top.has(n.id) && !k)) });
       this.svg.classList.toggle('way', !!way); if (way === this.wasWay || !this.road) return; this.wasWay = way; this.road.classList.add('gone');
       if (way) { const e = this.road, f = e.cloneNode(); this.roadP = this.way(G.route(this.at, go).stops).p; if (this.cam) f.setAttribute('d', dOf(this.roadP.map(p => this.scr(p)))); f.style.stroke = hue(k); f.setAttribute('class', 'road'); e.replaceWith(f); this.road = f }
     }

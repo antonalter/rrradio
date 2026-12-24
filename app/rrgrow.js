@@ -26,7 +26,9 @@
       ['cargo', 'Cargo', 'new bass, too heavy for the cabin', ['drum and bass', 'dubstep', 'jungle', 'uk garage', 'grime']],
       ['transit', 'Transit', 'reissues changing planes', ['reissue', 'archival', 'compilation']],
       ['turbulence', 'Turbulence', 'new noise, fasten your seat belts', ['noise', 'industrial', 'drone', 'experimental', 'power electronics']],
-      ['customs', 'Customs', 'new metal, detected at the gate', ['metal', 'black metal', 'doom metal', 'hardcore', 'punk']]
+      ['customs', 'Customs', 'new metal, detected at the gate', ['metal', 'black metal', 'doom metal', 'hardcore', 'punk']],
+      ['walkway', 'Moving Walkway', 'for the way to work, everything on it came out this season', [], { mix: { 'fresh/dutyfree': 3, 'fresh/gate-a': 2, 'fresh/gate-b': 2, 'fresh/cabin': 2, 'fresh/layover': 1 }, gate: { bpm: [95, 135], energy: [0.45, 0.9] } }],
+      ['mirrors', 'Gate Mirrors', 'for getting ready, one last look before boarding', [], { mix: { 'fresh/dutyfree': 3, 'fresh/gate-a': 3, 'fresh/gate-d': 2 }, gate: { bpm: [100, 130], energy: [0.5, 0.95], dance: [0.6, 1] } }]
     ],
     /* Global is a round fair of countries: every place is one of them, or a few that share a music */
     global: [
@@ -43,7 +45,21 @@
       ['monsoon', 'Monsoon Hall', 'India and Pakistan, film strings and qawwali while it rains', ['bollywood', 'qawwali', 'indian', 'hindustani', 'ghazal']],
       ['maghreb', 'Maghreb Court', 'Morocco, Algeria, Tunisia, gnawa, rai and chaabi round the fountain', ['rai', 'raï', 'chaabi', 'gnawa', 'maghreb', 'moroccan', 'algerian']],
       ['gong', 'Gong Yard', 'Indonesia and old courts of Asia, gamelan, metal in the open air', ['gamelan', 'gagaku', 'guqin', 'court music']],
-      ['sahara', 'Sahara Halt', 'Mali and Niger, desert blues, one guitar line to the horizon', ['desert blues', 'tuareg', 'tishoumaren', 'malian', 'mande']]
+      ['sahara', 'Sahara Halt', 'Mali and Niger, desert blues, one guitar line to the horizon', ['desert blues', 'tuareg', 'tishoumaren', 'malian', 'mande']],
+      ['tango', 'Milonga Corner', 'Argentina, tango, two steps and a pause', ['tango', 'nuevo tango', 'argentine']],
+      ['fado', 'Fado Steps', 'Portugal and Cape Verde, fado and morna down to the harbour', ['fado', 'morna', 'coladeira']],
+      ['flamenco', 'White Cave', 'Spain, flamenco in a whitewashed cave', ['flamenco', 'cante jondo']],
+      ['rebetiko', 'Hash Pier', 'Greece, rebetiko, the port after midnight', ['rebetiko', 'laïko', 'greek']],
+      ['tehran', 'Tehran Garden', 'Iran, water channels, poems and an electric band', ['persian', 'iranian']],
+      ['caucasus', 'Long Feast', 'Georgia and Armenia, three voices, a duduk, a table without end', ['georgian', 'armenian', 'duduk']],
+      ['joburg', 'Joburg Rank', 'South Africa, mbaqanga and maskandi between the minibuses', ['mbaqanga', 'maskandi', 'kwaito', 'south african']],
+      ['mekong', 'Mekong Ferry', 'Cambodia, Thailand, Laos, molam and lost rock on a ferry', ['cambodian', 'molam', 'mor lam', 'luk thung', 'khmer']],
+      ['zinc', 'Zinc Counter', 'France, chanson and yé-yé at the bar', ['chanson', 'yé-yé', 'french']],
+      ['plaza', 'Plaza of Trumpets', 'Mexico, ranchera and son jarocho round the bandstand', ['ranchera', 'mariachi', 'son jarocho', 'norteño', 'mexican']],
+      ['calypso', 'Calypso Yard', 'Trinidad, Haiti, Guadeloupe, steel pans in a back yard', ['calypso', 'zouk', 'kompa', 'compas', 'soca']],
+      ['seoul', 'Seoul Underpass', 'Korea, court zithers, trot and fuzz below eight lanes', ['korean', 'trot', 'gugak', 'pansori']],
+      ['jaffa', 'Port Warehouse', 'Israel and Yemen, songs that came by ship', ['israeli', 'mizrahi', 'yemenite', 'ladino']],
+      ['market', 'Market Kitchen', 'for cooking, whatever was fresh this morning', [], { mix: { 'global/lagos': 2, 'global/malecon': 3, 'global/tropic': 3, 'global/cumbia': 2, 'global/zinc': 1 }, gate: { bpm: [85, 130], energy: [0.35, 0.85] } }]
     ],
     club: [
       ['jacks', 'Jack’s', 'deep and soulful house, Chicago first', ['deep house', 'chicago house', 'house', 'outsider house']],
@@ -57,7 +73,15 @@
       ['sub', 'Sub Level', 'dubstep and grime below the street', ['dubstep', 'grime', 'uk bass', 'bass music']],
       ['dungeon', 'Dungeon', 'cold minimal, body music behind the side door', ['ebm', 'industrial techno', 'new beat', 'minimal techno']],
       ['hangar', 'Hangar', 'hard techno and rave, no chairs', ['hard techno', 'hardcore techno', 'rave', 'techno']],
-      ['footbridge', 'Footbridge', '160 beats a minute, crossed on foot', ['footwork', 'juke', 'ghetto house', 'ghettotech']]
+      ['footbridge', 'Footbridge', '160 beats a minute, crossed on foot', ['footwork', 'juke', 'ghetto house', 'ghettotech']],
+      ['kiosk', 'Sunday Kiosk', 'afro house and amapiano, a log drum under the awning', ['afro house', 'amapiano', 'gqom', 'afro tech']],
+      ['overpass', 'Speed Overpass', 'speed garage and bassline, the road above hums along', ['speed garage', 'bassline']],
+      ['press', 'Press Shop', 'hardgroove and schranz, one stroke every half second', ['schranz', 'hardgroove', 'tribal techno']],
+      ['lens', 'Lens Shop', 'microhouse, grooves the size of a screw', ['microhouse', 'deep tech']],
+      ['parking', 'Level Minus Three', 'gabber and hardcore in a car park, the ramps shake', ['gabber', 'happy hardcore', 'hardstyle']],
+      ['flat', 'Third-Floor Flat', 'a party in somebody’s flat, the neighbours came too', [], { mix: { 'club/mirror': 3, 'club/jacks': 3, 'club/kiosk': 2, 'taste/soul': 2, 'global/lagos': 1 }, gate: { bpm: [105, 128], energy: [0.55, 0.95], dance: [0.65, 1] } }],
+      ['embankment', 'Embankment Run', 'for running, along the river and back', [], { mix: { 'club/hangar': 2, 'club/wire': 2, 'club/pressure': 2, 'club/overpass': 2, 'club/acid': 1 }, gate: { bpm: [150, 180], half: 1, energy: [0.7, 1] } }],
+      ['laundry', 'Launderette', 'for housework, forty minutes a wash', [], { mix: { 'club/mirror': 3, 'taste/soul': 3, 'global/malecon': 2, 'taste/sugar': 1 }, gate: { bpm: [100, 130], energy: [0.5, 0.9] } }]
     ],
     cellar: [
       ['dynamo', 'Dynamo', 'minimal synth, driven by one belt', ['minimal synth']],
@@ -71,7 +95,16 @@
       ['rust', 'Rust Gallery', 'sound art, some of it barely audible', ['sound art', 'lowercase']],
       ['choir', 'Boiler Choir', 'low voices and slow drums from the pipes', ['ritual ambient', 'martial industrial']],
       ['furnace', 'Arc Furnace', 'power electronics at 1600 degrees', ['power electronics', 'death industrial']],
-      ['fuse', 'Fuse Box', 'noise, please mind your fingers', ['noise', 'harsh noise', 'japanoise', 'noise music']]
+      ['fuse', 'Fuse Box', 'noise, please mind your fingers', ['noise', 'harsh noise', 'japanoise', 'noise music']],
+      ['coal', 'Coal Bunker', 'drone metal and sludge, shovelled slowly', ['drone metal', 'sludge metal', 'funeral doom']],
+      ['relay', 'Relay Room', 'rhythmic noise, a wall of switches that found a beat', ['rhythmic noise', 'power noise', 'technoid']],
+      ['short', 'Short Circuit', 'breakcore, the fuses gave up', ['breakcore', 'digital hardcore', 'speedcore']],
+      ['crypt', 'Boiler Crypt', 'dungeon synth, candles between the pipes', ['dungeon synth', 'winter synth']],
+      ['bench', 'Test Bench', 'free improvisation, every part is taken off and tried', ['free improvisation', 'eai', 'onkyo']],
+      ['patch', 'Patch Bay', 'modular synthesis, a thousand short cables', ['modular synth', 'modular synthesis', 'early electronic']],
+      ['shaft', 'Lift Shaft', 'deconstructed club, the floor is missing', ['deconstructed club', 'post-club']],
+      ['coldstore', 'Cold Store', 'witch house and dark electro, you can see your breath', ['witch house', 'dark electro', 'aggrotech']],
+      ['nightshift', 'Night Shift', 'for the hours when you are the only one awake, at a game or a machine', [], { mix: { 'cellar/cooling': 3, 'cellar/relay': 2, 'club/dungeon': 2, 'club/echo': 2, 'cellar/dynamo': 1 }, gate: { energy: [0.3, 0.8], inst: 0.6 } }]
     ],
     tube: [
       ['boathouse', 'Boathouse', 'acid folk, damp wood, one lamp', ['psychedelic folk', 'acid folk', 'psych folk', 'freak folk', 'folk']],
@@ -87,7 +120,15 @@
       ['lock', 'Canterbury Lock', 'odd time signatures and good tea', ['canterbury scene', 'progressive rock']],
       ['quay', 'Stone Quay', 'stoner rock, tied to something heavy', ['stoner rock', 'heavy psych', 'hard rock']],
       ['weir', 'The Weir', 'no wave and noise rock going over the edge', ['no wave', 'art punk', 'noise rock', 'experimental rock']],
-      ['motorik', 'Motorik Mile', 'krautrock on a perfectly straight road', ['krautrock', 'space rock', 'zeuhl']]
+      ['motorik', 'Motorik Mile', 'krautrock on a perfectly straight road', ['krautrock', 'space rock', 'zeuhl']],
+      ['flannel', 'Rain Shelter', 'grunge, wet wool and a borrowed guitar', ['grunge', 'alternative rock']],
+      ['college', 'College Boats', 'indie rock, rowed by eight', ['indie rock', 'college rock', 'noise pop']],
+      ['slipway', 'Surf Slip', 'surf rock on a lake without waves', ['surf rock', 'surf', 'rockabilly']],
+      ['knots', 'Knot Board', 'math rock and emo, tied and untied', ['math rock', 'emo', 'midwest emo']],
+      ['croft', 'Croft Landing', 'british and celtic folk, peat smoke across the water', ['british folk', 'celtic', 'irish folk']],
+      ['quarry', 'The Quarry', 'hardcore punk, thrown in from the edge', ['hardcore punk', 'post-hardcore']],
+      ['shoreroad', 'Shore Road', 'for driving, one hand on the wheel, the lake on the left', [], { mix: { 'tube/motorik': 3, 'tube/college': 2, 'tube/lido': 2, 'tube/barge': 2, 'tube/pier': 1 }, gate: { bpm: [95, 150], energy: [0.45, 0.9] } }],
+      ['towpath', 'Towpath', 'for walking, at the speed of a horse and a barge', [], { mix: { 'tube/boathouse': 3, 'tube/reeds': 3, 'tube/croft': 2, 'tube/jangle': 2, 'tube/slow': 1 }, gate: { bpm: [85, 125], energy: [0.15, 0.6] } }]
     ],
     clock: [
       ['reading', 'Reading Room', 'solo piano, page after page', ['modern classical', 'neoclassical', 'solo piano', 'piano', 'minimalism']],
@@ -100,7 +141,16 @@
       ['garden', 'Winter Garden', 'Japanese environmental music, glass roof', ['kankyō ongaku', 'environmental', 'japanese ambient', 'new age']],
       ['raga', 'Raga Room', 'one scale, one afternoon', ['raga', 'hindustani classical', 'kora', 'harp']],
       ['micro', 'Micro Room', 'clicks, cuts and dust under a magnifying glass', ['microsound', 'glitch', 'clicks and cuts', 'lowercase']],
-      ['dome', 'Planetarium', 'space ambient under a painted sky', ['space ambient', 'drone', 'tribal ambient']]
+      ['dome', 'Planetarium', 'space ambient under a painted sky', ['space ambient', 'drone', 'tribal ambient']],
+      ['choir', 'Choir Stalls', 'early music and chant, the ceiling sings back', ['early music', 'gregorian chant', 'choral', 'renaissance']],
+      ['organ', 'Organ Loft', 'pipes from the floor to the roof, one breath each', ['organ', 'pipe organ']],
+      ['oud', 'Oud Cabinet', 'oud, ney and maqam behind carved doors', ['oud', 'maqam', 'persian classical', 'taqsim']],
+      ['sleep', 'Night Shelf', 'for falling asleep, the lamps go out one by one', [], { mix: { 'clock/archive': 4, 'clock/dome': 2, 'clock/garden': 2, 'clock/reading': 2, 'cellar/cable': 1 }, gate: { energy: [0, 0.28], loud: [-60, -14], inst: 0.7 } }],
+      ['cell', 'Silent Cell', 'for meditation, a room with one chair', [], { mix: { 'clock/garden': 3, 'clock/raga': 3, 'clock/organ': 2, 'clock/archive': 2, 'global/gong': 1 }, gate: { energy: [0, 0.35], inst: 0.6 } }],
+      ['longtable', 'Long Table', 'for work and study, everybody else is reading too', [], { mix: { 'clock/reading': 3, 'clock/film': 2, 'clock/desk': 2, 'clock/micro': 1, 'taste/lofi': 2 }, gate: { energy: [0.08, 0.5], inst: 0.6 } }],
+      ['terminal', 'Terminal Room', 'for writing code, green letters and no words', [], { mix: { 'club/echo': 3, 'club/lens': 2, 'taste/glass': 2, 'clock/dome': 2, 'clock/micro': 1 }, gate: { bpm: [90, 132], energy: [0.25, 0.75], inst: 0.7 } }],
+      ['gym', 'Basement Gym', 'for training, under the book stacks, nobody whispers here', [], { mix: { 'club/hangar': 3, 'club/press': 2, 'club/pressure': 2, 'taste/trap': 2, 'taste/breaks': 1 }, gate: { bpm: [120, 150], energy: [0.7, 1] } }],
+      ['mats', 'Mat Room', 'for yoga and stretching, sun on the floorboards', [], { mix: { 'clock/garden': 3, 'clock/courtyard': 2, 'clock/raga': 2, 'taste/smoke': 1, 'clock/archive': 2 }, gate: { bpm: [60, 110], energy: [0.05, 0.45] } }]
     ],
     /* Deepot takes what no other station has room for */
     taste: [
@@ -115,7 +165,19 @@
       ['turntable', 'Blues Turntable', 'blues, turning slowly', ['blues', 'delta blues', 'electric blues']],
       ['freight', 'Slow Freight', 'country and americana, two hundred wagons long', ['country', 'americana', 'bluegrass', 'indie folk']],
       ['nightcar', 'Night Car', 'darkwave and gothic rock, curtains drawn', ['darkwave', 'gothic rock', 'deathrock']],
-      ['heavy', 'Heavy Goods', 'metal, over the weight limit', ['metal', 'heavy metal', 'doom metal', 'black metal', 'death metal', 'thrash metal']]
+      ['heavy', 'Heavy Goods', 'metal, over the weight limit', ['metal', 'heavy metal', 'doom metal', 'black metal', 'death metal', 'thrash metal']],
+      ['lofi', 'Pencil Car', 'lo-fi beats, a window seat with homework', ['lo-fi hip hop', 'lofi hip hop', 'lo-fi beats', 'chillhop']],
+      ['hyper', 'Neon Bubble', 'hyperpop, everything shines too much', ['hyperpop', 'pc music', 'bubblegum bass']],
+      ['aurora', 'Aurora Hall', 'trance, lights that never quite arrive', ['trance', 'goa trance', 'psytrance', 'progressive trance']],
+      ['melodic', 'Long Fade', 'melodic house and techno, a sunset that lasts all evening', ['melodic techno', 'melodic house', 'organic house']],
+      ['latin', 'Hot Platform', 'reggaeton and latin pop, the doors stay open', ['reggaeton', 'latin pop', 'dembow']],
+      ['trap', 'Tinted Glass', 'trap and drill, engines running', ['trap', 'drill', 'uk drill', 'cloud rap']],
+      ['idol', 'Idol Car', 'k-pop and j-pop, rehearsed to the millimetre', ['k-pop', 'j-pop']],
+      ['danfo', 'Yellow Bus', 'afrobeats, eighteen seats, thirty people', ['afrobeats', 'afropop', 'alté']],
+      ['midnight', 'Midnight Coupé', 'synthwave and vaporwave, a night drive on rails', ['synthwave', 'vaporwave', 'chillwave']],
+      ['arcade', 'Coin Car', 'game music and chiptune, one more coin', ['video game music', 'chiptune', 'chiptunes']],
+      ['loft', 'West Loft', 'broken beat and nu jazz, rehearsal with the window open', ['broken beat', 'bruk', 'nu jazz']],
+      ['steam', 'Steam Car', 'for unwinding, tiles, fog and warm water', [], { mix: { 'taste/smoke': 3, 'taste/velvet': 2, 'taste/siding': 2, 'club/terrace': 2, 'clock/garden': 1 }, gate: { bpm: [65, 115], energy: [0.1, 0.55] } }]
     ]
   };
   /* who to start with: a planted stop plays these at once, and a track whose tags nobody knows still finds its place by the artist */
@@ -195,11 +257,59 @@
     'taste/freight': 'Townes Van Zandt|Gillian Welch|Johnny Cash|Emmylou Harris|Lambchop|Karen Dalton',
     'taste/nightcar': 'Siouxsie and the Banshees|Bauhaus|Boy Harsher|Christian Death|The Cure|She Past Away',
     'taste/heavy': 'Black Sabbath|Candlemass|Darkthrone|Electric Wizard|Death|Bolt Thrower|Boris',
+    'club/kiosk': 'Black Coffee|Kabza De Small|DJ Maphorisa|Culoe De Song|DJ Lag|Osunlade|Themba|Vigro Deep|Manoo',
+    'club/overpass': 'Todd Edwards|Armand Van Helden|187 Lockdown|Double 99|Interplanetary Criminal|DJ Q|Tuff Jam|Sammy Virji',
+    'club/press': 'Chris Liebing|Mark Broom|Ben Sims|DJ Rush|Umek|Marco Carola|The Advent|Adam Beyer|Gaetano Parisio',
+    'club/lens': 'Isolée|Akufen|Jan Jelinek|Ricardo Villalobos|MyMy|Matthew Herbert|Farben|Zip',
+    'club/parking': 'Rotterdam Terror Corps|Neophyte|DJ Paul Elstak|The Mover|Marc Acardipane|Angerfist|Human Resource|Euromasters',
+    'cellar/coal': 'Sunn O)))|Earth|Khanate|Boris|Nadja|Skepticism|Corrupted|The Body',
+    'cellar/relay': 'Winterkälte|Converter|Imminent Starvation|Esplendor Geométrico|Sonar|Noisex|Orphx|Synapscape',
+    'cellar/short': 'Venetian Snares|Atari Teenage Riot|Bong-Ra|Alec Empire|Igorrr|Enduser|Sickboy|Rotator',
+    'cellar/crypt': 'Mortiis|Depressive Silence|Old Tower|Lunar Womb|Secret Stairways|Fief|Erang|Thangorodrim',
+    'cellar/bench': 'Derek Bailey|Evan Parker|AMM|Keith Rowe|Peter Brötzmann|Toshimaru Nakamura|John Butcher|Fred Frith',
+    'cellar/patch': 'Morton Subotnick|Suzanne Ciani|Caterina Barbieri|Keith Fullerton Whitman|Alessandro Cortini|Kaitlyn Aurelia Smith|Richard Teitelbaum|Pauline Oliveros',
+    'cellar/shaft': 'Arca|Lotic|Amnesia Scanner|Chino Amobi|Rabit|Elysia Crampton|Ziúr|M.E.S.H.',
+    'cellar/coldstore': 'Salem|Crim3s|White Ring|oOoOO|Ritualz|Balam Acab|Mater Suspiria Vision|Holy Other|Clams Casino',
+    'tube/flannel': 'Mudhoney|Nirvana|Soundgarden|Screaming Trees|Melvins|Alice in Chains|Mother Love Bone|Tad|L7',
+    'tube/college': 'Pavement|Yo La Tengo|Built to Spill|Dinosaur Jr.|Sebadoh|The Breeders|Pixies|Big Thief|Alvvays',
+    'tube/slipway': 'Dick Dale|The Ventures|Link Wray|The Trashmen|Man or Astro-man?|The Cramps|The Surfaris|La Luz',
+    'tube/knots': 'American Football|Don Caballero|Slint|Cap’n Jazz|Polvo|toe|Sunny Day Real Estate|Hella',
+    'tube/croft': 'Anne Briggs|Shirley Collins|Planxty|The Bothy Band|Fairport Convention|Lankum|Dick Gaughan|Martin Carthy',
+    'tube/quarry': 'Black Flag|Minor Threat|Bad Brains|Fugazi|Hüsker Dü|At the Drive-In|Drive Like Jehu|Discharge',
+    'clock/choir': 'Hildegard von Bingen|The Tallis Scholars|Thomas Tallis|Josquin des Prez|Giovanni Pierluigi da Palestrina|The Hilliard Ensemble|Pérotin|William Byrd',
+    'clock/organ': 'Kali Malone|Sarah Davachi|Olivier Messiaen|Ellen Arkbro|Charlemagne Palestine|Áine O’Dwyer|Dieterich Buxtehude|Anna von Hausswolff',
+    'clock/oud': 'Anouar Brahem|Munir Bashir|Rabih Abou-Khalil|Hamza El Din|Kudsi Erguner|Kayhan Kalhor|Mohammad-Reza Shajarian|Dhafer Youssef',
+    'global/tango': 'Astor Piazzolla|Carlos Gardel|Aníbal Troilo|Osvaldo Pugliese|Juan D’Arienzo|Carlos Di Sarli|Roberto Goyeneche',
+    'global/fado': 'Amália Rodrigues|Cesária Évora|Carlos Paredes|Bana|Mariza|Bulimundo|Alfredo Marceneiro|Lura',
+    'global/flamenco': 'Camarón de la Isla|Paco de Lucía|Enrique Morente|Las Grecas|Tomatito|Carmen Linares|Estrella Morente|Sabicas',
+    'global/rebetiko': 'Markos Vamvakaris|Vassilis Tsitsanis|Roza Eskenazi|Sotiria Bellou|Manolis Chiotis|Rita Abatzi|Stelios Kazantzidis',
+    'global/tehran': 'Googoosh|Kourosh Yaghmaei|Hossein Alizadeh|Faramarz Aslani|Marjan|Mohsen Namjoo|Hayedeh',
+    'global/caucasus': 'Djivan Gasparyan|Hamlet Gonashvili|Rustavi Choir|Ensemble Basiani|Levon Minassian|Tigran Hamasyan|Trio Mandili',
+    'global/joburg': 'Mahlathini and the Mahotella Queens|Hugh Masekela|Miriam Makeba|Ladysmith Black Mambazo|Brenda Fassie|Phuzekhemisi|Abdullah Ibrahim|Soul Brothers',
+    'global/mekong': 'Sinn Sisamouth|Ros Serey Sothea|Dengue Fever|Pan Ron|Dao Bandon|Khun Narin|The Paradise Bangkok Molam International Band|Yol Aularong',
+    'global/zinc': 'Serge Gainsbourg|Françoise Hardy|Jacques Brel|Brigitte Fontaine|Barbara|France Gall|Jacques Dutronc|Édith Piaf',
+    'global/plaza': 'Chavela Vargas|José Alfredo Jiménez|Lila Downs|Vicente Fernández|Lola Beltrán|Mariachi Vargas de Tecalitlán|Son de Madera',
+    'global/calypso': 'Mighty Sparrow|Lord Kitchener|Kassav’|Tabou Combo|Calypso Rose|Coupé Cloué|David Rudder|Trinidad Steel Drum Band',
+    'global/seoul': 'Shin Joong Hyun|Kim Jung Mi|San Ul Lim|Jambinai|Park Jiha|SsingSsing|Leenalchi|Black String',
+    'global/jaffa': 'Ofra Haza|Zohar Argov|Yemen Blues|Ahuva Ozeri|The Idan Raichel Project|A-WA|Aris San|Yasmin Levy',
+    'taste/lofi': 'Nujabes|J Dilla|Jinsang|Tomppabeats|Idealism|Knxwledge|Fat Jon|Philanthrope',
+    'taste/hyper': 'SOPHIE|A. G. Cook|100 gecs|Hannah Diamond|Charli xcx|GFOTY|Danny L Harle|underscores',
+    'taste/aurora': 'Paul van Dyk|Age of Love|Astral Projection|Jam & Spoon|Robert Miles|Hallucinogen|Man With No Name|BT',
+    'taste/melodic': 'Stephan Bodzin|Âme|Dixon|Mind Against|Tale of Us|Gui Boratto|Rüfüs Du Sol|Lane 8',
+    'taste/latin': 'Daddy Yankee|Tego Calderón|Ivy Queen|Bad Bunny|Rosalía|El Alfa|Karol G|Plan B',
+    'taste/trap': 'Gucci Mane|Yung Lean|Chief Keef|Three 6 Mafia|Headie One|Future|Playboi Carti|Bladee',
+    'taste/idol': 'Red Velvet|f(x)|Perfume|Hikaru Utada|NewJeans|SHINee|Kyary Pamyu Pamyu|LOONA',
+    'taste/danfo': 'Burna Boy|Wizkid|Tems|Rema|Asake|Cruel Santino|Tiwa Savage|D’banj',
+    'taste/midnight': 'Kavinsky|Com Truise|Macintosh Plus|Perturbator|Washed Out|Saint Pepsi|Carpenter Brut|The Midnight',
+    'taste/arcade': 'Yuzo Koshiro|Koji Kondo|Nobuo Uematsu|David Wise|Anamanaguchi|Disasterpeace|Hirokazu Tanaka|C418',
+    'taste/loft': '4hero|Kaidi Tatham|Dego|Jazzanova|Bugz in the Attic|Yussef Dayes|Nubya Garcia|The Cinematic Orchestra',
     'fresh/gate-a': '', 'fresh/gate-b': '', 'fresh/gate-c': '', 'fresh/gate-d': '', 'fresh/transit': ''
   };
+  const BY = {}; for (const k of RING) for (const [id, name, idea, tags, more] of PLACES[k]) BY[k + '/' + id] = { id: k + '/' + id, parent: k, name, idea, tags, ...more };
+  /* a station for a moment (sleep, work, running …) has no genre of its own: it is a mix of other small stations with a sound gate. mix: small station → share */
+  const isMix = id => !!(BY[id] && BY[id].mix), from = mix => { const out = []; for (let i = 0; i < 12; i++) for (const m in mix) { const a = (HANDS[m] || '').split('|').filter(Boolean)[i]; if (a && !out.includes(a)) out.push(a) } return out };
   const key = a => String(a || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/^the /, '').trim();
-  const hands = id => (HANDS[id] || '').split('|').filter(Boolean), WHO = {}; for (const id in HANDS) hands(id).forEach(a => { const k = key(a); (WHO[k] = WHO[k] || []).push(id) });
-  const BY = {}; for (const k of RING) for (const [id, name, idea, tags] of PLACES[k]) BY[k + '/' + id] = { id: k + '/' + id, parent: k, name, idea, tags };
+  const hands = id => isMix(id) ? from(BY[id].mix) : (HANDS[id] || '').split('|').filter(Boolean), WHO = {}; for (const id in HANDS) hands(id).forEach(a => { const k = key(a); (WHO[k] = WHO[k] || []).push(id) });
   const place = id => BY[id] || null;
   /* where a small station stands: up or down from the line (they take turns), which one from the line, and how far out, 0 … 1 */
   const spot = id => { const [k, w] = String(id).split('/'), L = PLACES[k] || [], i = L.findIndex(p => p[0] === w); return i < 0 ? null : { up: i % 2 ? 1 : -1, i: i >> 1, n: Math.ceil(L.length / 2) } };
@@ -269,7 +379,9 @@ return null;
   const freeze = (events, rules) => grow(events, Infinity, rules, true);
 
   /* what the queue needs to play a micro-station: the parent's frame stays in force, these only narrow it */
-  const frame = s => ({ station: s.parent, any: s.tags.slice(), own: (s.artists || []).slice(0, 12), hands: hands(s.id), fresh: .6 });
+  /* a moment's mix crosses the stations, so there the parent's frame is off (free) and the tags of the mix and its sound gate take over:
+     gate: bpm, energy, dance, loud = [from, to]; half: half the tempo counts too; inst: at least this instrumental */
+  const frame = s => { const b = BY[s.id] || s; return { station: s.parent, any: b.mix ? [...new Set(Object.keys(b.mix).flatMap(m => BY[m].tags))] : s.tags.slice(), own: (s.artists || []).slice(0, 12), hands: hands(s.id), fresh: .6, ...(b.mix && { mix: b.mix, gate: b.gate, free: true }) } };
 
   /* the way from one place to another: along the arc to the big station, along the line, out along the other arc. Between the two
      halves of one ring the train stays on the ring and goes over the top */
@@ -283,6 +395,6 @@ return null;
     return { stops, legs, changes: Math.max(0, legs.length - 1) };
   }
 
-  const API = { HUB, CENTRE, LINE, RING, LEVEL, SIDE, DEPTH, col, PLACES, STEPS, RULES, spot, out, place, hands, match, grow, freeze, frame, route };
+  const API = { HUB, CENTRE, LINE, RING, LEVEL, SIDE, DEPTH, col, PLACES, STEPS, RULES, spot, out, place, hands, isMix, match, grow, freeze, frame, route };
   if (typeof module === 'object' && module.exports) module.exports = API; else root.RRGrow = API;
 })(typeof globalThis === 'object' ? globalThis : this);

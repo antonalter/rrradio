@@ -34,7 +34,18 @@
 
   function RRStops(o) { this.o = o }
   RRStops.prototype.draw = function (x, id, e) {
+    /* the places built as rooms (rrsites.js), and the way up to every one of them */
+    if (G.RRSites && G.RRSites.has(id) && (e.out != null || !PLACE[id])) { this.sites = this.sites || new G.RRSites(); x.save(); x.beginPath(); x.rect(0, 0, e.W, e.H); x.clip(); const ok = this.sites.draw(x, id, Object.assign({ t: 0, b: 0, move: 0 }, e), this); x.restore(); return ok }
     const D = PLACE[id]; if (!D) return; const I = this.inks(id); const q = Object.assign({ t: 0, b: 0, move: 0, turn: 0 }, e); x.save(); x.beginPath(); x.rect(0, 0, q.W, q.H); x.clip(); D(new View(x, q.W, q.H, { x: 0, y: 1.5, z: 0, f: q.H }), I, q, this); x.restore();
+  };
+  /* a visit, w seconds after you got there: up to the building, through the lit door, and then slowly on inside. e as in draw, and
+     name (over the door), look (the head turned, in radians), calm (no approach). Places without a building begin inside */
+  const WALK = 4.4, DOOR = .8; let page = null;
+  RRStops.prototype.visit = function (x, id, w, e) {
+    const R = G.RRSites, D = R && R.PLACE[id], T = D && D.out && !e.calm && !(this.sites && this.sites.no) ? WALK : 0, v = Math.max(0, w - T), q = Object.assign({}, e, { out: null, move: /works|cable/.test(id) ? v * .45 : .5 - .5 * K(v * .09) });
+    this.outside = w < T; if (w >= T) return this.draw(x, id, q); if (this.draw(x, id, Object.assign({}, e, { out: clamp(w / T) })) === false || w < T - DOOR) return;
+    page = page || document.createElement('canvas'); const c = x.canvas; if (page.width !== c.width || page.height !== c.height) { page.width = c.width; page.height = c.height } const p = page.getContext('2d'); p.setTransform(x.getTransform()); this.draw(p, id, q);
+    const u = clamp((w - T + DOOR) / DOOR); x.save(); x.globalAlpha *= u * u * (3 - 2 * u); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(page, 0, 0); x.restore();
   };
   /* what a place is made of: T the main stuff, K the second, X the third. In a theme of one colour all three are that colour */
   const STUFF = {
@@ -205,9 +216,9 @@
   };
   /* the picture of a micro-station, or null: a country is a group on the round square, the other halls of the factory share the works */
   RRStops.at = function (stop) {
-    if (PLACE[stop]) return { id: stop, turn: 0 }; const [k, n] = String(stop).split('/');
+    if (PLACE[stop] || G.RRSites && G.RRSites.has(stop) && G.RRSites.able()) return { id: stop, turn: 0 }; const [k, n] = String(stop).split('/');
     if (k === 'global') { if (!n) return { id: 'global/square', turn: 0, tour: 1 }; const i = G.RRBand ? G.RRBand.LAND.findIndex(l => l[0] === n) : -1; return i < 0 ? null : { id: 'global/square', turn: i } }
     return k === 'cellar' && /^(rust|dynamo|turbine|furnace)$/.test(n) ? { id: 'cellar/works', turn: 0 } : null;
   };
-  RRStops.View = View; RRStops.PLACE = PLACE; RRStops.LIST = Object.keys(PLACE); G.RRStops = RRStops;
+  RRStops.shade = shade; RRStops.View = View; RRStops.PLACE = PLACE; RRStops.LIST = Object.keys(PLACE); G.RRStops = RRStops;
 })(typeof window !== 'undefined' ? window : this);

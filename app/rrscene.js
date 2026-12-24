@@ -185,23 +185,23 @@
      the bass), op (op-art bands between the rings), dust (specks that stream past when you ride). */
   RRScene.prototype.tunnel = function (x, o) {
     const C = this.C, fg = o.fg, ac = o.acc || fg, z0 = Math.ceil((C.z - 8) / STEP) * STEP, gain = o.gain || 1, Ly = o.layers || {}, lit = this.tone === 'light', lt = lit ? 1.8 : 1, now = this.now;
-    const M = this.mat(((o.zs || [])[0] || {}).k), tn = M.tun, sky = (this._sky || {}).u || 0; const own = (o.zs || []).filter(s => s.b != null), open = own.length ? z => own.some(s => z > s.z + s.a && z < s.z + s.b) : z => { const n = Math.round(z / GAP); return Math.abs(z - n * GAP) < ZONE };
+    const M = this.mat(((o.zs || [])[0] || {}).k), tn = M.tun, own = (o.zs || []).filter(s => s.b != null), open = own.length ? z => own.some(s => z > s.z + s.a && z < s.z + s.b) : z => { const n = Math.round(z / GAP); return Math.abs(z - n * GAP) < ZONE };
     const rings = []; for (let z = z0; z < C.z + FAR; z += STEP) rings.push(z);
     const H0 = this.hist[0], bass = H0 ? (H0[0] + H0[1] + H0[2] + H0[3]) / 4 : 0;
     if (Ly.glow) {
       const q = off(C.z + 26), v = this.v(q[0], q[1], C.z + 26);
-      if (v[2] > NEAR) { const sp = this.s(v), R = Math.max(C.W, C.H) * .62, g = x.createRadialGradient(sp[0], sp[1], 0, sp[0], sp[1], R); const gl = Ly.glow * (lit ? .5 : 1); g.addColorStop(0, rgb2(M.lamp, (.2 + .4 * bass * gain) * gl * (1 - sky))); g.addColorStop(.3, rgb2(M.lamp, (.05 + .1 * bass) * gl * (1 - sky))); g.addColorStop(1, rgb2(M.lamp, 0)); x.save(); x.globalCompositeOperation = this.BL; x.fillStyle = g; x.fillRect(0, 0, C.W, C.H); x.restore() }
+      if (v[2] > NEAR) { const sp = this.s(v), R = Math.max(C.W, C.H) * .62, g = x.createRadialGradient(sp[0], sp[1], 0, sp[0], sp[1], R); const gl = Ly.glow * (lit ? .5 : 1); g.addColorStop(0, rgb2(M.lamp, (.2 + .4 * bass * gain) * gl)); g.addColorStop(.3, rgb2(M.lamp, (.05 + .1 * bass) * gl)); g.addColorStop(1, rgb2(M.lamp, 0)); x.save(); x.globalCompositeOperation = this.BL; x.fillStyle = g; x.fillRect(0, 0, C.W, C.H); x.restore() }
     }
     /* long lines, broken where the platform opens */
     x.beginPath();
     for (let k = 0; k < 20; k++) {
       const a = k / 20 * TAU, g = inGap(a); let seg = [];
-      rings.forEach(z => { if ((g || sky > .02) && open(z)) { if (seg.length > 1) this.path(x, seg); seg = []; return } const p = off(z); seg.push([p[0] + Math.cos(a) * R0, p[1] + Math.sin(a) * R0, z]) });
+      rings.forEach(z => { if (g && open(z)) { if (seg.length > 1) this.path(x, seg); seg = []; return } const p = off(z); seg.push([p[0] + Math.cos(a) * R0, p[1] + Math.sin(a) * R0, z]) });
       if (seg.length > 1) this.path(x, seg);
     }
     x.strokeStyle = rgb2(tn, (.08 + o.bz * .08) * lt); x.lineWidth = .6; x.stroke();
     /* the rings as points first: the op layer fills between them, then they are stroked */
-    const R = rings.filter(z => !(sky > .02 && open(z))).map(z => {
+    const R = rings.map(z => {
       const d = z - C.z, ad = Math.abs(d); let a = Math.max(0, Math.min(.4, .44 - ad * .011)); if (d < 0) a *= .6;
       const p = off(z), H = this.hist[Math.min(this.hist.length - 1, Math.floor(ad * 1.6))], g = open(z);
       const from = g ? A1 : 0, to = g ? A0 + TAU : TAU, N = 64, pts = [];
@@ -237,7 +237,8 @@
   /* ---------- what a station is made of ----------
      The ring colour is only light: the edge you stand behind, a lamp, a door. Everything else is a material of its own, and it
      tells you where you are: floor, wall, pil(lar), tun(nel), lamp, and x, the one other colour of its culture (enamel, brass,
-     rust, varnish). open: this station stands under the sky, there is no tunnel and no wall, you look straight into the place.
+     rust, varnish). open: the far side of this platform has no wall, you look past the columns straight into the place. The tunnel
+     itself never goes away: whoever stands on a platform, anywhere, has it in front of them, and it moves to the music.
      pic: the pigment of the place itself, where it is not that of the walls. Colours are said as full pigments; how much of
      them shows follows from the theme. A theme of one colour keeps the parts apart by lightness alone. */
   const MAT = {
@@ -256,11 +257,34 @@
     if (one) { const cream = '#fff6ea', N = a => mixc(bg, fg, a), v = lit ? { floor: mixc(bg, cream, .62), floor2: mixc(bg, cream, .45), wall: mixc(bg, cream, .3), wall2: mixc(bg, cream, .18), pil: fg, tun: N(.8), lamp: cream, x: fg } : { floor: N(.1), floor2: N(.06), wall: N(.17), wall2: N(.11), pil: fg, tun: N(.66), lamp: fg, x: N(.66) }; this._m = { key, v: Object.assign(v, { open: m.open, lay: m.lay }) }; return this._m.v }
     const v = { open: m.open, lay: m.lay, floor: M(m.floor, lit ? .34 : .3), floor2: M(m.floor, lit ? .2 : .13), wall: M(m.wall, lit ? .3 : .27), wall2: M(m.wall, lit ? .18 : .12), pil: lit ? mixc(m.pil, fg, .55) : m.pil, tun: lit ? mixc(m.tun, fg, .6) : m.tun, lamp: lit ? mixc(m.lamp, fg, .45) : m.lamp, x: lit ? mixc(m.x, fg, .35) : m.x }; this._m = { key, v }; return v;
   };
-  /* under the sky: how much of the view is the place itself, 0 in the tunnel … 1 on such a platform */
+  /* the open side: how near you are to such a platform, 0 … 1 */
   RRScene.prototype.sky = function (o) { let u = 0, k = null; if (this.o.places) for (const s of o.zs || []) { if (!(MAT[s.k] || {}).open || !this.o.places.constructor.has(s.k)) continue; const a = s.a == null ? -ZONE : s.a, b = s.b == null ? ZONE : s.b, d = Math.max(s.z + a - this.C.z, this.C.z - s.z - b, 0), q = 1 - sm(0, 9, d); if (q > u) { u = q; k = s.k } } return { u, k } };
   RRScene.prototype.land = function (x, o) {
-    const { u, k } = this._sky = this.sky(o); if (u < .01) return; const C = this.C, pl = this.o.places, D = pl.constructor.PLACES[k], f = this.s(this.v(C.x || 0, C.y || 0, C.z + 900)), h = Math.max(C.H * 1.12, C.W / 2.6);
-    pl.draw(x, k, { cx: clamp(f[0], C.W * -.5, C.W * 1.5) + h * .25, cy: f[1] + (.5 - D.hz) * h, h, look: D.look, push: 1, a: u * (this.tone === 'light' ? .8 : .85), W: C.W, H: C.H, spec: this.hist[0], bz: o.bz, t: this.now / 1000, prog: o.prog, far: .5 });
+    const { u, k } = this._sky = this.sky(o); if (u < .01) return; const C = this.C, s0 = (o.zs || []).find(s => s.k === k), za = Math.max(C.z - 9, s0.z + (s0.a == null ? -ZONE : s0.a)), zb = Math.min(C.z + 400, s0.z + (s0.b == null ? ZONE : s0.b)), side = zb > za && this.quad([[PL.back, -1.62, za], [PL.back, -1.62, zb], [PL.back, PL.floor, zb], [PL.back, PL.floor, za]]); if (!side) return; const pl = this.o.places, D = pl.constructor.PLACES[k], f = this.s(this.v(C.x || 0, C.y || 0, C.z + 900)), h = Math.max(C.H * 1.12, C.W / 2.6);
+    x.save(); x.beginPath(); side.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.closePath(); x.clip();
+    pl.draw(x, k, { cx: clamp(f[0], C.W * -.5, C.W * 1.5) + h * .95, cy: f[1] + (.5 - D.hz) * h, h, look: D.look, push: 1, a: u * (this.tone === 'light' ? .8 : .85), W: C.W, H: C.H, spec: this.hist[0], bz: o.bz, t: this.now / 1000, prog: o.prog, far: .5 }); x.restore();
+  };
+
+  /* Lakefield: the tunnel is a canal. The water takes the low notes as one slow swell and the rest as ripples, each band its own
+     line, and the boat that takes you out is moored on it, across the edge from where you stand */
+  RRScene.prototype.canal = function (x, st, o) {
+    const C = this.C, E = PL, lo = Math.max(st.z + (st.a == null ? -ZONE : st.a), C.z + .3), hi = Math.min(st.z + (st.b == null ? ZONE : st.b), C.z + 26); if (hi <= lo) return;
+    const M = this.mat(st.k), H = this.hist[0] || [], t = this.now / 1000, low = ((H[0] || 0) + (H[1] || 0) + (H[2] || 0)) / 3, y0 = E.track - .12, sw = this._sw = (this._sw || 0) + (low - (this._sw || 0)) * .06;
+    const up = (X, z) => y0 + Math.sin(z * .8 - t * 1.1 + X * .6) * (.012 + .07 * sw), pic = rgb2(M.wall, .9);
+    x.save(); x.globalCompositeOperation = 'source-over';
+    const bed = this.quad([[-1.1, y0, lo], [E.edge, y0, lo], [E.edge, y0, hi], [-1.1, y0, hi]]); if (bed) { x.beginPath(); bed.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.closePath(); x.fillStyle = pic; x.fill() }
+    for (let n = Math.floor(hi / .3); n * .3 > lo; n--) { const z = n * .3, d = z - C.z, v = clamp(1.2 - d / 20), h = H[(n * 7 & 31) >> 1] || 0, pts = []; for (let i = 0; i <= 26; i++) { const X = -1.1 + (E.edge + 1.1) * i / 26, c = .5 * Math.sin(t * .35 + n * 1.7), g = Math.exp(-Math.pow((X - c) / .42, 2)); pts.push([X, up(X, z) - g * h * .1, z]) } this.line(x, pts, rgb2(n % 5 ? M.tun : M.lamp, (.14 + .5 * h) * v), n % 5 ? .7 : 1.1) }
+    /* the boat */
+    const zb = Math.round((C.z + 7 - st.z) / P) * P + st.z - 2.4, d = zb - C.z; if (d > 3 && d < 24 && zb + 2 < hi && zb - 2 > lo) {
+      const L = 1.7, W = .46, X0 = .42, roll = Math.sin(t * .9) * (.03 + .22 * sw), half = u => W * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.4)), .75), at = (u, s, h) => { const X = X0 + s * half(u) * (1 - .35 * (h < .08 ? 1 : 0)), z = zb + u * L; return [X, up(X0, zb) - h - s * roll * half(u) * 1.6 - .07 * u * u * u * u, z] };
+      const face = (pts, f, st, w) => { const q = this.quad(pts); if (!q) return; x.beginPath(); q.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.closePath(); if (f) { x.fillStyle = f; x.fill() } if (st) { x.strokeStyle = st; x.lineWidth = w; x.stroke() } }, N = 20, U = i => -1 + 2 * i / N, hh = .3, rim = [];
+      for (let i = 0; i <= N; i++) rim.push(at(U(i), -1, hh)); for (let i = N; i >= 0; i--) rim.push(at(U(i), 1, hh));
+      face(rim, rgb2(M.floor2, 1)); for (const s of [1, -1]) for (let i = 0; i < N; i++) { const a = at(U(i), s, hh), b = at(U(i + 1), s, hh), c = at(U(i + 1), s, 0), e = at(U(i), s, 0), out = s < 0 === a[0] > C.x; if (out || (s < 0 ? U(i) < -.4 : U(i) < 0)) face([a, b, c, e], rgb2(M.floor, 1), rgb2(M.floor, 1), .6) }
+      for (const u of [-.45, .05, .52]) face([at(u - .06, -1, hh - .05), at(u + .06, -1, hh - .05), at(u + .06, 1, hh - .05), at(u - .06, 1, hh - .05)], rgb2(M.x, 1));
+      this.line(x, rim.concat([rim[0]]), rgb2(M.pil, 1), 1.6); this.line(x, [at(.7, 1, hh), [E.edge - .1, E.floor + .1, zb + 1.35], [E.edge, E.floor, zb + 1.5]], rgb2(M.pil, .8), 1);
+      const q = this.v(X0, up(X0, zb) - .95, zb + L * .86); if (q[2] > NEAR) { const s = this.s(q), r = s[2] * .05; this.line(x, [at(.88, 0, hh), [X0, up(X0, zb) - .95, zb + L * .86]], rgb2(M.pil, .9), 1.2); const g = x.createRadialGradient(s[0], s[1], 0, s[0], s[1], r * 9); g.addColorStop(0, rgb2(M.lamp, .5 + .4 * low)); g.addColorStop(1, rgb2(M.lamp, 0)); x.fillStyle = g; x.fillRect(s[0] - r * 9, s[1] - r * 9, r * 18, r * 18); x.beginPath(); x.arc(s[0], s[1], r, 0, 7); x.fillStyle = rgb2(M.lamp, 1); x.fill() }
+    }
+    x.restore();
   };
 
   /* ---------- the platform ----------
@@ -722,7 +746,7 @@
     const ins = clamp(o.inside || 0), R = o.rows; this.bz = o.bz; this.hits = null; this.hit = null;
     if (!this.figs) this.figs = (g, X, Y, h, kind, t, I, a) => { if (a != null) { g.save(); g.globalAlpha = a } this.placeFig(g, X, Y, h, kind, t, I); if (a != null) g.restore() };
     x.save(); x.lineCap = 'round';
-    if (ins < .8) { x.save(); x.globalAlpha = 1; this._sky = null; this.land(x, o); this.tunnel(x, o); if (o.under) o.under(x); x.restore() }
+    if (ins < .8) { x.save(); x.globalAlpha = 1; this._sky = null; this.land(x, o); this.tunnel(x, o); (o.zs || []).forEach(s => { if (s.k === 'tube') this.canal(x, s, o) }); if (o.under) o.under(x); x.restore() }
     if (ins < .995) (o.zs || []).forEach(s => { if (ins < .5) this.portal(x, s.z, s.k, s.label); if (!ins || s.gate != null) this.platform(x, s, ins && s.gate != null ? Object.assign({}, o, { inside: ins }) : Object.assign({}, o, { inside: 0 })) });
     else { const s = o.zs.find(s => s.gate != null) || o.zs[0], F = RRScene.full(this.C.W, this.C.H); if (!o.ride || !o.whole) this.o.places.draw(x, s.k, { cx: this.C.W / 2, cy: F.cy, h: F.h, look: RRPlacesLook(this.o.places, s.k) + (o.look || 0), W: this.C.W, H: this.C.H, spec: this.hist[0], bz: o.bz, t: this.now / 1000, prog: o.prog, fig: this.figs }); if (o.ride) o.ride(x, s.k, { h: F.h, cy: F.cy }) }
     if (ins < .4) (R || []).forEach(r => this.row(x, o, r, (r.a == null ? 1 : r.a) * (1 - sm(.05, .38, ins))));

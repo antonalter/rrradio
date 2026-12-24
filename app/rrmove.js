@@ -3,7 +3,7 @@
    How far out you are is the depth of the search: 0 the platform, 1 the farthest stop. Three rings of lamps lie across
    the way, the same three as on the map; the ones you have crossed stay lit.
 
-     Arrivals     a small aeroplane    down the runway, then over the lit fields
+     Arrivals     an apron bus         along the runway, off it by the taxiway, past the parked planes to the terminal
      Lakefield    a boat               along the pier, then out over the lake
      Global       a cable car          over the roofs, from mast to mast
      Union Sq     a night tram         out of the centre, from square to square
@@ -28,7 +28,7 @@
   const LANE = { '-1': -6.4, 0: 2.1, 1: 6.4 }, fork = (b, z) => mix(-1.35, LANE[b], soft(9, 27, z));      /* Union Sq: three streets */
   const WAY = {
     tube: { end: 60, vx: .3, keep: [[0, 1e6], [1, 900], [2, 330], [3, 210], [4, 140]], near: [[7, 5.2], [9, 1.05]], eye: () => .5, turn: z => .55 * Math.sin(z * .085) * soft(14, 26, z) },
-    fresh: { end: 90, vx: .62, keep: [[0, 1e6], [1, 700], [2, 160]], near: [[6, 7], [7, 3], [8, 3]], eye: z => .42 + 5.2 * soft(17, 46, z), turn: z => 1.4 * Math.sin((z - 40) * .05) * soft(30, 50, z) },
+    fresh: { end: 90, vx: .62, keep: [[0, 1e6], [1, 700], [2, 160]], near: [[6, 7], [7, 3], [8, 3]], eye: () => .5, turn: z => 5.4 * soft(12, 34, z) + .7 * Math.sin((z - 34) * .07) * soft(34, 46, z) },
     global: { end: 60, vx: .3, keep: [[0, 1e6], [1, 420], [2, 300]], near: [[3, 60], [4, 30], [5, 15], [6, 7], [7, 6], [8, 2.4], [9, 2.4]], eye: z => .6 + 2.1 * soft(1, 15, z), turn: z => .5 * Math.sin(z * .07) },
     club: { end: 60, vx: 0, keep: [[0, 1e6], [1, 260]], near: [], eye: () => .52, turn: z => fork(BR, z) },
     clock: { end: 60, vx: 0, keep: [[0, 1e6], [1, 130]], near: [], eye: () => .5, turn: z => BR * 5 * soft(15, 28, z) },
@@ -36,7 +36,7 @@
     taste: { end: 60, vx: -.18, keep: [[0, 1e6]], near: [], eye: () => .5, turn: () => 0 }
   };
 
-  const SEA = { tube: 1, fresh: .7, global: .55, club: .25, clock: .12, cellar: .3, taste: .3 };   /* how much each vehicle gives */
+  const SEA = { tube: 1, fresh: .25, global: .55, club: .25, clock: .12, cellar: .3, taste: .3 };   /* how much each vehicle gives */
   function RRMove(places) { this.places = places }
   RRMove.WAY = WAY; RRMove.HULL = HULL;
 
@@ -136,12 +136,29 @@
       const r = seeded(33); for (let i = 0; i < 16; i++) { const Z = 20 + r() * 60, X = (r() < .5 ? -1 : 1) * (2.5 + r() * 11); add(Z, () => { const a = S(X, .12, Z); P.disc(a[0], a[1], .02 * a[2] + .001, I.T(1, .4)); P.glow(a[0], a[1], .3 * a[2], I.C, .5); P.rect(a[0] - .04 * a[2], a[1] + .1 * a[2], .08 * a[2], .3 * a[2], I.C(.16)) }, 50) }
     },
     fresh(T) {
-      const { S, P, I, e, add, z0, hz } = T; P.rect(-6, hz, 12, 1, P.down(hz, 1, [[0, I.T(.26, .7)], [.25, I.T(.13, .55)], [1, I.T(.05, .4)]]));
-      const L = []; every(T, 4, 90, Z => { const a = S(-60, 0, Z), b = S(60, 0, Z); L.push([a[0], a[1], b[0], b[1]]) }); for (let i = -14; i <= 14; i++) if (i) { const a = S(i * 5, 0, z0 + .5), b = S(i * 5, 0, z0 + 200); L.push([a[0], a[1], b[0], b[1]]) } P.lines(L, I.F(.09), .0013);
-      const E = 26, za = Math.max(z0 + .3, -1); if (za < E) { P.poly([S(-1.1, 0, za), S(1.1, 0, za), S(1.1, 0, E), S(-1.1, 0, E)], I.T(.2, .5), I.F(.5), .002) } every(T, 1.6, 40, Z => { if (Z > E) return; P.poly([S(-.05, 0, Z), S(.05, 0, Z), S(.05, 0, Z + .8), S(-.05, 0, Z + .8)], I.F(.75)); for (const X of [-1.1, 1.1]) { const a = S(X, .03, Z), on = Math.pow(.5 + .5 * Math.sin(e.t * 2.4 - Z * .5), 3); P.disc(a[0], a[1], .028 * a[2] + .001, I.T(1, .3)); P.glow(a[0], a[1], .3 * a[2], I.C, .25 + .6 * on) } });
-      /* the country under you: fields, each its own tone, and villages of light */
-      const r = seeded(12); for (let i = 0; i < 70; i++) { const Z = 28 + Math.floor(r() * 22) * 4, X = (Math.floor(r() * 16) - 8) * 5, t = .1 + r() * .16, d = r(); add(Z + 4, () => { const z1 = Math.max(Z, z0 + .5); if (z1 > Z + 4) return; P.poly([S(X, 0, z1), S(X + 5, 0, z1), S(X + 5, 0, Z + 4), S(X, 0, Z + 4)], I.T(t, .65)); if (d > .6) for (let j = 0; j < 9; j++) { const a = S(X + .6 + (j * 1.7) % 4, .05, Z + .5 + (j * 2.3) % 3.2); P.disc(a[0], a[1], .02 * a[2] + .0009, I.T(1, .5, .9)) } }, 90) }
-      for (let i = 0; i < 9; i++) { const Z = 34 + i * 7, X = (i % 2 ? 1 : -1) * (3 + (i * 2.7) % 5), Y = 5.6 + (i * 1.3) % 2.4; add(Z, () => { const a = S(X, Y, Z); for (let j = 0; j < 3; j++) P.oval(a[0] + (j - 1) * 1.1 * a[2], a[1] + j * .1 * a[2], (2.6 - j * .5) * a[2], .11 * a[2], I.T(.8, .6, .2)) }, 60) }
+      /* on the ground all the way: the runway you landed on goes straight ahead, the taxiway leaves it with one curve, planes sleep
+         on both sides, and at the end stands the terminal, lit from inside, with people waiting behind the glass */
+      const { S, P, I, e, add, z0, hz, W, x } = T; P.rect(-6, hz, 12, 1, P.down(hz, 1, [[0, I.T(.26, .7)], [.25, I.T(.13, .55)], [1, I.T(.05, .4)]]));
+      const L = []; every(T, 4, 90, Z => { const a = S(-60, 0, Z), b = S(60, 0, Z); L.push([a[0], a[1], b[0], b[1]]) }); P.lines(L, I.F(.07), .0012);
+      const strip = (at, w, z, zb, f, st) => { const l = [], q = []; for (let i = 0; i <= 28; i++) { const Z = Math.max(z, z0 + .3) + (zb - Math.max(z, z0 + .3)) * Math.pow(i / 28, 2); l.push(S(at(Z) - w, 0, Z)); q.push(S(at(Z) + w, 0, Z)) } if (zb > z0 + .4) { P.poly(l.concat(q.reverse()).map(p => [p[0], p[1]]), f); P.curve(l, st, .0018); P.curve(q, st, .0018) } };
+      const run = () => 0, taxi = Z => W.turn(Z); strip(run, 1.5, -1, 120, I.T(.1, .35), I.F(.55)); strip(taxi, .95, 12, 88, I.T(.15, .4), I.F(.4));
+      every(T, 1.6, 44, Z => { P.poly([S(-.05, 0, Z), S(.05, 0, Z), S(.05, 0, Z + .8), S(-.05, 0, Z + .8)], I.F(.7)); for (const X of [-1.5, 1.5]) { const a = S(X, .03, Z), on = Math.pow(.5 + .5 * Math.sin(e.t * 2.4 - Z * .5), 3); P.disc(a[0], a[1], .028 * a[2] + .001, I.T(1, .1)); P.glow(a[0], a[1], .3 * a[2], I.F, .16 + .3 * on) } });
+      { const y = []; for (let i = 0; i <= 40; i++) { const Z = z0 + .5 + Math.pow(i / 40, 2) * 60; if (Z > 9) y.push(S(taxi(Z), 0, Z)) } if (y.length > 1) P.curve(y, I.C(.95), .0036) }
+      every(T, 1.4, 40, (Z, n) => { if (Z < 15) return; for (const s of [-1, 1]) { const a = S(taxi(Z) + s * .95, .05, Z), v = lev(e.s, (n % 13) / 14); P.disc(a[0], a[1], .024 * a[2] + .001, I.C(1)); P.glow(a[0], a[1], (.24 + .3 * v) * a[2], I.C, .3 + .6 * v) } });
+      /* a plane asleep, nose to you */
+      const plane = (X, Z, k, n) => add(Z, () => { const c = S(X, .62 * k, Z), u = c[2] * k; x.save(); x.translate(c[0], c[1]); x.scale(u, u); P.oval(0, .62, 1.5, .05, I.B(.45)); P.poly([[-.05, -.3], [.05, -.3], [.02, -1.15], [-.02, -1.15]], I.C(.95)); P.poly([[-.6, -.34], [.6, -.34], [.6, -.31], [-.6, -.31]], I.T(.55, .3));
+        P.poly([[-2, -.06], [-.2, .1], [.2, .1], [2, -.06], [2, -.02], [.2, .22], [-.2, .22], [-2, -.02]], P.down(-.06, .22, [[0, I.T(.8, .2)], [1, I.T(.32, .4)]])); for (const s of [-1, 1]) { P.disc(s * .74, .22, .13, I.T(.16, .4), I.F(.85), .012); P.disc(s * .74, .22, .05, I.T(.6, .2)); P.lines([[s * .22, .2, s * .24, .6]], I.F(.7), .03) } P.lines([[0, .3, 0, .6]], I.F(.7), .03);
+        P.disc(0, 0, .34, P.across(-.34, .34, [[0, I.T(.95, .1)], [.55, I.T(.7, .2)], [1, I.T(.28, .4)]]), I.F(.7), .008); P.poly([[-.17, -.12], [.17, -.12], [.13, -.2], [-.13, -.2]], I.T(.06, .3)); P.glow(0, -1.15, .5, I.C, .3 + .6 * Math.pow(Math.max(0, Math.sin(e.t * 1.7 + n * 2)), 8)); x.restore() }, 60);
+      [[-6.2, 17, 1.5], [9.6, 21, 1.6], [-3.6, 30, 1.7], [12.4, 32, 1.7], [-1.4, 43, 1.6]].forEach(([X, Z, k], n) => plane(X, Z, k, n));
+      /* masts with their lamps, a sock for the wind */
+      for (let i = 0; i < 8; i++) { const Z = 10 + i * 8, X = taxi(Z) + (i % 2 ? 2.6 : -2.6); add(Z, () => { const a = S(X, 0, Z), b = S(X, 4.6, Z), u = a[2]; P.lines([[a[0], a[1], b[0], b[1]], [b[0] - .4 * u, b[1], b[0] + .4 * u, b[1]]], I.T(.6, .2), .05 * u); for (const q of [-.35, 0, .35]) P.disc(b[0] + q * u, b[1], .07 * u, I.T(1, .1)); P.glow(b[0], b[1], 1.1 * u, I.F, .26); const g = S(X, 0, Z); P.oval(g[0], g[1], 1.8 * u, .16 * u, I.T(1, .1, .07)) }, 60) }
+      add(8, () => { const a = S(-2.4, 0, 8), b = S(-2.4, 1.9, 8), u = a[2], w = Math.sin(e.t * .7) * .1; P.lines([[a[0], a[1], b[0], b[1]]], I.F(.8), .03 * u); for (let j = 0; j < 5; j++) { const q = j / 5, h = .2 - q * .1, y = b[1] + (.12 + q * q * .3 + w * q) * u; P.poly([[b[0] + q * .9 * u, y - h * u], [b[0] + (q + .2) * .9 * u, y - (h - .02) * u + .03 * u], [b[0] + (q + .2) * .9 * u, y + (h - .02) * u], [b[0] + q * .9 * u, y + h * u - .03 * u]], j % 2 ? I.F(.85) : I.C(1)) } }, 40);
+      /* the terminal: one long room of light across the way, the tower beside it */
+      const Zt = 66, C = W.turn(Zt); add(Zt + 3, () => { const a = S(C + 9, 0, Zt + 3), b = S(C + 9, 9, Zt + 3), u = a[2]; P.poly([[a[0] - .5 * u, a[1]], [a[0] + .5 * u, a[1]], [b[0] + .35 * u, b[1]], [b[0] - .35 * u, b[1]]], I.T(.4, .4)); P.poly([[b[0] - .9 * u, b[1]], [b[0] + .9 * u, b[1]], [b[0] + 1.2 * u, b[1] - 1.1 * u], [b[0] - 1.2 * u, b[1] - 1.1 * u]], I.C(.8)); P.rect(b[0] - 1.35 * u, b[1] - 1.3 * u, 2.7 * u, .22 * u, I.T(.7, .3)); P.glow(b[0], b[1] - .5 * u, 3 * u, I.C, .5) }, 80);
+      add(Zt, () => { const a = S(C - 12, 0, Zt), b = S(C + 7, 4.2, Zt), u = a[2]; P.rect(a[0], b[1], b[0] - a[0], a[1] - b[1], P.down(b[1], a[1], [[0, I.T(.95, .25)], [.75, I.T(.62, .5)], [1, I.T(.4, .6)]])); for (let i = 0; i < 38; i++) { const v = lev(e.s, (i % 19) / 20), X = a[0] + (i + .5) / 38 * (b[0] - a[0]); if (v > .22) P.rect(X - .22 * u, b[1], .44 * u, (a[1] - b[1]), I.C(.25 + .5 * v)) }
+        for (let i = 0; i < 17; i++) { const X = a[0] + ((i * 5.31 + e.t * (i % 3 - 1) * .1) % 19 + 19) % 19 * u; e.fig(x, X, a[1] - .25 * u, 1.5 * u, ['traveller', 'listener', 'smoker'][i % 3], e.t + i) }
+        const M = []; for (let i = 0; i <= 19; i++) { const X = a[0] + i * u; M.push([X, b[1], X, a[1]]) } P.lines(M, I.B(.75), .06 * u); P.rect(a[0] - .6 * u, b[1] - .5 * u, b[0] - a[0] + 1.2 * u, .5 * u, I.T(.18, .5), I.F(.7), .02 * u); word(T, 'ARRIVALS', (a[0] + b[0]) / 2, b[1] - .75 * u, 1.3 * u, I.F(1));
+        for (const q of [C - 9.4, C + 4.6]) { const p = S(q, 2.9, Zt - 6), h = S(q, 1.7, Zt - 6), t = S(q, 1.7, Zt); P.poly([[p[0], p[1]], [p[0] + .9 * p[2], p[1]], [p[0] + .9 * p[2], h[1]], [p[0], h[1]]], I.T(.5, .4), I.F(.7), .02 * u); void t } }, 100);
     },
     global(T) {
       const { S, P, I, e, add, W, z0, hz } = T; P.rect(-6, hz, 12, 1, P.down(hz, 1, [[0, I.T(.3, .8)], [.4, I.T(.12, .6)], [1, I.T(.05, .5)]]));
@@ -229,10 +246,12 @@
       x.save(); const c = S(X, y, Z); x.translate(c[0], c[1]); x.rotate(rock(T, .018, .8)); x.scale(u, u); P.oval(0, .02, .42, .035, I.B(.45)); P.poly([[-.36, -.2], [.36, -.2], [.27, .02], [-.27, .02]], P.across(-.36, .36, [[0, I.T(.3, .45)], [.5, I.T(.13, .5)], [1, I.T(.06, .45)]]), I.F(.85), .008); P.oval(0, -.2, .36, .055, I.T(.5, .4), I.F(.9), .008); P.lines([[-.31, -.1, .31, -.1]], I.C(.9), .016);
       e.fig(x, -.02, -.12, .56, 'sitter', e.t); P.lines([[.25, -.2, .25, -.62]], I.F(.9), .014); P.glow(.25, -.66, .5, I.C, .65); P.disc(.25, -.66, .04, I.T(1, .2)); x.restore(); for (let i = 0; i < 5; i++) { const p = S(X + .25, 0, Z - .25 - i * .2); P.rect(p[0] - .06 * p[2], p[1], .12 * p[2], .012 * p[2], I.C(.55 - i * .1)) }
     },
-    fresh(T, Z) {
-      const { S, P, I, x, W, e } = T, up = Math.max(0, W.eye(T.z0) - W.eye(0)), X = W.turn(Z), air = clamp(up * 2), Y = up + mix(.16, .12, air) + rock(T, .02 * air, .9), c = S(X, Y, Z), u = c[2]; if (air < 1) { const g0 = S(X, 0, Z); P.oval(g0[0], g0[1], .7 * u, .04 * u, I.B(.5 * (1 - air))) } x.save(); x.translate(c[0], c[1]); x.rotate((W.turn(Z + 3) - W.turn(Z - 3)) * .12 + rock(T, .012, .6)); x.scale(u, u);
-      P.poly([[-1.05, -.13], [-.08, -.06], [.08, -.06], [1.05, -.13], [1.05, -.105], [.08, .01], [-.08, .01], [-1.05, -.105]], P.down(-.13, .01, [[0, I.T(.95, .2)], [1, I.T(.45, .5)]])); for (const s of [-1, 1]) { P.oval(s * .36, .0, .05, .055, I.T(.2, .5), I.F(.8), .007); P.oval(s * .36, 0, .13, .13, null, I.F(.14), .006); P.disc(s * 1.05, -.12, .014, I.C(1)); P.glow(s * 1.05, -.12, .12, I.C, .5 + .5 * Math.max(0, Math.sin(e.t * 3))) }
-      P.oval(0, -.02, .1, .115, P.across(-.1, .1, [[0, I.T(.9, .2)], [1, I.T(.3, .5)]]), I.F(.7), .006); P.poly([[-.36, -.17], [.36, -.17], [.36, -.15], [-.36, -.15]], I.T(.8, .3)); P.poly([[-.018, -.08], [.018, -.08], [.012, -.42], [-.012, -.42]], I.C(1)); if (air < .5) P.lines([[-.2, 0, -.24, .13], [.2, 0, .24, .13]], I.F(.8), .014); x.restore();
+    fresh(T, Z) {   /* the bus that fetches you from the plane: low, wide, mostly glass, everybody stands */
+      const { S, P, I, x, W, e } = T, c = S(W.turn(Z), .1, Z), u = c[2], w = .44, h = .78; x.save(); x.translate(c[0], c[1] + rock(T, .0016, 5) * u); x.rotate(rock(T, .012, .9)); x.scale(u, u); P.oval(0, .06, w * 1.15, .04, I.B(.55));
+      for (const s of [-1, 1]) P.rect(s * w * .74 - .07, -.06, .14, .13, I.T(.05, .2)); x.beginPath(); x.roundRect(-w, -h, w * 2, h, .07); x.fillStyle = P.across(-w, w, [[0, I.T(.92, .12)], [.6, I.T(.66, .2)], [1, I.T(.3, .35)]]); x.fill();
+      P.rect(-w * .9, -h * .88, w * 1.8, h * .56, I.T(.1, .5)); P.rect(-w * .9, -h * .88, w * 1.8, h * .56, P.down(-h * .88, -h * .3, [[0, I.T(1, .3, .75)], [1, I.T(.6, .5, .5)]])); [[-.3, 'traveller'], [-.06, 'listener'], [.24, 'smoker']].forEach(([X, k], i) => e.fig(x, X, -h * .26, .46, k, e.t + i * 2)); P.lines([[-w * .9, -h * .8, w * .9, -h * .8]], I.B(.7), .014);
+      P.rect(-w, -h * .33, w * 2, h * .2, P.across(-w, w, [[0, I.T(.92, .12)], [.6, I.T(.66, .2)], [1, I.T(.3, .35)]])); P.rect(-w, -h * .31, w * 2, .03, I.C(1)); for (const s of [-1, 1]) { P.rect(s * w * .84 - .045, -h * .2, .09, .05, I.C(1)); P.glow(s * w * .84, -h * .17, .3, I.C, .6) } P.disc(0, -h - .04, .035, I.T(1, .1)); P.glow(0, -h - .04, .5, I.C, .35 + .5 * Math.pow(Math.max(0, Math.sin(e.t * 3)), 6));
+      x.save(); x.font = '700 40px Geologica, sans-serif'; x.scale(.0021, .0021); x.fillStyle = I.B(1); x.textAlign = 'center'; x.fillText('GATE', 0, -h * .155 / .0021); x.restore(); x.restore();
     },
     global(T, Z) {
       const { S, P, I, x, W, e } = T, up = soft(1, 12, T.z0), u0 = (Z % 9) / 9, yc = Z < 9 ? mix(1.7, 3.9, clamp((Z - 3) / 6)) : 3.9 - Math.sin(u0 * Math.PI) * .32, c = S(W.turn(Z), yc, Z), u = c[2] * .86; void up; x.save(); x.translate(c[0], c[1]); x.rotate(rock(T, .03, .9)); x.scale(u, u); P.lines([[0, 0, 0, .34], [-.09, 0, .09, 0]], I.F(.95), .022); P.poly([[-.36, .34], [.36, .34], [.42, .44], [.42, .98], [.34, 1.08], [-.34, 1.08], [-.42, .98], [-.42, .44]], I.T(.16, .6), I.F(.9), .01); P.rect(-.35, .47, .7, .36, I.C(.22), I.F(.5), .006); e.fig(x, -.15, 1.02, .5, 'traveller', e.t); e.fig(x, .16, 1.02, .46, 'listener', e.t + 2); P.rect(-.42, .86, .84, .22, P.across(-.42, .42, [[0, I.T(.6, .5)], [1, I.T(.22, .6)]])); P.rect(-.42, .86, .84, .025, I.C(1)); P.lines([[0, .47, 0, .84]], I.F(.4), .008); P.glow(0, .42, .5, I.C, .45); x.restore();

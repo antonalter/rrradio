@@ -688,6 +688,8 @@ document.body.dataset.t = store.get('theme2', '').replace('blue', 'signal');
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
 wear(); ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (S.air) PL.airReady(); else PL.warm(); airByDesk();
 const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', EMBED);   /* the first screen of the site's home page */
+/* the small stations' rooms and buildings (250 KB of drawing) come after the page stands; until then a place shows the ride only */
+addEventListener('load', () => setTimeout(() => { const v = (document.querySelector('script[src*="app.js"]').src.match(/\?.*/) || [''])[0]; for (const n of ['', '_out', '_fresh', '_global', '_club', '_cellar', '_tube', '_clock', '_taste']) { const e = document.createElement('script'); e.async = false; e.src = 'rrsites' + n + '.js' + v; document.body.appendChild(e) } }, 900));
 poll().then(() => { const room = !EMBED && ROOMS.start(); return MY.start(room) || room || EMBED || firstRun() }); setInterval(poll, 10000);
 /* a link to a station (#clock), and the stop cards of the home page around the embedded app */
 const goHash = () => { const k = location.hash.slice(1); if (ST[k]) S.ch ? go(k) : store.set('ch', k) }; goHash(); addEventListener('hashchange', goHash);

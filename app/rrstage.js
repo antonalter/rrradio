@@ -47,6 +47,7 @@
       if (way.k !== here || (way.stop ? way.stop.id : null) !== micro) { if (way.k !== here) way.z = START, way.v = 0; aim() }
       way.a = clamp(way.a + (on ? 1 : -1.6) * dt / .7); if (!way.a) { way.z = START; way.v = 0; way.in = way.w = 0; return } way.fade = clamp(way.fade - dt / 1.1); if (!on) return;
       const far = way.to + (way.stop ? 0 : 2 * Math.sin(t * .05)); way.v = Math.min(7, way.v + ((far - way.z) * .55 - way.v * 1.5) * dt); way.z = clamp(way.z + way.v * dt, START, FARZ);
+      if (!way.pic && root.RRSites && !(way.late = (way.late || 0) + 1 & 31)) way.pic = RRStops.at(micro || here);   /* the rooms may load after you set out */
       if (way.pic) { if (Math.abs(way.z - way.to) < 2.4) way.in = clamp(way.in + dt / 1.4); if (way.in) way.w += dt }
     }
     const paper = c => { if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height } const g = c.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); return g };
@@ -57,15 +58,15 @@
         stops: way.stop ? [{ z: way.stop.z, x: 1.6, name: way.stop.name, on: Math.abs(way.z - way.to) < 3 }] : [], fig: (g2, X, Y, h, kind, t2, I) => SC.placeFig(g2, X, Y, h, kind, t2, I) });
       if (way.in) {
         SP = SP || new RRStops({ col: o.col }); SP.o.bg = PL.o.bg; SP.o.fg = PL.o.fg; SP.o.crowd = folk && folk.up ? folk : null; const u = sm(way.in), n = RRBand.LAND.length, tour = way.pic.tour ? Math.floor(way.w / 16) + sm(clamp((way.w % 16 - 13) / 3)) : 0; let p = c; if (u < 1) p = paper(page = page || document.createElement('canvas'));
-        SP.draw(p, way.pic.id, { W, H, t, spec: q.spec, b: q.bass, move: /works|cable/.test(way.pic.id) ? way.w * .45 : .5 - .5 * Math.cos(way.w * .09), turn: ((way.pic.turn + tour - look * 1.6) % n + n) % n }); if (u < 1) lay(c, page, u);
+        SP.visit(p, way.pic.id, way.w, { W, H, t, spec: q.spec, b: q.bass, calm, name: way.stop ? way.stop.name : '', look: way.pic.tour ? 0 : -look * .6, turn: ((way.pic.turn + tour - look * 1.6) % n + n) % n }); if (u < 1) lay(c, page, u);
       }
       if (way.fade && was) lay(c, was, sm(way.fade)); if (s) lay(g, sheet, way.a);
     }
 
     /* ---------- the ways between (rrturns.js): on foot between two places of one station, by train through the hall of tracks ---------- */
-    const HOP = .45, walks = () => !!root.RRTurns && !calm, outOf = id => id && RRGrow.place(id) ? clamp(RRGrow.out(id)) : 0; let pass = null, turn = 0;
+    const HOP = .45, walks = () => !!root.RRTurns && !calm; let pass = null, turn = 0;
     function shot() { was = was || document.createElement('canvas'); paper(was); const g = was.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0) }
-    function enter(kind, foot, from) { shot(); turn++; pass = Object.assign(RRTurns.plan(kind, { side: turn % 2 ? 1 : -1 }), { age: 0, foot, from, to: here, name: sign(here), out: 0 }) }
+    function enter(kind, foot, from) { shot(); turn++; pass = Object.assign(typeof kind === 'string' ? RRTurns.plan(kind, { side: turn % 2 ? 1 : -1 }) : kind, { age: 0, foot, from, to: here, name: sign(here), out: 0 }) }
     const over = () => pass && pass.age > HOP && !pass.out && pass.age < pass.dur - HOP;   /* the way fills the picture: nothing behind it need be drawn */
     function passing(dt) {
       if (!pass) return; const p = pass; p.age += dt; if (p.foot && (!q.inside || trip) && !p.out) p.out = p.age;   /* you changed your mind: the way fades at once */
@@ -85,8 +86,8 @@
       /* a new station: back into the train if you were outside, then the tunnel. Another small place of the same one: from here on */
       const to = q.ride || q.k; if (!here) { here = q.k; micro = q.micro }
       if (!trip && to === here && q.micro !== micro) {
-        const d0 = outOf(micro); micro = q.micro;
-        if (inside > .985) { if (walks()) { enter(RRTurns.pick(d0, outOf(micro), turn), true, here); aim(); way.v = 0; way.z = Math.max(START, way.to - 1.2); if (way.pic) way.in = 1 } else { shot(); way.fade = 1; way.z = START; way.v = 0 } }
+        const d0 = micro || here; micro = q.micro;
+        if (inside > .985) { if (walks()) { enter(RRTurns.between(d0, micro || here, turn), true, here); aim(); way.v = 0; way.z = Math.max(START, way.to - 1.2); if (way.pic) way.in = 1 } else { shot(); way.fade = 1; way.z = START; way.v = 0 } }
       }
       if (!trip && to !== here) { if (q.ride) trip = { to }; else { here = to; micro = q.micro; org += S.GAP; clear(); stood = now; pan = 0 } }
       if (!(trip && !trip.on)) row(now);

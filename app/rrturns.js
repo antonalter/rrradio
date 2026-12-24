@@ -5,6 +5,7 @@
      deeper on the map → an escalator down; nearer the centre → an escalator up; equally far → a corner, or a crossing
 
      const w = RRTurns.plan('down', { side: 1 })              { kind, len, dur (seconds) }
+     const w = RRTurns.between('club/jacks', 'club/acid', n)   the way the map shows between two places
      RRTurns.draw(ctx, w, u, { W, H, t, spec, b, k, to, name, bg, fg, ac, one, stops })   u: 0 … 1;  k, to: stations
    stops: an RRStops, which draws the people; without it the ways are empty. Needs rrscene.js (MAT) and rrstops.js (View). */
 (function (G) {
@@ -37,6 +38,16 @@
     plan(kind, o) { o = Object.assign({ side: 1 }, o); const D = KIND[kind](o); return Object.assign({ kind, len: D.go }, D, { N: path(D.parts) }) },
     /* which way leads from one place to the next: by how far out both lie, 0 the centre … 1 the rim */
     pick(from, to, n) { const d = to - from; return d > .12 ? 'down' : d < -.12 ? 'up' : n % 2 ? 'cross' : 'corner' },
+    /* the way on foot from door to door as the map has it (rrcity.js path): the same corners in the same order, at most three of them,
+       the stretches between them shortened alike; an escalator first when the other place lies deeper or nearer the centre */
+    between(a, b, n) {
+      const C = G.RRCity, R = G.RRGrow, far = id => id && R && R.place(id) ? clamp(R.out(id)) : 0, d = far(b) - far(a), rise = d > .12 ? -8.4 : d < -.12 ? 8.4 : 0, side = n % 2 ? 1 : -1; let foot = [];
+      try { foot = C && C.path && a && b ? C.path(a, b).filter(p => p.by === 'foot') : [] } catch (e) { foot = [] }
+      let m = 0; const all = []; for (const p of foot) { p.turns.forEach(t => all.push([m + t.at, t.side, t.deg])); m += p.m } if (!all.length) return this.plan(this.pick(far(a), far(b), n), { side });
+      const T = all.map((t, i) => [t, i]).sort((p, q) => q[0][2] - p[0][2] || p[1] - q[1]).slice(0, rise ? 2 : 3).sort((p, q) => p[1] - q[1]).map(p => p[0]), room = rise ? 7 : 15, half = v => Math.round(v / STEP) * STEP, parts = rise ? [[4], [15, 0, rise], [2.5]] : [], bends = []; let s = rise ? 21.5 : 0, last = 0;
+      T.forEach(([at, sd, deg]) => { const L = half(Math.max(3, (at - last) / m * room)); parts.push([L], [3.5, sd * clamp(deg, 30, 90) / 57.3]); bends.push([s + L, s + L + 3.5, sd]); s += L + 3.5; last = at }); parts.push([16]);
+      return { kind: rise ? rise > 0 ? 'up' : 'down' : 'corner', side: T[0][1], len: s - 1, go: s - 1, dur: 2 + (s - 1) * .175, parts, bends, N: path(parts), m, corners: T.length, stairs: rise ? [4, 19] : undefined, sec: rise ? q => q < 21 ? WELL : HALL : () => HALL };
+    },
     draw(x, w, u, e) {
       const { W, H } = e, N = w.N, one = e.one, bg = rgb(e.bg), fg = rgb(e.fg), ac = rgb(e.ac), M = G.RRScene.MAT, light = bg[0] + bg[1] + bg[2] > 380, port = H > W, t = e.t || 0, lev = i => e.spec ? e.spec[clamp(Math.round(i), 0, 31)] || 0 : 0;
       const m0 = M[e.k] || M.club, m1 = M[e.to || e.k] || m0, pig = {}; ['floor', 'wall', 'pil', 'tun', 'lamp', 'x'].forEach(q => pig[q] = one ? [fg, fg] : [rgb(m0[q]), rgb(m1[q])]);
