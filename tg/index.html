@@ -9,15 +9,16 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;500&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..900&family=Martian+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="rrmetro.css?v=649"><link rel="stylesheet" href="rrline.css?v=649"><link rel="stylesheet" href="app.css?v=649"><link rel="stylesheet" href="rooms.css?v=649"><link rel="stylesheet" href="shell.css?v=649">
+<link rel="stylesheet" href="rrmetro.css?v=650"><link rel="stylesheet" href="rrline.css?v=650"><link rel="stylesheet" href="app.css?v=650"><link rel="stylesheet" href="rooms.css?v=650"><link rel="stylesheet" href="shell.css?v=650">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="shell.js?v=649"></script>
+<script src="shell.js?v=650"></script>
 </head><body>
 <main id="app">
  <!-- 1. the top: the city map, settings -->
  <header class="top">
   <button class="logo" data-act="about" aria-label="About rrradio"><img src="logo.svg" alt="rrradio"></button>
   <button class="ib" data-act="map" aria-label="City map" title="City map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+  <button class="ib low" data-shell="small" aria-label="Small window" title="Small window"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 13h16"/></svg></button>
   <button class="ib" data-act="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
  </header>
  <!-- 2. the stations -->
@@ -43,6 +44,7 @@
    <button class="ar" data-act="read"><span class="an"></span><span class="more">story ›</span></button>
    <p class="why"><button class="wt" data-act="read" tabindex="-1"></button><button class="own" data-act="own" hidden></button></p>
   </div>
+  <button class="ib grow" data-shell="grow" aria-label="Whole screen" title="Whole screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
   <div class="side">
    <label class="vol" title="Volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><input type="range" min="0" max="100" aria-label="Volume"></label>
   </div>
@@ -62,28 +64,28 @@
  <section class="sheet" role="dialog"><button class="grab" data-act="close" aria-label="Close"></button><div class="sc"></div></section>
  <section class="first"></section>
 </main>
-<script src="rrcolor.js?v=649"></script>
-<script src="rrgrow.js?v=649"></script>
-<script src="rrcity.js?v=649"></script>
-<script src="rrmetro.js?v=649"></script>
-<script src="rrline.js?v=649"></script>
-<script src="rrplaces.js?v=649"></script>
-<script src="rrscene.js?v=649"></script>
-<script src="rrmove.js?v=649"></script>
-<script src="rrcast.js?v=649"></script>
-<script src="rrband.js?v=649"></script>
-<script src="rrmime.js?v=649"></script>
-<script src="rrfolk.js?v=649"></script>
-<script src="rrcrowd.js?v=649"></script>
-<script src="rrstops.js?v=649"></script>
-<script src="rrroom.js?v=649"></script>
-<script src="rrturns.js?v=649"></script>
-<script src="rrstage.js?v=649"></script>
-<script src="players.js?v=649"></script>
-<script src="rooms.js?v=649"></script>
-<script src="rrsupport.js?v=649"></script>
-<script src="rrduty.js?v=649"></script>
-<script src="rrident.js?v=649"></script>
-<script src="app.js?v=649"></script>
-<script src="rrbuild.js?v=649"></script>
+<script src="rrcolor.js?v=650"></script>
+<script src="rrgrow.js?v=650"></script>
+<script src="rrcity.js?v=650"></script>
+<script src="rrmetro.js?v=650"></script>
+<script src="rrline.js?v=650"></script>
+<script src="rrplaces.js?v=650"></script>
+<script src="rrscene.js?v=650"></script>
+<script src="rrmove.js?v=650"></script>
+<script src="rrcast.js?v=650"></script>
+<script src="rrband.js?v=650"></script>
+<script src="rrmime.js?v=650"></script>
+<script src="rrfolk.js?v=650"></script>
+<script src="rrcrowd.js?v=650"></script>
+<script src="rrstops.js?v=650"></script>
+<script src="rrroom.js?v=650"></script>
+<script src="rrturns.js?v=650"></script>
+<script src="rrstage.js?v=650"></script>
+<script src="players.js?v=650"></script>
+<script src="rooms.js?v=650"></script>
+<script src="rrsupport.js?v=650"></script>
+<script src="rrduty.js?v=650"></script>
+<script src="rrident.js?v=650"></script>
+<script src="app.js?v=650"></script>
+<script src="rrbuild.js?v=650"></script>
 </body></html>
