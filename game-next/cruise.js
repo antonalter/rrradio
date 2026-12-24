@@ -50,7 +50,7 @@
   PL.on('remote', k => power(k === 'play'));
   /* the owner's key, where the app keeps it: then the sound is the station's own stream, and the picture hears it for real */
   const okey = () => { try { return JSON.parse(localStorage.getItem('rr-feed-okey') || '""') || JSON.parse(localStorage.getItem('rrd_adm') || '{}').key || '' } catch (e) { return '' } }; PL.airKey = okey;
-  if (okey()) PL.airReady().then(() => { try { own = !!JSON.parse(localStorage.getItem('rr-play-pass')) } catch (e) { } }); else PL.warm();
+  if (okey()) Promise.resolve(PL.airReady()).catch(() => {}).then(() => { try { own = !!JSON.parse(localStorage.getItem('rr-play-pass')) } catch (e) { } }); else PL.warm();
 
   /* ---------- v9 · 24.12.2026: the extension's hands in the ride. Whatever moves the record (the bar, a cover, back, skip) takes you off the common
      air into your own ride with the same record, from the same second; Live brings you back to where the air is ---------- */

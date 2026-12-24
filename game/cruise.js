@@ -48,7 +48,7 @@
   PL.on('remote', k => power(k === 'play'));
   /* the owner's key, where the app keeps it: then the sound is the station's own stream, and the picture hears it for real */
   const okey = () => { try { return JSON.parse(localStorage.getItem('rr-feed-okey') || '""') || JSON.parse(localStorage.getItem('rrd_adm') || '{}').key || '' } catch (e) { return '' } }; PL.airKey = okey;
-  if (okey()) PL.airReady().then(() => { try { own = !!JSON.parse(localStorage.getItem('rr-play-pass')) } catch (e) { } }); else PL.warm();
+  if (okey()) Promise.resolve(PL.airReady()).catch(() => {}).then(() => { try { own = !!JSON.parse(localStorage.getItem('rr-play-pass')) } catch (e) { } }); else PL.warm();
 
   /* ---------- where the picture is ---------- */
   const LK = window.RRLook = { yaw: 0, pitch: 0, x: 0, z: 0, f: 0, fine: 1, other: null };   /* where you look and stand; read by rrsites.js */
