@@ -32,7 +32,7 @@
     const say_ = () => { const n = K.parts[name] / 2, bed = one(of('bed')), end = n * K.bar - .6; for (let b = 0; b * K.bar < end; b += K.parts[bed]) L.push({ id: bed, at: (bar + b) * K.bar, gain: .8, cut: Math.min(K.parts[bed] * K.bar, end - b * K.bar) }); put(name) };
     if (size === 'short') { if (r() < .5) { put(one(of('open'))); say_() } else { say_(); put(one(of('close'))) } }
     else if (size === 'sting') { L.push({ id: name, at: -K.parts[name] / 2 * K.bar + .9, gain: 1 }); bar = K.parts[name] / 2 + .9 / K.bar }      /* the bare name */
-    else if (size === 'motto') { put(one(of('open'))); talk(nth(say, slot >> 1)); put(one(of('close'))) }                                          /* a line and no name */
+    else if (size === 'motto') { put(one(of('open'))); if (r() < .3) talk(of('depth')[0]); else { talk(nth(say, slot >> 1)); put(one(of('close'))) } }                                          /* a line and no name */
     else if (size === 'extended') { put(one(of('open'))); talk(nth(hi, slot)); talk(nth(say, slot)); if (K.bar < 1.6) talk(nth(say, slot + 3)); talk(of('depth')[0]); put(one(of('close'))); say_() }
     else if (size === 'medium') { put(one(of('open'))); talk(slot % 8 < 4 ? nth(hi, slot >> 3) : nth(say, slot >> 2)); say_() }
     else {
