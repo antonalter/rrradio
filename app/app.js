@@ -113,7 +113,13 @@ PL.on('error', x => {
 });
 /* the station says its name between two records, once in 25 minutes (rrident.js). YouTube is paused first, nothing sounds over a
    record of YouTube; the new record is then joined where the air is. The owner's own stream runs on under it. Linear air only */
-const ID = window.RRIdent; let saying = false;
+const ID = window.RRIdent; let saying = false, hold = 0;
+/* what this listener may need to hear now: first what they have not found yet, then the hour. Each line rests for days after it was said */
+if (ID) ID.hint = () => {
+  const T0 = Date.now(), told = store.get('told', {}), h = new Date().getHours(), rest = (k, days) => T0 - (told[k] || 0) > days * 864e5, on = S.since ? (T0 - S.since) / 36e5 : 0;
+  return [[!store.get('rode', 0), 'map', 3], [!taste.get('likes', []).length, 'keep', 3], [on > 2, 'long', 1], [h > 4 && h < 11, 'morning', .6], [h > 10 && h < 17, 'work', 2], [h > 17 && h < 22, 'evening', .6], [h > 21 || h < 5, 'late', .6],
+    [!store.get('story', 0), 'story', 6], [1, 'low', 20], [1, 'phones', 5]].find(([v, k, d]) => v && rest(k, d))?.[1] || 'stay';
+}, ID.told = k => store.set('told', { ...store.get('told', {}), [k]: Date.now() });
 async function ident(was, now) {
   const slot = ID && S.on && !(was && was.gap) && !S.ride && was && now && !now.none ? ID.due(was.started, now.started) : 0;
   if (!slot) { if (!saying) tune(); return }
@@ -133,7 +139,7 @@ PL.on('state', s => { if (s === 'playing' && ID && !saying && PL.kind !== 'air')
 const nowOn = () => S.my ? MY.now() : (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
-  const n = nowOn(); if (!S.on || !n || n.none) return;
+  const n = nowOn(); if (!S.on || !n || n.none || hold) return;
   /* a record of the track base (src yt) has no sound in the server's stream: the owner hears it on YouTube like everyone, and the stream returns with the next */
   if (S.air && !S.my && !S.room && n.src !== 'yt') { if (((station() || {}).next || [])[0]?.src === 'yt') PL.warm(); const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
   const key = (S.my ? 'my' : S.ch) + '|' + n.id; if (playing === key) return; playing = key;
@@ -144,11 +150,11 @@ async function tune() {
 }
 function listen() {
   if (!S.ch) return;
-  if (ID) ID.unlock(); S.on = true; S.t0 = Date.now(); if (S.my) MY.resume(); ppIcon();
+  if (ID) ID.unlock(); if (!S.on) S.since = Date.now(); S.on = true; hold = 0; S.t0 = Date.now(); if (S.my) MY.resume(); ppIcon();
   playing = null; if (S.room) ROOMS.wake(); tune();
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
-function stop() { if (ID) ID.hush(); if (S.my) MY.hold(); PL.pause(); playing = null; S.on = false; ppIcon(); if (S.room) ROOMS.poll() }
+function stop() { if (ID) ID.hush(); if (S.my) MY.hold(); PL.pause(); playing = null; S.on = false; hold = 0; ppIcon(); if (S.room) ROOMS.poll() }
 /* YouTube's player stands in the scene only while it plays: the cover hangs on the wall until then, and again on pause.
    While it stands there nothing may lie over it, so the story, the sheets and the map open beside it or under it (--pr, --pb) */
 function screen_() {
@@ -475,7 +481,9 @@ function go(k) {
   heard(false); closeSheet(); face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
   if (ID && S.on) { ID.hush(); saying = false; ID.volume = PL.volume() / 100; ID.move('door'); ID.move('arrive', 1.3) }
-  if (S.on) { S.ch = k; playing = null; tune(); S.ch = from }                         /* the sound changes at once */
+  /* the sound changes at once; the first time a listener rides to a station it is announced first, and then the record starts */
+  const sound = () => { if (!S.on) return; const at = S.ch; S.ch = k; playing = null; tune(); S.ch = at }, me = hold = ID && S.on && ID.level && !ID.been(k) ? performance.now() : 0;
+  if (me && !S.air) { PL.pause(); ID.arrive(k).then(() => { if (hold !== me) return; hold = 0; if (S.ch === k || S.ride && S.ride.to === k) sound() }) } else { hold = 0; sound(); if (me) ID.arrive(k) }
   if (TG) try { TG.HapticFeedback.selectionChanged() } catch (e) { }
   S.ride.fx = arrivalStyle(k); S.ride.ms = S.ride.fx === 'train' ? TRAIN_MS : S.ride.fx === 'tunnel' ? (2.8 + (S.view === 'place' ? 1.6 : 0)) * 1000 : RIDE; const RIDE_ = S.ride.ms; app.classList.add('riding'); if (S.ride.fx === 'doors') app.classList.add('shut');
   const sw = $('.sweep'); sw.textContent = ST[k].name; sw.style.color = col(k); sw.classList.remove('fly'); void sw.offsetWidth; sw.classList.add('fly');
@@ -706,6 +714,7 @@ async function wiki(a) {
 }
 function closeInfo() { $('.info').classList.remove('on'); if (TG && !$('.sheet.on') && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 async function sheetRead() {
+  store.set('story', 1);
   const n = nowOn(); if (!n) return; const I_ = $('.info'), key = n.artist + '|' + n.id;
   closeSheet(); grow(); signal('read'); I_.scrollTop = 0; if (TG) try { TG.BackButton.show() } catch (e) { }
   if (infoFor === key) { I_.classList.add('on'); return } infoFor = key;
