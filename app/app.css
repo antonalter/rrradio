@@ -330,3 +330,6 @@ body[data-t=paper] .prog b{background:var(--fg)}
 .rrplay.tap{box-shadow:0 0 0 2px #fff,0 0 30px rgba(255,255,255,.35)}
 /* the owner's key in Settings */
 .okey{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid color-mix(in srgb,var(--fg) 22%,transparent);border-radius:10px;background:none;color:var(--fg);font-size:16px}
+/* My line: the way over to the personal air and back, only in Telegram and only when it is set up */
+.mode .myb{flex:none;margin-left:auto;height:28px;padding:0 11px;border-radius:99px;border:1px solid color-mix(in srgb,var(--fg) 34%,transparent);background:none;color:var(--fg);font:inherit;letter-spacing:.05em;text-transform:none;position:relative}
+.mode .myb::after{content:"";position:absolute;inset:-8px 0}

@@ -59,7 +59,7 @@ async function poll() {
   try {
     const d = await fetch(API + '/api/stations', { cache: 'no-store' }).then(r => r.json());
     const before = station() && station().now && station().now.id;
-    S.data = d;
+    S.data = d; if (S.my) return;
     if (!S.ch) { setStation(firstStation()); return }
     const now = station().now;
     if (now && now.id !== before) { if (before) heard(true); showTrack(); tune() }
@@ -71,6 +71,7 @@ function firstStation() {
   const s = S.data && S.data.stations.find(x => x.part === part); return s ? s.id : 'club';
 }
 function upcoming(k) {
+  if (S.my && !k) return MY.up();
   const s = station(k); if (!s || !s.now) return [];
   let acc = Math.max(0, s.now.started + s.now.dur - Date.now() / 1e3);
   return (s.next || []).map(t => { const e = acc; acc += t.dur || 0; return { ...t, eta: e } });
@@ -84,19 +85,20 @@ function upcoming(k) {
 const PL = window.RRPlay; let playing = null;
 PL.kind = 'yt';   /* here only; the choice made in the feed stays saved */
 PL.airKey = () => taste.get('okey', '') || deskKey();
-PL.on('ended', () => { playing = null; poll() });
+PL.on('ended', () => { playing = null; S.my ? MY.next() : poll() });
 PL.on('remote', k => { if (PL.kind === 'air') k === 'play' ? S.on || listen() : stop() });   /* the lock screen */
 PL.on('error', x => {
   if (!S.on) return;
   if (x && x.svc === 'air') { stop(); toast(x.code === 'tap' ? 'Tap play once more' : x.code === 'key' ? 'The key was not accepted. Settings, Owner' : 'The radio server does not answer. Try again in a minute'); return }
+  if (S.my) { MY.next(true); return }
   toast('This record cannot be played here · the next one comes on its own');
 });
-const nowOn = () => (station() || {}).now;
+const nowOn = () => S.my ? MY.now() : (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
   const n = nowOn(); if (!S.on || !n) return;
-  if (S.air) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
-  const key = S.ch + '|' + n.id; if (playing === key) return; playing = key;
+  if (S.air && !S.my) { const m = { ...n, album: 'rrradio · ' + ST[S.ch].name }; if (playing === 'air|' + S.ch) PL.airMeta(m); else { playing = 'air|' + S.ch; await PL.air(S.ch, m) } return }
+  const key = (S.my ? 'my' : S.ch) + '|' + n.id; if (playing === key) return; playing = key;
   PL.follow($('.art'));
   const at = Math.max(0, Date.now() / 1e3 - n.started);
   if (n.dur && at > n.dur - 2) return;                         /* it is about to change: the next poll brings it */
@@ -104,11 +106,11 @@ async function tune() {
 }
 function listen() {
   if (!S.ch) return;
-  S.on = true; S.t0 = Date.now(); ppIcon();
+  S.on = true; S.t0 = Date.now(); if (S.my) MY.resume(); ppIcon();
   playing = null; tune();
   if (TG) try { TG.HapticFeedback.impactOccurred('light') } catch (e) { }
 }
-function stop() { PL.pause(); playing = null; S.on = false; ppIcon() }
+function stop() { if (S.my) MY.hold(); PL.pause(); playing = null; S.on = false; ppIcon() }
 /* YouTube's player stands in the scene only while it plays: the cover hangs on the wall until then, and again on pause.
    While it stands there nothing may lie over it, so the story, the sheets and the map open beside it or under it (--pr, --pb) */
 function screen_() {
@@ -130,7 +132,7 @@ function learn(n, kind) {
   const sec = (Date.now() - (S.t0 || Date.now())) / 1000, w = taste.get('w', { st: {}, ar: {} });
   const [a, s] = { keep: [1.2, .45], unkeep: [-1, -.3], nope: [-1.4, -.35], notvibe: [-.5, 0], end: [.5, .15], skip: sec < 6 ? [-.35, -.12] : sec < 20 ? [-.1, -.03] : sec < 40 ? [.1, .04] : [.35, .12] }[kind] || [0, 0];
   const add = (o, k, v) => { o[k] = clamp((o[k] || 0) + v, -4, 4) };
-  add(w.ar, nm(lead(n.artist)), a); if (S.ch !== 'taste') add(w.st, S.ch, s); taste.set('w', w);
+  add(w.ar, nm(lead(n.artist)), a); if (S.ch !== 'taste' && !S.my) add(w.st, S.ch, s); taste.set('w', w);
   const seen = taste.get('seen', {}); seen[n.id] = 1; taste.set('seen', seen);
 }
 
@@ -150,6 +152,50 @@ async function air(key) {
 }
 /* the owner who opened the desk in this browser needs no second key; switched off by hand, it stays off */
 async function airByDesk() { const k = deskKey(); if (S.air || !k || store.get('air', null) !== null) return; if (await checkKey(k) === 200 && !S.air) { taste.set('okey', k); await PL.airReady(); setAir(true) } }
+
+/* ================= My line: the personal air, set up in the bot chat (radio/tgline.py) =================
+   Only inside Telegram, whose signature tells the server whose line it is. Linear like the city: no skip, no rewind.
+   A heart and "not the vibe" change what comes after this record. A pause holds it, because nobody else is on this air. */
+const MY = {
+  ok: false, q: [], no: 0, turnN: 0, line: Promise.resolve(),
+  now() { return this.q[0] }, up() { return this.q.slice(1) },
+  button() { return this.ok ? `<button class="myb" data-act="my">${S.my ? 'city live' : 'my line'} ›</button>` : '' },
+  async ask(o) {
+    try { const r = await fetch(API + '/api/my', { method: 'POST', body: JSON.stringify({ init: TG.initData, ...o }) }); return r.ok ? await r.json() : null } catch (e) { return null }
+  },
+  take(r) {
+    const old = this.q[0]; this.q = (r.items || []).map(x => old && old.id === x.id ? old : { id: x.id, artist: x.a, title: x.t, why: x.why, dur: 0, pos: 0, started: Date.now() / 1e3 });
+  },
+  /* true when the bot sent the listener here for the line */
+  start() {
+    if (!TG || !TG.initData) return false; const want = /[?&]my=1/.test(location.search) || store.get('my', false);
+    this.ask({ do: 'next' }).then(r => { if (!r) { if (want) toast('Your line does not answer. Here is the city, live'); return } this.ok = !!r.on; if (!r.on) { if (want) toast('Set up your line in the bot chat: /radio'); store.set('my', false) } else { this.take(r); if (want && this.q.length) { this.turn(true); store.set('first', 1); $('.first').classList.remove('on') } } mode() });
+    return want;
+  },
+  turn(on, stay = true) {
+    if (on && !this.q.length) { toast('Your line is being filled. A few seconds'); return } if (!!S.my === on) return; if (!S.ch) setStation(firstStation());
+    if (!on) this.hold(); heard(false); S.my = on; store.set('my', on); playing = null; if (on && S.on) this.resume();
+    if (stay) { showTrack(true); if (S.on) tune() }
+  },
+  hold() { const n = this.q[0]; if (n && S.my && S.on) n.pos = PL.time() || 0 },
+  resume() { const n = this.q[0]; if (n) n.started = Date.now() / 1e3 - n.pos },
+  clock(n) { if (!S.on) return; const d = PL.dur(), t = PL.time(); if (d > 0 && playing === 'my|' + n.id) { n.dur = d; n.started = Date.now() / 1e3 - t } },
+  /* the record is over, or YouTube refuses it: the one after it is already known, so it starts at once and the server is told after */
+  next(refused) {
+    const gone = this.q.shift(); if (!gone) return; heard(!refused); this.no = refused ? this.no + 1 : 0; this.resume();
+    if (this.no > 3) { stop(); this.no = 0; toast('These records cannot be played here. Try again later') }
+    showTrack(); tune(); this.send({ do: 'next', gone: gone.id });
+  },
+  say(kind) { const n = this.q[0]; if (n) this.send({ do: kind, id: n.id }) },
+  /* one after another, and only the last answer counts */
+  send(o) {
+    const k = ++this.turnN; this.line = this.line.then(() => this.ask(o)).then(r => {
+      if (k !== this.turnN) return; const was = this.q[0]; if (r && r.on) this.take(r);
+      if (S.my && !this.q.length) { this.turn(false); toast('Your line needs a break. Here is the city, live'); return }
+      if (S.my && this.q[0] !== was) { this.resume(); showTrack(); tune() }
+    });
+  }
+};
 
 /* ================= signals for the algorithm ================= */
 function signal(kind, extra) {
@@ -174,7 +220,7 @@ function paint() {
   if (TG) try { TG.setHeaderColor(cssv('--bg')); TG.setBackgroundColor(cssv('--bg')) } catch (e) { }
 }
 /* the line above the title */
-function mode() { $('.mode').innerHTML = `<i></i><b>${ST[S.ch].name}</b><span>live</span>` }
+function mode() { $('.mode').innerHTML = S.my ? '<i></i><b>My line</b><span>only for you</span>' + MY.button() : `<i></i><b>${ST[S.ch].name}</b><span>live</span>` + MY.button() }
 let shown = null;
 function showTrack(force) {
   const n = nowOn(); mode(); if (!n) return;
@@ -200,7 +246,8 @@ function cover(n) {
 }
 function progress() {
   const n = nowOn(); if (!n) return;
-  const dur = n.dur || 0, el = Date.now() / 1e3 - n.started;
+  if (S.my) MY.clock(n);
+  const dur = n.dur || 0, el = S.my && !S.on ? n.pos : Date.now() / 1e3 - n.started;
   $('.prog b').style.width = (dur ? clamp(el / dur) * 100 : 0) + '%'; $('.p0').textContent = mmss(el); $('.p1').textContent = mmss(dur);
 }
 
@@ -264,13 +311,13 @@ function like() {
   const n = nowOn(); if (!n) return; let L = taste.get('likes', []); const on = !isKept(n);
   if (on) L.unshift({ id: n.id, a: n.artist, t: n.title, st: S.ch, yt: n.yt || '', src: 'city', ts: Date.now() }); else L = L.filter(l => !(l.id === n.id || (nm(l.a) === nm(n.artist) && nm(l.t) === nm(n.title))));
   taste.set('likes', L); learn(n, on ? 'keep' : 'unkeep'); signal(on ? 'like' : 'unlike'); $('.lk').classList.toggle('on', on); $('.lk').setAttribute('aria-pressed', on);
-  toast(on ? '♥ Kept · the station will remember' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
+  if (S.my && on) MY.say('like'); toast(on ? S.my ? '♥ Kept · more of this comes next' : '♥ Kept · the station will remember' : 'Removed from your hearts'); if (TG && on) try { TG.HapticFeedback.notificationOccurred('success') } catch (e) { }
 }
 const ACT = {
   play: () => S.on ? stop() : listen(), like, air: () => air(($('.okey') || {}).value),
-  notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); toast('Less of this on ' + ST[S.ch].short) },
+  notvibe: () => { const n = nowOn(); if (!n) return; signal('notvibe'); learn(n, 'notvibe'); if (S.my) { MY.say('miss'); toast('Noted · the next ones will change'); return } toast('Less of this on ' + ST[S.ch].short) },
   flag: () => sheet(`<h3>What’s wrong?</h3>${['Wrong song', 'Bad sound', 'Wrong station for it', 'Repeats'].map(x => `<button class="row" data-flag="${x}">${x}</button>`).join('')}`),
-  queue: sheetQueue, read: sheetRead, map: openMap, mapclose: closeMap, settings: sheetSettings, close: closeSheet,
+  my: () => MY.turn(!S.my), queue: sheetQueue, read: sheetRead, map: openMap, mapclose: closeMap, settings: sheetSettings, close: closeSheet,
   view: () => { S.view = S.view === 'place' ? 'platform' : 'place'; store.set('view', S.view); S.arrived = performance.now(); viewLabel() },
   about: () => sheetDeepot(), help: () => firstRun(true), readclose: closeInfo, admin: () => sheetAdmin()
 };
@@ -289,6 +336,7 @@ app.addEventListener('click', e => {
 
 /* ================= the ride: doors close, the train runs, doors open ================= */
 function go(k) {
+  if (S.my && k && ST[k]) { MY.turn(false, k === S.ch); if (k === S.ch) return }
   if (!k || k === S.ch || S.ride) return;
   heard(false); closeSheet(); face(false);
   const from = S.ch; S.ride = { from, to: k, t0: performance.now() };
@@ -560,7 +608,7 @@ function sheet(html) { const s = $('.sheet'); s.querySelector('.sc').innerHTML =
 function closeSheet() { $('.sheet').classList.remove('on'); if (TG && !mapOpen) try { TG.BackButton.hide() } catch (e) { } }
 function sheetQueue() {
   const L = upcoming().slice(0, 4);
-  sheet(`<h3>Coming up · ${ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">in ${mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
+  sheet(`<h3>Coming up · ${S.my ? 'My line' : ST[S.ch].short}</h3>${L.map(t => `<div class="row"><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div><span class="m">${t.eta == null ? '' : 'in ' + mmss(t.eta)}</span></div>`).join('') || '<p>The queue is updating…</p>'}
    <h4>In the city now</h4>${LINE.filter(k => k !== S.ch).map(k => { const s = station(k); return `<button class="row" data-go="${k}" >${emb(k)}<div><b>${esc(s && s.now ? s.now.title : '—')}</b><small>${esc(s && s.now ? s.now.artist : '')} · ${ST[k].short}</small></div><span class="m">›</span></button>` }).join('')}`);
 }
 /* the artist page, as in the extension: the name huge, the story sentence by sentence, where to listen, then the whole article */
@@ -658,7 +706,7 @@ document.body.dataset.t = store.get('theme2', '');
 if (/[?&]embed/.test(location.search) && store.get('theme2', null) === null) try { const p = parent.document.documentElement.dataset.theme; document.body.dataset.t = (p ? p === 'light' : matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : '' } catch (e) { }
 ppIcon(); viewLabel(); size(); requestAnimationFrame(frame); if (S.air) PL.airReady(); else PL.warm(); airByDesk();
 const EMBED = /[?&]embed/.test(location.search); app.classList.toggle('embed', EMBED);   /* the first screen of the site's home page */
-poll().then(() => EMBED || firstRun()); setInterval(poll, 10000);
+poll().then(() => MY.start() || EMBED || firstRun()); setInterval(poll, 10000);
 /* a link to a station (#clock), and the stop cards of the home page around the embedded app */
 const goHash = () => { const k = location.hash.slice(1); if (ST[k]) S.ch ? go(k) : store.set('ch', k) }; goHash(); addEventListener('hashchange', goHash);
 addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return;
