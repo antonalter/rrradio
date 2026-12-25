@@ -11,10 +11,13 @@
   let id = get('rr-id'), first = +get('rr-first');
   if (!id) { id = G.crypto && crypto.randomUUID ? crypto.randomUUID() : 'b' + Math.random().toString(36).slice(2) + Date.now().toString(36); put('rr-id', id) }
   if (!first) { first = Date.now(); put('rr-first', String(first)) }
-  const days = () => Math.max(0, Math.ceil(WEEK - (Date.now() - first) / DAY)), paid = () => { try { return !!(G.RRPay && G.RRPay.full && G.RRPay.full(id)) } catch (e) { return false } };
+  const days = () => G.RRPass && G.RRPass.state ? Math.max(0, Math.ceil((G.RRPass.state().trialLeft || 0) / DAY)) : Math.max(0, Math.ceil(WEEK - (Date.now() - first) / DAY)), paid = () => { try { if (G.RRPass && G.RRPass.state) return /full|owner/.test(G.RRPass.state().tier || ''); return !!(G.RRPay && G.RRPay.full && G.RRPay.full(id)) } catch (e) { return false } };
   G.RRTrial = {
     id, first, GATE, days,
     full: () => !GATE || days() > 0 || paid(),
+    /* the payments side (pass/pass.js, window.RRPass) decides once it is loaded: features 'stations', 'depot', 'drill', 'tune'.
+       Without it nobody is stopped while GATE is off */
+    can: f => { try { if (G.RRPass && G.RRPass.can) return !!G.RRPass.can(f) } catch (e) { } return !GATE || days() > 0 || paid() },
     paid,
     status: () => paid() ? 'Full version' : days() > 0 ? `Free week: ${days()} ${days() === 1 ? 'day' : 'days'} left of everything` : GATE ? 'Free ride. The full version opens with a subscription' : 'Everything is open for now'
   };
