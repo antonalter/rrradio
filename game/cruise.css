@@ -114,3 +114,7 @@ footer{display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:cent
 @media(min-width:700px) and (max-width:1023px){#deep svg{display:none}#deep button{padding:0 9px}footer{column-gap:8px}}
 @media(max-width:699px){#deep button{flex:1;padding:0 2px;min-height:38px;gap:5px}#info:not([hidden])~footer #deep,#sheet:not([hidden])~footer #deep{display:none}}
 @media(max-width:699px){footer{grid-template-columns:minmax(0,1fr)}#deep{min-width:0}#deep button{min-width:0;font-size:12.5px}}@media(max-width:379px){#deep svg{display:none}}
+/* v23: sound off and on, and the smallest screen YouTube allows on a phone (200 x 200 and a little) */
+#mute{flex:0 0 46px!important;padding:0;display:flex;align-items:center;justify-content:center}#mute svg{width:22px;height:22px;fill:currentColor}#mute .x,#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=true] .x{display:inline}#mute[aria-pressed=true]{color:var(--ring)}
+@media(max-width:699px){#player{width:204px;height:202px}}
+#know{white-space:nowrap}@media(max-width:699px){header p{max-width:calc(100vw - 278px)}}@media(max-width:389px){#acts button{width:36px;height:36px;padding:0}#acts #play{width:50px;height:50px}}
