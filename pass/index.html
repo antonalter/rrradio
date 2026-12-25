@@ -34,18 +34,18 @@ button,.btn{display:inline-block;padding:10px 16px;border-radius:99px;border:0;b
   const el = (t, x) => { const e = document.createElement(t); if (x != null) e.textContent = x; return e };
   const show = (j) => {
     out.textContent = '';
-    out.append(el('b', j.plan === 'supporter' ? 'Thank you, supporter.' : 'Your pass is ready.'), el('p', 'This link opens the whole city in any browser you use. It is also in the email from the payment provider.'));
+    out.append(el('b', j.plan === 'supporter' || j.plan === 'life' ? 'Thank you, supporter.' : 'Your pass is ready.'), el('p', 'This link opens the whole city in any browser you use. It is also in the email from the payment provider.'));
     const c = el('code', j.link); out.append(c);
     const row = el('div'), copy = el('button', 'Copy the link'), open = el('a', 'Open the game'); open.className = 'btn ghost'; open.href = j.link;
     copy.onclick = () => navigator.clipboard.writeText(j.link).then(() => copy.textContent = 'Copied');
     row.append(copy, open); out.append(row);
-    if (j.plan === 'supporter') { const b = el('button', 'Get my merch code'); b.className = 'ghost'; b.onclick = () => merch(j.link.split('#pass=')[1], b); out.append(b) }
-    if (j.until) out.append(el('p', 'Open until ' + new Date(j.until).toLocaleDateString() + (j.plan === 'supporter' ? '.' : ', and longer while the subscription runs.')));
+    if (j.plan === 'supporter' || j.plan === 'life') { const b = el('button', j.plan === 'life' ? 'Get my two merch codes' : 'Get my merch code'); b.className = 'ghost'; b.onclick = () => merch(j.link.split('#pass=')[1], b); out.append(b) }
+    if (j.until) out.append(el('p', 'Open until ' + new Date(j.until).toLocaleDateString() + (j.plan === 'supporter' ? '.' : ', and longer while the subscription runs.')).replace(/^Open until .*$/, j.plan === 'life' ? 'Open for as long as rrradio runs.' : '$&')));
   };
   async function merch(pass, b) {
     const j = await fetch(API + '/merch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass }) }).then(r => r.json()).catch(() => ({}));
-    const p = el('p', j.code ? 'Your merch code, for one item in the rrradio shop: ' : j.wait ? 'Codes are on their way. Come back to this page in a day or two.' : 'That did not work. Try again later.');
-    if (j.code) p.append(el('code', j.code)); b.replaceWith(p);
+    const got = j.codes || [], p = el('p', got.length ? (got.length > 1 ? 'Your merch codes, one item each in the rrradio shop: ' : 'Your merch code, for one item in the rrradio shop: ') : j.wait ? 'Codes are on their way. Come back to this page in a day or two.' : 'That did not work. Try again later.');
+    got.forEach((c, i) => { if (i) p.append(' · '); p.append(el('code', c)) }); if (got.length && j.wait) p.append(el('br'), 'The second code is on its way; come back in a day or two.'); b.replaceWith(p);
   }
   async function claim(n) {
     if (!API) { out.textContent = 'Passes are not open yet.'; return }

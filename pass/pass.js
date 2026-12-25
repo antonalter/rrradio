@@ -9,7 +9,7 @@
      RRPass.on(fn)     and window event 'rr-pass', when the state changes
      RRPass.offer(f)   window event 'rr-pass-offer' {detail:{feature}}; a game that draws its own sheet calls e.preventDefault(),
                        otherwise a small sheet of its own opens
-   Switch: IRR.pass = { on: false, api: '', trialDays: 7, free: [], buy: { month: '', supporter: '' }, prov: 'polar' }.
+   Switch: IRR.pass = { on: false, api: '', trialDays: 7, free: [], buy: { month: '', supporter: '', life: '' }, prov: 'polar' }.
    With on: false everything is open (tier 'open'), as the game is today while payments don't exist (agreed with the game thread).
    With on: true and no api, the free week works and links wait. */
 (function () {
@@ -69,7 +69,7 @@
     d.append(el('b', 'The whole city'), el('p', s.tier === 'trial' ? `Your free week has ${Math.ceil(s.trialLeft / DAY)} days left.` : 'Small stations, Depot, your own branches and deep tuning open with a pass. The six main stations stay free.'));
     const row = el('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
     const go = (label, url) => { if (!url) return; const a = el('a', label); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = 'padding:8px 12px;border-radius:99px;background:#E6B93A;color:#111;text-decoration:none'; a.onclick = () => { m.claim = m.claim || rnd(); save() }; row.append(a) };
-    go('€1 first month, then €3', link(C.buy.month)); go('Supporter: €49 once, a year and merch', link(C.buy.supporter));
+    go('€1 first month, then €3', link(C.buy.month)); go('Supporter: €49 once, a year and merch', link(C.buy.supporter)); go('For life: €99 once, two merch items', link(C.buy.life));
     if (!row.children.length) row.append(el('small', 'Passes open soon.'));
     const have = el('button', 'I have a link'); have.style.cssText = 'padding:8px 12px;border-radius:99px;border:1px solid #555;background:none;color:inherit';
     have.onclick = () => { const v = prompt('Paste your rrradio link'); const p = v && (v.match(/pass=([A-Za-z0-9_-]{22})/) || [])[1]; if (p) { m.pass = p; m.st = null; save(); check(true).then(() => d.remove()) } };

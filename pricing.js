@@ -3,9 +3,10 @@
    Charged by the merchant of record (Polar). Edit TIERS.B for prices, RATE for exchange rates (euro to local, now and then). */
 (() => {
   /* Anton, 25.12.2026: one price for everyone, no regional zones. The pass: first month €1, then €3 a month; supporter €49 once
-     for 12 months and one merch item. year / life / founding are the old Deepot offer, kept only so the old landing still renders. */
+     for 12 months and one merch item; for life €99 once and two merch items. start / year / founding are the old Deepot offer,
+     kept only so the old landing still renders. */
   const TIERS = {
-    B: { first: 1, month: 3, supporter: 49, start: 3, year: 33, life: 59, founding: 39 }
+    B: { first: 1, month: 3, supporter: 49, life: 99, start: 3, year: 33, founding: 39 }
   };
   const ZONES = {
     X: "RU BY IR KP CU SY"  // card payments can't reach these: a free link on request instead (POST /admin/grant)

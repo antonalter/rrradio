@@ -8,7 +8,7 @@ window.IRR = { radio: "https://rrradio-radio.rrradio.workers.dev", support: "", 
   legal: { name: "", address: "", email: "" },
   /* passes (pass/pass.js, branch claude/pass-architecture): on = free week + passes; api = the rrradio-pass worker; buy = checkout links.
      Off until Anton says yes: with on: false everything stays open, as in the live game. */
-  pass: { on: false, api: "", trialDays: 7, free: [], prov: "polar", buy: { month: "", supporter: "" } } };
+  pass: { on: false, api: "", trialDays: 7, free: [], prov: "polar", buy: { month: "", supporter: "", life: "" } } };
 /* newsletter: a signup URL, e.g. https://buttondown.com/api/emails/embed-subscribe/<your-name> */
 /* for testing: ?radio=http://localhost:8800 */
 if (new URLSearchParams(location.search).get("radio")) IRR.radio = new URLSearchParams(location.search).get("radio");

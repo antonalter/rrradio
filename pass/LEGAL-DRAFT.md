@@ -2,7 +2,7 @@
 
 Written 25.12.2026 for the pass model (free week, €1 first month then €3, supporter once). Nothing here is live and
 nothing here is legal advice: a lawyer reads it before it replaces terms.html / privacy.html (see the architecture doc).
-Decided by Anton 25.12.2026: Polar as merchant of record, supporter €49 for 12 months + one merch item, up to 3 browsers per link, one price everywhere. Placeholders: [Provider] = Polar (Paddle if Polar says no), [Shop] = Fourthwall or Spreadshop.
+Decided by Anton 25.12.2026: Polar as merchant of record, supporter €49 for 12 months + one merch item, for life €99 + two items, up to 3 browsers per link, one price everywhere. Placeholders: [Provider] = Polar (Paddle if Polar says no), [Shop] = Fourthwall or Spreadshop.
 
 ## terms.html, section 3 (replaces "Deepot: price, payment, cancellation")
 
@@ -13,6 +13,9 @@ Decided by Anton 25.12.2026: Polar as merchant of record, supporter €49 for 12
   - *Monthly:* €1 for the first month, then €3 a month. It renews by itself until you cancel. Cancel any time from the
     receipt or [Provider]'s customer page; the pass stays open to the end of the month you paid for.
   - *Supporter:* a single payment of €49 for 12 months of the pass, plus a code for one item from [Shop]. It does not renew.
+  - *Supporter for life:* a single payment of €99 for the pass for as long as rrradio runs, plus codes for two items from [Shop].
+    If rrradio ever stops, the game's last version is left open for everyone. "For life" covers rrradio's own features; it
+    cannot promise that any record stays on YouTube or another service. [Lawyer: wording of "for life".]
 - **Who sells it.** Passes are sold by our reseller and merchant of record, [Provider], under its buyer terms. Prices include
   VAT where it applies.
 - **Your link.** After paying you get a personal link. It is your pass: keep it private. It works in up to 3 of your own
