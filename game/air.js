@@ -6,8 +6,8 @@
      RRAir.main() → the station of the common air;  RRAir.place(station) → where the picture is;  RRAir.missing(rec): YouTube has no such record */
 (function (G) {
   'use strict';
-  const API = 'https://rrradio-radio.rrradio.workers.dev', LINE = ['clock', 'cellar', 'tube', 'global', 'club', 'fresh'], TURN = 1200, SLIDE = 120, clock = () => Date.now() / 1e3;
-  const FEEL = { club: [124, .8, .8], global: [108, .6, .7], clock: [80, .3, .3], tube: [112, .6, .45], cellar: [100, .65, .4], fresh: [104, .5, .5] }, crate = {}, gone = new Set(), known = new Map(); let live = null, at = 0, soon = 0;
+  const API = 'https://rrradio-radio.rrradio.workers.dev', LINE = ['clock', 'cellar', 'tube', 'global', 'club', 'fresh', 'taste'], TURN = 1200, SLIDE = 120, clock = () => Date.now() / 1e3;
+  const FEEL = { club: [124, .8, .8], global: [108, .6, .7], clock: [80, .3, .3], tube: [112, .6, .45], cellar: [100, .65, .4], fresh: [104, .5, .5], taste: [98, .6, .55] }, crate = {}, gone = new Set(), known = new Map(); let live = null, at = 0, soon = 0;
   const nm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   /* the crate of a station: its six places take turns, so neighbours on the air never come from one shelf */
   function lay(lists) {
@@ -25,7 +25,7 @@
     feel: (k, n) => ({ bpm: n.bpm || FEEL[k][0], e: n.e == null ? FEEL[k][1] : n.e, dn: n.dn == null ? FEEL[k][2] : n.dn }),
     missing(n) { gone.add(n.id) },
     /* the common air goes along the line, twenty minutes a station, and leaves only when the record is over */
-    main() { const t = clock(), j = Math.floor(t / TURN), here = LINE[j % 6], was = LINE[(j + 5) % 6], n = A.now(was); return n.started < j * TURN && n.started + n.dur > t && t - j * TURN < 900 ? was : here },
+    main() { const t = clock(), j = Math.floor(t / TURN), here = LINE[j % LINE.length], was = LINE[(j + LINE.length - 1) % LINE.length], n = A.now(was); return n.started < j * TURN && n.started + n.dur > t && t - j * TURN < 900 ? was : here },
     places: k => crate[k].P, place: k => { const P = crate[k].P; return P[Math.floor(clock() / SLIDE) % P.length] }
   };
   G.RRAir = A;

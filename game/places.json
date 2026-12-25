@@ -125,5 +125,19 @@
  "lore": { "ru": "Пилот просит пристегнуться, но ремни играют в группе. Кислородная маска выпадает на дропе. Ещё в 1913 году итальянец Луиджи Руссоло написал манифест о том, что шум это музыка. Соседи прочли и пристегнулись.", "en": "The pilot asks you to fasten your seat belt, but the belts are in the band. The oxygen mask drops on the drop. Back in 1913 the Italian Luigi Russolo wrote a manifesto saying that noise is music. His neighbours read it and buckled up." } },
 "fresh/gate-d": { "tags": ["new afrobeat", "highlife", "cumbia", "global jazz"],
  "music": { "ru": "Новые записи издалека: Ezra Collective, Ibibio Sound Machine, Frente Cumbiero, Ebo Taylor.", "en": "New recordings from far away: Ezra Collective, Ibibio Sound Machine, Frente Cumbiero, Ebo Taylor." },
- "lore": { "ru": "Чемоданы тут путают нарочно, иначе как бы все познакомились. «Soul Makossa» Ману Дибанго вышла на обороте пластинки с футбольным гимном, и объездила весь мир именно оборотная сторона. Поэтому свой чемодан всегда проверяй с двух сторон.", "en": "Bags get mixed up on purpose here, how else would everyone meet. Manu Dibango’s “Soul Makossa” came out on the back of a football anthem, and it was the B-side that travelled the world. So always check your suitcase from both sides." } }
+ "lore": { "ru": "Чемоданы тут путают нарочно, иначе как бы все познакомились. «Soul Makossa» Ману Дибанго вышла на обороте пластинки с футбольным гимном, и объездила весь мир именно оборотная сторона. Поэтому свой чемодан всегда проверяй с двух сторон.", "en": "Bags get mixed up on purpose here, how else would everyone meet. Manu Dibango’s “Soul Makossa” came out on the back of a football anthem, and it was the B-side that travelled the world. So always check your suitcase from both sides." } },
+"taste": { "tags": ["soul", "hip-hop", "r&b", "dub", "trip-hop", "synthwave"],
+ "music": { "ru": "Депо в конце линии хранит то, чему не нашлось места на других станциях. Шесть его вагонов открыты в бесплатной поездке.", "en": "The depot at the end of the line keeps what the other stations have no room for. Six of its cars are open on the free ride." } },
+"taste/soul": { "tags": ["soul", "funk", "gospel"],
+ "music": { "ru": "Соул и фанк, ещё тёплые.", "en": "Soul and funk, still warm." } },
+"taste/breaks": { "tags": ["hip-hop", "boom bap", "instrumental"],
+ "music": { "ru": "Хип-хоп, сэмплированный прямо здесь.", "en": "Hip-hop, sampled on the premises." } },
+"taste/velvet": { "tags": ["r&b", "neo-soul"],
+ "music": { "ru": "R&B на мягких сиденьях.", "en": "R&B on soft seats." } },
+"taste/siding": { "tags": ["reggae", "dub", "roots"],
+ "music": { "ru": "Регги и даб, эхо прилагается.", "en": "Reggae and dub, echo included." } },
+"taste/smoke": { "tags": ["trip-hop", "downtempo"],
+ "music": { "ru": "Трип-хоп и даунтемпо, окна открыты.", "en": "Trip-hop and downtempo, windows open." } },
+"taste/midnight": { "tags": ["synthwave", "vaporwave"],
+ "music": { "ru": "Синтвейв и вейпорвейв, ночная поездка по рельсам.", "en": "Synthwave and vaporwave, a night drive on rails." } }
 }
