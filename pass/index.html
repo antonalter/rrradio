@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Your pass · rrradio</title>
+<style>
+body{margin:0;background:#17191D;color:#eee;font:16px/1.5 system-ui,sans-serif}main{max-width:560px;margin:0 auto;padding:56px 22px}
+h1{font-size:34px;margin:0 0 12px}p{color:#bbb}.card{border:1px solid #333;border-radius:14px;padding:18px;margin:18px 0}
+input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #444;background:#0f1114;color:inherit;font:inherit;margin:6px 0}
+button,.btn{display:inline-block;padding:10px 16px;border-radius:99px;border:0;background:#E6B93A;color:#111;font:inherit;text-decoration:none;cursor:pointer;margin:6px 6px 0 0}
+.ghost{background:none;border:1px solid #555;color:inherit}code{word-break:break-all;color:#E6B93A}small{color:#888}
+</style>
+</head>
+<body>
+<main>
+  <a href="../game/" style="color:#888">← rrradio</a>
+  <h1>Your pass</h1>
+  <div id="out" class="card" aria-live="polite"><p>Looking for your pass…</p></div>
+  <div class="card">
+    <b>Lost your link?</b>
+    <p>Enter the order number and the email from your receipt. We check them with the payment provider and show the link again. We don't keep the email.</p>
+    <form id="rec"><input name="order" placeholder="Order number" required autocomplete="off"><input name="email" type="email" placeholder="Email on the receipt" required><button>Show my link</button></form>
+    <p id="recout" aria-live="polite"></p>
+  </div>
+  <p><small>Your link is your pass. Keep it to yourself: anyone with it can open the full game. <a href="../terms.html" style="color:#888">Terms</a> · <a href="../privacy.html" style="color:#888">Privacy</a></small></p>
+</main>
+<script src="../config.js"></script>
+<script>
+(function () {
+  'use strict';
+  const C = (window.IRR && IRR.pass) || {}, API = (C.api || '').replace(/\/$/, ''), $ = s => document.querySelector(s), out = $('#out');
+  let m = {}; try { m = JSON.parse(localStorage.getItem('rr-pass')) || {} } catch (e) { }
+  const q = new URLSearchParams(location.search), key = q.get('checkout') || q.get('checkout_id') || m.claim || '';
+  const el = (t, x) => { const e = document.createElement(t); if (x != null) e.textContent = x; return e };
+  const show = (j) => {
+    out.textContent = '';
+    out.append(el('b', j.plan === 'supporter' ? 'Thank you, supporter.' : 'Your pass is ready.'), el('p', 'This link opens the whole city in any browser you use. It is also in the email from the payment provider.'));
+    const c = el('code', j.link); out.append(c);
+    const row = el('div'), copy = el('button', 'Copy the link'), open = el('a', 'Open the game'); open.className = 'btn ghost'; open.href = j.link;
+    copy.onclick = () => navigator.clipboard.writeText(j.link).then(() => copy.textContent = 'Copied');
+    row.append(copy, open); out.append(row);
+    if (j.plan === 'supporter') { const b = el('button', 'Get my merch code'); b.className = 'ghost'; b.onclick = () => merch(j.link.split('#pass=')[1], b); out.append(b) }
+    if (j.until) out.append(el('p', 'Open until ' + new Date(j.until).toLocaleDateString() + (j.plan === 'supporter' ? '.' : ', and longer while the subscription runs.')));
+  };
+  async function merch(pass, b) {
+    const j = await fetch(API + '/merch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass }) }).then(r => r.json()).catch(() => ({}));
+    const p = el('p', j.code ? 'Your merch code, for one item in the rrradio shop: ' : j.wait ? 'Codes are on their way. Come back to this page in a day or two.' : 'That did not work. Try again later.');
+    if (j.code) p.append(el('code', j.code)); b.replaceWith(p);
+  }
+  async function claim(n) {
+    if (!API) { out.textContent = 'Passes are not open yet.'; return }
+    if (!key) { out.textContent = ''; out.append(el('p', 'No checkout found in this browser. If you paid, the link is in your email, or use the form below.')); return }
+    const j = await fetch(API + '/claim?key=' + encodeURIComponent(key), { cache: 'no-store' }).then(r => r.json()).catch(() => ({}));
+    if (j.link) { try { m.pass = j.link.split('#pass=')[1]; m.st = null; localStorage.setItem('rr-pass', JSON.stringify(m)) } catch (e) { } return show(j) }
+    if (n < 15) { out.textContent = 'Waiting for the payment to come through…'; setTimeout(() => claim(n + 1), 2000) }
+    else { out.textContent = ''; out.append(el('p', 'The payment has not reached us yet. The link will also be in your email; or reload this page in a minute.')) }
+  }
+  $('#rec').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target), o = $('#recout'); o.textContent = 'Checking…';
+    const r = await fetch(API + '/recover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prov: C.prov || 'polar', order: String(f.get('order')).trim(), email: String(f.get('email')).trim() }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (j.link) { o.textContent = ''; show(j) } else o.textContent = r && r.status === 429 ? 'Too many tries for this order today.' : 'No pass matches that order and email.';
+  };
+  claim(0);
+})();
+</script>
+</body>
+</html>
