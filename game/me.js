@@ -1,6 +1,8 @@
 /* me — the ride that is yours. It is remembered in this browser only: numbers for places and artists, never a name, an address or an account.
      RRMe.visit() → how many times you have been here;  RRMe.learn(rec, share) after a record;  RRMe.look(place, seconds) you stood there looking round
-     RRMe.pick(lists, { last, near, focus, stay }) → the next record { p, … }: focus = stay around this record, stay = only this place and its station
+     RRMe.pick(lists, { last, near, focus, stay, depth }) → the next record { p, … }: focus = stay around this record, stay = only this place and its station
+     depth = how far from your own sound, the four of the extension: 0 Core (the nearest: your artists, your places), 1 Orbit (as it always chose:
+     mostly what you like, now and then a door), 2 Drift (places and sounds you hardly go to), 3 Void (the farthest). RRMe.far(p, t, o) → that distance
      the words of the extension: keep (Love), vibe (Not the vibe: another direction for 45 minutes, the taste stays), know (I know this: not a
      dislike, the artist rests for three weeks), never (Never this artist).  RRMe.kept(rec);  RRMe.best(places) → the place you like most */
 (function (G) {
@@ -11,14 +13,27 @@
   /* how alike two records sound, 0 to 1: tempo (half and double time count as the same), energy, how danceable. Unknown = the middle */
   const like = (a, b) => { let t = .35; if (a.bpm && b.bpm) { const l = Math.abs(Math.log2(a.bpm / b.bpm)) % 1; t = Math.min(l, 1 - l) / .16 } const d = k => a[k] == null || b[k] == null ? .8 : (a[k] - b[k]) / .3; return Math.exp(-.5 * (t * t + d('e') ** 2 + d('dn') ** 2)) };
   const moods = () => { const t = Date.now(); if (m.vibe.some(v => v.to < t)) m.vibe = m.vibe.filter(v => v.to > t); return m.vibe };
+  /* the radius: 0 = your own middle, about 1 = the other end of the city. The place counts most, then the sound, then whether you know the artist.
+     The middle is the record of Focus, else the records you loved, else the one that played when the ride began (o.mid) */
+  const mid = o => o.mid || o.last;
+  const heart = (lists, o) => { if (o.focus) return [o.focus]; const y = new Set(m.keep.slice(-12).map(k => k.yt)), H = y.size ? Object.values(lists).flat().filter(t => y.has(t.yt)) : []; return H.length ? H : mid(o) ? [mid(o)] : [] };
+  const ruler = (lists, o) => { const P = Object.keys(lists), H = heart(lists, o), top = Math.max(.4, ...P.map(feel)), low = Math.min(0, ...P.map(feel)), at = o.focus && o.focus.p || o.stay || (Math.max(...P.map(feel)) > .1 || !mid(o) ? P.slice().sort((a, b) => feel(b) - feel(a))[0] : mid(o).p) || P[0];
+    const way = Object.fromEntries(P.map(p => [p, .6 * (top - feel(p)) / (top - low) + .4 * (p === at ? 0 : st(p) === st(at) ? .4 : 1)]));
+    return (p, t) => .5 * way[p] + .35 * (H.length ? 1 - H.reduce((a, h) => Math.max(a, like(h, t)), 0) : .5) + .15 * (H.some(h => h.a === t.a) ? 0 : .5 - .5 * cl(m.a[t.a] || 0) / 4) };
+  const BAND = [[0, .08], null, [.45, .8], [.88, 1]];
   G.RRMe = {
+    far: (lists, o = {}) => ruler(lists, o),
     visit() { const d = new Date().toDateString(); if (m.day !== d) { m.day = d; m.n++; save() } return m.n },
     best: P => P.slice().sort((a, b) => feel(b) - feel(a))[0], like, mood: () => moods().length > 0,
     pick(lists, o = {}) {
       lists = Object.fromEntries(Object.entries(lists).filter(([, v]) => Array.isArray(v)));
       const V = moods(), now = Date.now(), near = o.near || [], all = []; for (const p in lists) { if (o.stay && st(p) !== st(o.stay)) continue; for (const t of lists[p]) if (!m.never.includes(t.a) && !m.bad.includes(t.yt) && !(m.rest[t.a] > now) && !(o.last && o.last.yt === t.yt)) all.push([p, t]) }
       const free = all.filter(([, t]) => !m.seen.includes(t.yt) && !near.includes(t.a)), L = free.length ? free : all.length ? all : Object.keys(lists).flatMap(p => lists[p].map(t => [p, t])); let best;
-      if (o.focus || o.stay) { const F = o.focus, S = o.stay || F.p; best = L.map(([p, t]) => [(F ? 1.6 * like(F, t) + (t.a === F.a ? .15 : 0) : .5 * cl(m.a[t.a] || 0) / 4) + (p === S ? F ? .5 : 1.2 : S && st(p) === st(S) ? .25 : 0) - V.reduce((a, v) => a + like(v, t), 0) * (F ? 0 : 1) + R() * (F ? .15 : .5), p, t]).sort((a, b) => b[0] - a[0])[0] }
+      if (BAND[o.depth]) {
+        /* one ring of the radius: everything that may play, from near to far, and of it only this ring. Another place each time where there is a choice */
+        const f = ruler(lists, o), S = L.map(([p, t]) => [f(p, t), p, t]).sort((a, b) => a[0] - b[0]), [lo, hi] = BAND[o.depth], n = S.length, w = Math.max(8, Math.ceil((hi - lo) * n)), i = Math.max(0, Math.min(n - w, Math.floor(lo * n))), ring = S.slice(i, i + w);
+        best = ring.map(([, p, t]) => [.4 * cl(m.a[t.a] || 0) / 4 + (o.last && o.last.p === p ? 0 : .35) + R() - 2 * V.reduce((a, v) => a + like(v, t), 0), p, t]).sort((a, b) => b[0] - a[0])[0] }
+      else if (o.focus || o.stay) { const F = o.focus, S = o.stay || F.p; best = L.map(([p, t]) => [(F ? 1.6 * like(F, t) + (t.a === F.a ? .15 : 0) : .5 * cl(m.a[t.a] || 0) / 4) + (p === S ? F ? .5 : 1.2 : S && st(p) === st(S) ? .25 : 0) - V.reduce((a, v) => a + like(v, t), 0) * (F ? 0 : 1) + R() * (F ? .15 : .5), p, t]).sort((a, b) => b[0] - a[0])[0] }
       else {
         /* mostly what you like, always a door to something else: one record in five comes from a place you hardly know */
         const P = [...new Set(L.map(x => x[0]))].filter((p, i, A) => A.length < 2 || !o.last || p !== o.last.p), far = R() < .2, w = P.map(p => Math.exp((far ? -Math.abs(feel(p)) * 1.5 : feel(p) * .9) - (V.some(v => v.p === p) ? 3 : V.some(v => st(v.p || '') === st(p)) ? 1.2 : 0))); let u = R() * w.reduce((a, b) => a + b, 0), i = 0; while (i < P.length - 1 && (u -= w[i]) > 0) i++;
