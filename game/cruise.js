@@ -5,7 +5,7 @@
   'use strict';
   const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), P = RRPulse, A = RRAir, PL = RRPlay, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
   const NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse', taste: 'Deepot' }, LV = { club: 0, global: 1, clock: 1, tube: 2, cellar: 2, fresh: 3, taste: 3 };
-  const LISTS = await fetch('../game/tracks.json').then(r => r.json()), times = RRMe.visit(); await Promise.race([A.start(LISTS), new Promise(r => setTimeout(r, 2500))]);
+  const LISTS = await fetch('../game/tracks.json?v=27').then(r => r.json()), times = RRMe.visit(); await Promise.race([A.start(LISTS), new Promise(r => setTimeout(r, 2500))]);
   RRColor.use(RRColor.THEMES.night); const col = k => RRColor.level(LV[k] == null ? 3 : LV[k]), st = id => id.split('/')[0], cv = $('#scn');
   let main = true, ch = A.main(), micro = A.place(ch), rec = null, on = false, cut = 0, started = false, ride = null, stayed = 0, rows = [], own = false, sounding = '', shown = '', over = '', mine = false, queue = [], focus = null, stay = null, MORE = null, hist = [];
   if (q.get('at') && NAME[st(q.get('at'))]) { micro = q.get('at'); ch = st(micro); main = false; stayed = 1e9 }
@@ -19,7 +19,7 @@
   /* ---------- the sound: the record that is on, from the second it is at ---------- */
   /* the personal ride: a queue of its own. Focus stays around one record, "Stay here" keeps to this place and its station */
   const DEEP = [['Core', 'Core. The nearest to your own sound'], ['Orbit', 'Orbit. Mostly yours, now and then a new door'], ['Drift', 'Drift. Places and sounds you hardly go to'], ['Void', 'Void. The farthest from all you know']]; let deep = 1, root = null; try { const d = localStorage.getItem('rr-live-deep'); if (d in DEEP) deep = +d } catch (e) { }
-  const full = () => { if (!MORE) MORE = fetch('../game/more.json').then(r => r.json()).then(m => { for (const p in m) LISTS_ME[p] = LISTS[p].concat(m[p]) }).catch(() => { MORE = null }); return MORE }, LISTS_ME = Object.assign({}, LISTS);
+  const full = () => { if (!MORE) MORE = fetch('../game/more.json?v=27').then(r => r.json()).then(m => { for (const p in m) LISTS_ME[p] = LISTS[p].concat(m[p]) }).catch(() => { MORE = null }); return MORE }, LISTS_ME = Object.assign({}, LISTS);
   const fill = () => { while (queue.length < 6) queue.push(RRMe.pick(LISTS_ME, { last: queue[queue.length - 1] || rec, near: [rec, ...queue].filter(Boolean).slice(-6).map(n => n.a), focus, stay, depth: deep, mid: root })) }, refill = () => { queue = []; fill(); rows = [rec, ...queue.slice(0, 5)]; sign(); panel(); strip() };
   function mineNext(first) { if (rec && !first && rec.from === 'me') RRMe.learn(rec, Math.min(1, (Date.now() / 1e3 - rec.started) / (rec.dur || 200))); fill(); const n = queue.shift(); n.started = Date.now() / 1e3; if (rec) { hist.push(rec); if (hist.length > 30) hist.shift() } rec = n; fill(); goto(n.p); sync(true) }
   const ACT = {
