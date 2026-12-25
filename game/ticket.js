@@ -5,9 +5,9 @@
 (function () {
   'use strict';
   const ST = [['fresh', 'Arrivals'], ['tube', 'Lakefield'], ['global', 'Global'], ['club', 'Union Sq'], ['clock', 'Library'], ['cellar', 'Powerhouse'], ['taste', 'Deepot']], $ = q => document.querySelector(q);
-  const PASS = [['149 places', 'All of the city. This ride shows 36 of them'], ['Void', 'The deepest of the four depths, far from what you know'], ['A room of your own', 'In Deepot. It finds new records by itself, and friends visit by link'], ['Your colours', 'Paint the whole city your way']];
+  const PASS = [['149 places', 'All of the city. This ride shows 42 of them'], ['Void', 'The deepest of the four depths, far from what you know'], ['A room of your own', 'In Deepot. It finds new records by itself, and friends visit by link'], ['Your colours', 'Paint the whole city your way']];
   /* what the walls say. Short, true, no prices */
-  const WALL = [['149 PLACES', 'You are in one', 'CITY PASS'], ['VOID', 'Nobody you know', 'listens to this'], ['OWN A ROOM', 'in Deepot.', 'No rent.'], ['MIND THE GAP', 'between 36 places', 'and 149'], ['PAINT THE CITY', 'your own colours', 'CITY PASS'], ['FREE RIDE', '36 places,', 'no questions asked']];
+  const WALL = [['149 PLACES', 'You are in one', 'CITY PASS'], ['VOID', 'Nobody you know', 'listens to this'], ['OWN A ROOM', 'in Deepot.', 'No rent.'], ['MIND THE GAP', 'between 42 places', 'and 149'], ['PAINT THE CITY', 'your own colours', 'CITY PASS'], ['FREE RIDE', '36 places,', 'no questions asked']];
   let m; try { m = JSON.parse(localStorage.getItem('rr-live-ticket')) } catch (e) { } m = Object.assign({ been: [], day: '', met: 0 }, m); const save = () => { try { localStorage.setItem('rr-live-ticket', JSON.stringify(m)) } catch (e) { } };
   if (!m.no) { m.no = String(1000 + Math.floor(Math.random() * 9000)); save() }
   const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e };
