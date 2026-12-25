@@ -121,7 +121,7 @@ footer{display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:cent
 #know{white-space:nowrap}@media(max-width:699px){header p{max-width:calc(100vw - 278px)}}@media(max-width:389px){#acts button{width:36px;height:36px;padding:0}#acts #play{width:50px;height:50px}}
 
 /* v26: the card of the place (notes.js) */
-#place{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));width:min(360px,calc(100vw - 32px));max-height:min(calc(100dvh - var(--foot,140px) - 90px),520px);overflow:auto;overscroll-behavior:contain;padding:10px 16px 14px;border-radius:14px;background:#0e0e10e8;opacity:0;transform:translateY(-6px);transition:opacity .9s,transform .9s;z-index:5}
+#place{position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(104px + env(safe-area-inset-top));width:min(360px,calc(100vw - 32px));max-height:min(calc(100dvh - var(--foot,140px) - 90px),520px);overflow:auto;overscroll-behavior:contain;padding:10px 16px 14px;border-radius:14px;background:#0e0e10f4;opacity:0;transform:translateY(-6px);transition:opacity .9s,transform .9s;z-index:5}
 #place.on{opacity:1;transform:none}
 #place .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #place .top small{font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.65}
@@ -132,6 +132,6 @@ footer{display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:cent
 #place .tags{display:flex;flex-wrap:wrap;gap:5px}
 #place .tags span{font-size:12px;padding:3px 9px;border-radius:11px;border:1px solid #ffffff2e}
 #place .lang{margin-top:12px;min-height:36px;padding:0 12px;border-radius:18px;font-size:13px;background:#ffffff14}
-@media(max-width:699px){#place{top:calc(58px + env(safe-area-inset-top));left:12px;width:calc(100vw - 24px);max-height:42dvh;padding:8px 14px 12px}#place h2{font-size:20px}#place p{font-size:14px}}
+@media(max-width:699px){#place{top:calc(100px + env(safe-area-inset-top));left:12px;width:calc(100vw - 24px);max-height:42dvh;padding:8px 14px 12px}#place h2{font-size:20px}#place p{font-size:14px}}
 @media(max-height:480px){#place{left:calc(70px + env(safe-area-inset-left));top:8px;width:min(340px,50vw);max-height:calc(100dvh - 16px)}}
 @media(prefers-reduced-motion:reduce){#place{transition:none}}

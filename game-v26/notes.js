@@ -27,9 +27,11 @@
     if (T.music) card.append(el('h3', '', w.music), el('p', '', T.music[lang] || T.music.en)); if (T.lore) card.append(el('h3', '', w.story), el('p', 'lore', T.lore[lang] || T.lore.en));
     const l = el('button', 'lang', w.other); l.onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; put('rr-live-lang', lang); draw(at); held = true; clearTimeout(away) }; card.append(l); return true
   }
-  function show(on, byHand) { clearTimeout(away); if (on && !draw(at)) on = false; open = on; card.hidden = !on; card.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); if (on && !byHand && !held) away = setTimeout(() => { if (!card.matches(':hover')) show(false) }, 16000); if (!on) held = false }
+  function show(on, byHand) { clearTimeout(away); if (on && !draw(at)) on = false; if (on && byHand && info && !info.hidden) { const c = document.querySelector('#tools [aria-expanded=true]:not(#where2)') || $('#list'); if (c && c.getAttribute('aria-expanded') === 'true') c.click(); info.hidden = true } open = on; card.hidden = !on; card.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); if (on && !byHand && !held) away = setTimeout(() => { if (!card.matches(':hover')) show(false) }, 16000); if (!on) held = false }
   btn.onclick = () => { const L = window.RRLook; if (!at && L) at = L.place || L.camOf || ''; held = !open; show(!open, true) };
   card.addEventListener('pointerenter', () => clearTimeout(away));
+  /* one card at a time: the place card and the panel of the record (#info) do not lie on each other */
+  const info = $('#info'); if (info) new MutationObserver(() => { if (!info.hidden && open) show(false) }).observe(info, { attributes: true, attributeFilter: ['hidden'] });
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'KeyR' && !e.repeat && $('#door.gone')) { e.preventDefault(); btn.click() } else if (e.code === 'Escape' && open) show(false, true) });
   /* a new place: the card comes once a visit, a moment after you are in, and only when the door of the ride is open */
   setInterval(() => { const L = window.RRLook, id = L && (L.place || L.camOf); if (!id || id === at || !$('#door.gone')) return; at = id; if (open) { draw(at); return } if (seen.has(id)) return; seen.add(id); setTimeout(() => { if (at === id && !open) show(true) }, 2200) }, 500);
