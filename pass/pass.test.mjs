@@ -11,7 +11,7 @@ function boot({ store = {}, hash = '', cfg = {}, now = Date.now(), fetchImpl } =
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return { P: ctx.RRPass, store, url: () => url, ev };
 }
 const D = 864e5;
-let b = boot(); assert.equal(b.P.state().tier, 'free'); assert.equal(b.P.can('stations'), false);   // flag off: as before
+let b = boot(); assert.equal(b.P.state().tier, 'open'); assert.equal(b.P.can('drill'), true);   // flag off: open for everyone, as the live game
 b = boot({ store: { 'rr-feed-okey': '"k"' } }); assert.equal(b.P.state().tier, 'owner'); assert.equal(b.P.can('drill'), true);
 b = boot({ cfg: { on: true } }); assert.equal(b.P.state().tier, 'trial'); assert.ok(b.P.can('depot'));
 const t0 = Date.now() - 8 * D, st = { 'rr-pass': JSON.stringify({ v: 1, id: 'x'.repeat(22), t0 }) };

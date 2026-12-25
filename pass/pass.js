@@ -5,12 +5,13 @@
 
    Contract with the game (agreed with the game thread, 25.12.2026):
      RRPass.can(f)     f: 'stations' | 'depot' | 'drill' | 'tune'  -> true / false
-     RRPass.state()    { tier: 'owner'|'full'|'trial'|'free', trialLeft, until, plan }
+     RRPass.state()    { tier: 'owner'|'open'|'full'|'trial'|'free', trialLeft, until, plan }
      RRPass.on(fn)     and window event 'rr-pass', when the state changes
      RRPass.offer(f)   window event 'rr-pass-offer' {detail:{feature}}; a game that draws its own sheet calls e.preventDefault(),
                        otherwise a small sheet of its own opens
    Switch: IRR.pass = { on: false, api: '', trialDays: 7, free: [], buy: { month: '', supporter: '' }, prov: 'polar' }.
-   With on: false only the owner key opens anything, exactly as before. With on: true and no api, the free week works and links wait. */
+   With on: false everything is open (tier 'open'), as the game is today while payments don't exist (agreed with the game thread).
+   With on: true and no api, the free week works and links wait. */
 (function () {
   'use strict';
   const C = Object.assign({ on: false, api: '', trialDays: 7, free: [], buy: {}, prov: 'polar', page: '' }, (window.IRR && IRR.pass) || {});
@@ -36,7 +37,7 @@
   const paidUntil = () => m.st && m.st.ok && Date.now() - m.st.at < OFFLINE ? m.st.until : 0;
   function state() {
     if (owner()) return { tier: 'owner', trialLeft: 0, until: null, plan: null };
-    if (!C.on) return { tier: 'free', trialLeft: 0, until: null, plan: null };
+    if (!C.on) return { tier: 'open', trialLeft: 0, until: null, plan: null };
     const u = paidUntil(); if (u > Date.now()) return { tier: 'full', trialLeft: 0, until: u, plan: m.st.plan };
     const left = m.t0 + C.trialDays * DAY - Date.now();
     return left > 0 ? { tier: 'trial', trialLeft: left, until: m.t0 + C.trialDays * DAY, plan: null } : { tier: 'free', trialLeft: 0, until: null, plan: null };
