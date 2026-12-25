@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#08080a">
+<title>rrradio · админка станций</title>
+<link rel="icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="curator.css?v=1">
+</head><body>
+<form id="gate" hidden><h1>Админка станций</h1><p>Введи ключ владельца. Он останется только в этом браузере.</p>
+<label for="gk">Ключ</label><input id="gk" type="password" autocomplete="current-password" required><button class="go">Открыть</button><p id="gerr" role="alert"></p></form>
+<div id="app" hidden>
+<header><b>rrr<span>админка станций</span></b><p id="conn" role="status"></p><button id="logb">Изменения</button></header>
+<nav id="tabs" aria-label="Станции"></nav>
+<main><section id="live" aria-label="Эфир станции"></section>
+<div id="bar"><h2 id="ph">Места</h2><input id="pq" type="search" placeholder="Найти место" aria-label="Найти место"><button id="newp">Новое место</button></div>
+<ul id="places"></ul></main>
+<aside id="ed" hidden aria-label="Профиль места" tabindex="-1"></aside>
+</div>
+<div id="pv" hidden><button id="pvx" aria-label="Закрыть плеер">Закрыть</button><div id="pvf"></div></div>
+<div id="msg" role="status"></div>
+<script src="curator.js?v=1"></script>
+</body></html>
