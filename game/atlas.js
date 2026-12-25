@@ -6,7 +6,7 @@
   'use strict';
   const $ = q => document.querySelector(q), P = RRMetro.prototype, el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e };
   let m = null, box = null, lists = {}; const HUB = RRGrow.HUB, home = id => id.split('/')[0], own = () => { try { return !!JSON.parse(localStorage.getItem('rr-feed-okey') || '""') } catch (e) { return false } };
-  P.shut = function (id) { return id === HUB || id.startsWith(HUB + '/') || id.includes('/') && !lists[id] };
+  P.shut = function (id) { return id.includes('/') ? !lists[id] : id === HUB && !Object.keys(lists).some(k => k.startsWith(HUB + '/')) };   /* Deepot: its six open places are open on the free ride too */
   const card = P.panel; P.panel = function (keep) { card.call(this, keep); const id = this.sel, c = this.card, L = lists[id], q = [...c.querySelectorAll('p')]; for (const p of q) if (/^The small stations open/.test(p.textContent)) p.textContent = 'Bright places are open on the free ride. The others open with a City Pass.'; c.querySelectorAll('[data-a=offer]').forEach(b => b.textContent = 'Open with a City Pass');
     if (L) { const a = el('p', 'q', 'Playing here: ' + [...new Set(L.map(t => t.a))].slice(0, 6).join(', ') + '.'), t = c.querySelector('.go, .chips'); t.parentNode.insertBefore(a, t) } };
   const grown = () => { const day = (Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5, g = RRGrow.grow([], day); let been = {}; try { been = JSON.parse(localStorage.getItem('rr-live-ticket')).at || {} } catch (e) { }

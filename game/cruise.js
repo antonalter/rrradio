@@ -4,7 +4,7 @@
 (async () => {
   'use strict';
   const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), P = RRPulse, A = RRAir, PL = RRPlay, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
-  const NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse' }, LV = { club: 0, global: 1, clock: 1, tube: 2, cellar: 2, fresh: 3 };
+  const NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse', taste: 'Deepot' }, LV = { club: 0, global: 1, clock: 1, tube: 2, cellar: 2, fresh: 3, taste: 3 };
   const LISTS = await fetch('../game/tracks.json').then(r => r.json()), times = RRMe.visit(); await Promise.race([A.start(LISTS), new Promise(r => setTimeout(r, 2500))]);
   RRColor.use(RRColor.THEMES.night); const col = k => RRColor.level(LV[k] == null ? 3 : LV[k]), st = id => id.split('/')[0], cv = $('#scn');
   let main = true, ch = A.main(), micro = A.place(ch), rec = null, on = false, cut = 0, started = false, ride = null, stayed = 0, rows = [], own = false, sounding = '', shown = '', over = '', mine = false, queue = [], focus = null, stay = null, MORE = null, hist = [];
@@ -57,7 +57,7 @@
   /* ---------- v9 · 24.12.2026: the extension's hands in the ride. Whatever moves the record (the bar, a cover, back, skip) takes you off the common
      air into your own ride with the same record, from the same second; Live brings you back to where the air is ---------- */
   const middle = () => { root = rec && Object.assign({}, rec, { p: rec.p || micro }) };
-  const ORDER = ['fresh', 'tube', 'global', 'club', 'clock', 'cellar'];   /* keys 1 to 6 in the extension's order; 7 is Deepot */
+  const ORDER = ['fresh', 'tube', 'global', 'club', 'clock', 'cellar', 'taste'];   /* keys 1 to 7 in the extension's order; Deepot is open on the free ride (Anton, brief: every station free, little control) */
   function leave(why) {
     if (mine) return false; middle(); full(); mine = true; main = false; focus = null; queue = rows.slice(1).filter(Boolean).map(r => Object.assign({}, r)); rec = Object.assign({}, rec); sounding = shown = ch + '|' + rec.id; fill(); rows = [rec, ...queue.slice(0, 5)]; sign(); panel(); strip(); hint(why || 'Your own ride now. Live takes you back to the air', 5); return true
   }
@@ -135,7 +135,7 @@
   /* the ways on: the next stations of the line to the left and to the right, two more places of this one at your sides, and one right behind
      you, which is the room you see when you turn round (rrsites.js) */
   let D = []; function doors() {
-    const h = $('#doors'), i = ORDER.indexOf(ch), P = A.places(ch), wide = innerWidth < 700 ? .6 : .47, to = [[ORDER[(i + 5) % 6], -wide], [ORDER[(i + 1) % 6], wide]].map(([k, y]) => [A.place(k), y, NAME[k], A.now(k).a, k]); const p = n => P[(P.indexOf(micro) + n) % P.length]; if (!LK.other || LK.other === pl) LK.other = P[(P.indexOf(pl) + 3 + 6) % 6]; const bk = LK.other !== micro ? LK.other : p(3), sd = P.filter(q => q !== micro && q !== bk); for (const [q, y] of [[sd[0], 1.45], [sd[3], -1.45], [bk, 3.1]]) to.push([q, y, RRGrow.place(q).name, NAME[st(q)], st(q)]);
+    const h = $('#doors'), i = ORDER.indexOf(ch), P = A.places(ch), wide = innerWidth < 700 ? .6 : .47, to = [[ORDER[(i + ORDER.length - 1) % ORDER.length], -wide], [ORDER[(i + 1) % ORDER.length], wide]].map(([k, y]) => [A.place(k), y, NAME[k], A.now(k).a, k]); const p = n => P[(P.indexOf(micro) + n) % P.length]; if (!LK.other || LK.other === pl) LK.other = P[(P.indexOf(pl) + 3 + 6) % 6]; const bk = LK.other !== micro ? LK.other : p(3), sd = P.filter(q => q !== micro && q !== bk); for (const [q, y] of [[sd[0], 1.45], [sd[3], -1.45], [bk, 3.1]]) to.push([q, y, RRGrow.place(q).name, NAME[st(q)], st(q)]);
     h.textContent = ''; const signs = SIGNS.length ? [0, 1].map(i => { const [t, x] = SIGNS[(Math.max(0, P.indexOf(micro)) * 2 + A.LINE.indexOf(ch) + i) % SIGNS.length], b = el('button', 'way sign'); b.append(el('small', '', 'Deepot'), el('b', '', t), el('span', '', x)); b.onclick = () => depot(true); h.append(b); return { b, yaw: i ? -2.25 : 2.25, w: 0, sign: true } }) : []; D = to.map(([id, yaw, name, sub, k]) => { const b = document.createElement('button'), s = document.createElement('span'), m = document.createElement('small'); b.className = 'way'; b.innerHTML = '<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28"/><circle cx="39" cy="30" r="19"/><circle cx="48" cy="30" r="10"/></svg>'; b.style.setProperty('--ring', col(k)); s.textContent = name; m.textContent = sub; s.append(m); b.append(s); if (id === LK.other) { b.classList.add('ring'); b.setAttribute('aria-label', `Through the ring: ${name}`) } b.onclick = () => visit(id, true); h.append(b); return { b, yaw, w: 0 } }).concat(signs);   /* the ring carries its name in the picture; its button is only a place to press */
   }
   $('#play').onclick = () => { if (ID) ID.unlock(); power(!on) }; $('#prev').onclick = back; $('#live').onclick = home; $('#mine').onclick = forYou; for (const [b, a] of [['next', 'skip'], ['keep', 'love'], ['focus', 'focus'], ['vibe', 'vibe'], ['know', 'know'], ['never', 'never'], ['stay', 'stay']]) $('#' + b).onclick = ACT[a]; const tab = v => () => { const s = $('#info'), same = !s.hidden && !s.dataset.k && view === v; view = v; panel(!same) }; $('#list').onclick = tab('queue'); $('#about').onclick = tab('about'); $('#flag').onclick = tab('flag'); $('#help').onclick = tab('keys'); $('#tix').onclick = tab('ticket'); $('#gear').onclick = tab('set'); $('#inout').onclick = () => platform(); $('#vl').value = PL.volume(); $('#vl').oninput = e => PL.volume(+e.target.value);
@@ -185,7 +185,7 @@
   }
   function where(T) { let t = T.t % T.all, i = 0; while (i < T.segs.length - 1 && t >= T.segs[i][0]) t -= T.segs[i++][0]; const [n, f] = T.segs[i], p = f(Math.min(1, t / n)); return { x: p[0], z: p[1], yaw: p[2], up: p[3] } }
   /* what stands behind the ring: a place of a neighbour on the line, never one of this station. It stays the same as long as you are here */
-  const AWAY = {}; function beyond() { if (AWAY.pl !== pl) { AWAY.pl = pl; const P = A.places(st(pl)), i = Math.max(0, P.indexOf(pl)), k = ORDER[(ORDER.indexOf(st(pl)) + (i % 2 ? 1 : 5)) % 6], Q = A.places(k); AWAY.id = Q[(i * 5 + 2) % Q.length] } return AWAY.id }
+  const AWAY = {}; function beyond() { if (AWAY.pl !== pl) { AWAY.pl = pl; const P = A.places(st(pl)), i = Math.max(0, P.indexOf(pl)), k = ORDER[(ORDER.indexOf(st(pl)) + (i % 2 ? 1 : ORDER.length - 1)) % ORDER.length], Q = A.places(k); AWAY.id = Q[(i * 5 + 2) % Q.length] } return AWAY.id }
   /* through the ring on your own feet: the other place is the one you are in now, the record changes with it, and the way back stands behind you */
   function through() { const old = pl; flip(); AWAY.pl = pl; AWAY.id = old; tour = plan(0); visit(pl, true); doors() }
   const unseen = () => !eye || !tour || eye.z > tour.F.seam + 1.6 && Math.cos(LK.yaw) > .84 && !glide;
@@ -282,7 +282,7 @@
      200 x 200, nothing ever lies over it, and it takes the finger itself, so an ad can be skipped. Turn your head and it turns a little.
      The frame itself keeps its full size, it is only seen from the side (Anton, 25.12.2026: it took too much of a phone). LEAN = 0 makes it flat
      again: YouTube's rules do not speak of a tilt, neither for nor against ---------- */
-  const FRAME = { clock: [16, 10, 30, 10], tube: [18, 18, 18, 18], cellar: [16, 16, 16, 16], fresh: [12, 12, 30, 12], club: [12, 12, 44, 12], global: [30, 12, 12, 12] }, FRAME_WORD = { fresh: 'Now arriving', clock: '', tube: '', cellar: '', club: '', global: '' };   /* top, right, bottom, left */
+  const FRAME = { clock: [16, 10, 30, 10], tube: [18, 18, 18, 18], cellar: [16, 16, 16, 16], fresh: [12, 12, 30, 12], club: [12, 12, 44, 12], global: [30, 12, 12, 12], taste: [14, 14, 14, 14] }, FRAME_WORD = { fresh: 'Now arriving', clock: '', tube: '', cellar: '', club: '', global: '' };   /* top, right, bottom, left */
   const scr = { x: 0, y: 0, t: 0, up: false, front: false, flat: true }, sure = () => runs >= (from0 > 8 || rec && rec.dur && Math.abs(PL.dur() - rec.dur) < 4 ? 6 : 20), FAR = () => innerWidth < 700 ? 520 : 760, LEAN = () => innerWidth < 700 ? 60 : innerHeight < 480 ? 56 : 46; let host = null;
   /* an ad is skipped with YouTube's own button, and only there. Chrome tells YouTube when its frame is tilted, moving or covered, and then the
      button does not answer (seen on a phone, 24.12.2026). So the screen is tilted only once the music surely runs: six seconds of it when we know the record by its length or by its middle, else twenty. Until then it stands flat

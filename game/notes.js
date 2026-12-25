@@ -6,8 +6,8 @@
       Nothing here touches YouTube's sound or draws over its player. */
 (async () => {
   'use strict';
-  const $ = s => document.querySelector(s), NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse' };
-  const TX = await fetch('../game/places.json?v=26').then(r => r.json()).catch(() => ({}));
+  const $ = s => document.querySelector(s), NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse', taste: 'Deepot' };
+  const TX = await fetch('../game/places.json?v=27').then(r => r.json()).catch(() => ({}));
   const get = k => { try { return localStorage.getItem(k) } catch (e) { return null } }, put = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { } };
   let lang = get('rr-live-lang') || (/^ru|^uk|^be/i.test(navigator.language || '') ? 'ru' : 'en');
   const W = { en: { here: 'This place', music: 'What plays here', story: 'The story', close: 'Close', other: 'По-русски' }, ru: { here: 'Это место', music: 'Что здесь играет', story: 'История', close: 'Закрыть', other: 'In English' } };
