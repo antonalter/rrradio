@@ -40,7 +40,7 @@ button,.btn{display:inline-block;padding:10px 16px;border-radius:99px;border:0;b
     copy.onclick = () => navigator.clipboard.writeText(j.link).then(() => copy.textContent = 'Copied');
     row.append(copy, open); out.append(row);
     if (j.plan === 'supporter' || j.plan === 'life') { const b = el('button', j.plan === 'life' ? 'Get my two merch codes' : 'Get my merch code'); b.className = 'ghost'; b.onclick = () => merch(j.link.split('#pass=')[1], b); out.append(b) }
-    if (j.until) out.append(el('p', 'Open until ' + new Date(j.until).toLocaleDateString() + (j.plan === 'supporter' ? '.' : ', and longer while the subscription runs.')).replace(/^Open until .*$/, j.plan === 'life' ? 'Open for as long as rrradio runs.' : '$&')));
+    if (j.until) out.append(el('p', j.plan === 'life' ? 'Open for as long as rrradio runs.' : 'Open until ' + new Date(j.until).toLocaleDateString() + (j.plan === 'supporter' ? '.' : ', and longer while the subscription runs.')));
   };
   async function merch(pass, b) {
     const j = await fetch(API + '/merch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass }) }).then(r => r.json()).catch(() => ({}));
