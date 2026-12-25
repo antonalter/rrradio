@@ -28,11 +28,11 @@
     const l = el('button', 'lang', w.other); l.onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; put('rr-live-lang', lang); draw(at); held = true; clearTimeout(away) }; card.append(l); return true
   }
   function show(on, byHand) { clearTimeout(away); if (on && !draw(at)) on = false; open = on; card.hidden = !on; card.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); if (on && !byHand && !held) away = setTimeout(() => { if (!card.matches(':hover')) show(false) }, 16000); if (!on) held = false }
-  btn.onclick = () => { held = !open; show(!open, true) };
+  btn.onclick = () => { const L = window.RRLook; if (!at && L) at = L.place || L.camOf || ''; held = !open; show(!open, true) };
   card.addEventListener('pointerenter', () => clearTimeout(away));
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'KeyR' && !e.repeat && $('#door.gone')) { e.preventDefault(); btn.click() } else if (e.code === 'Escape' && open) show(false, true) });
   /* a new place: the card comes once a visit, a moment after you are in, and only when the door of the ride is open */
-  setInterval(() => { const L = window.RRLook, id = L && L.camOf; if (!id || id === at || !$('#door.gone')) return; at = id; if (open) { draw(at); return } if (seen.has(id)) return; seen.add(id); setTimeout(() => { if (at === id && !open) show(true) }, 2200) }, 500);
+  setInterval(() => { const L = window.RRLook, id = L && (L.place || L.camOf); if (!id || id === at || !$('#door.gone')) return; at = id; if (open) { draw(at); return } if (seen.has(id)) return; seen.add(id); setTimeout(() => { if (at === id && !open) show(true) }, 2200) }, 500);
 
   /* ---------- 2. the effects, all at once, and the scene sounds where the new rrident.js has them ---------- */
   const ID = window.RRIdent, PL = typeof RRPlay !== 'undefined' ? RRPlay : window.RRPlay; let fx = get('rr-live-fx') !== 'off', moves0 = ID ? ID.moves : true;
