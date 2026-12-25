@@ -69,15 +69,16 @@
     d.append(el('b', 'The whole city'), el('p', s.tier === 'trial' ? `Your free week has ${Math.ceil(s.trialLeft / DAY)} days left.` : 'Small stations, Depot, your own branches and deep tuning open with a pass. The six main stations stay free.'));
     const row = el('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
     const go = (label, url) => { if (!url) return; const a = el('a', label); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = 'padding:8px 12px;border-radius:99px;background:#E6B93A;color:#111;text-decoration:none'; a.onclick = () => { m.claim = m.claim || rnd(); save() }; row.append(a) };
-    go('€1 first month, then €3', link(C.buy.month)); go('Supporter, once', link(C.buy.supporter));
+    go('€1 first month, then €3', link(C.buy.month)); go('Supporter: €49 once, a year and merch', link(C.buy.supporter));
     if (!row.children.length) row.append(el('small', 'Passes open soon.'));
     const have = el('button', 'I have a link'); have.style.cssText = 'padding:8px 12px;border-radius:99px;border:1px solid #555;background:none;color:inherit';
     have.onclick = () => { const v = prompt('Paste your rrradio link'); const p = v && (v.match(/pass=([A-Za-z0-9_-]{22})/) || [])[1]; if (p) { m.pass = p; m.st = null; save(); check(true).then(() => d.remove()) } };
     const x = el('button', '×'); x.setAttribute('aria-label', 'Close'); x.style.cssText = 'position:absolute;top:6px;right:10px;background:none;border:0;color:inherit;font-size:20px'; x.onclick = () => d.remove();
     row.append(have); d.append(row, x); document.body.append(d);
   }
-  /* Lemon Squeezy carries our claim id back in the webhook; Polar sends the buyer back with its checkout id instead */
-  function link(u) { if (!u) return ''; m.claim = m.claim || rnd(); save(); return C.prov === 'lemonsqueezy' ? u + (u.includes('?') ? '&' : '?') + 'checkout[custom][claim]=' + m.claim : u }
+  /* our claim id rides along to the webhook (Polar: reference_id, Lemon Squeezy: custom data), so the pass page in this browser
+     finds the pass even if the buyer closes the tab before the redirect; Polar also sends the buyer back with its checkout id */
+  function link(u) { if (!u) return ''; m.claim = m.claim || rnd(); save(); const j = u.includes('?') ? '&' : '?'; return u + j + (C.prov === 'lemonsqueezy' ? 'checkout[custom][claim]=' : 'reference_id=') + m.claim }
   function offer(feature) { const e = new CustomEvent('rr-pass-offer', { detail: { feature, state: state() }, cancelable: true }); if (dispatchEvent(e)) sheet(feature) }
 
   window.RRPass = { can, state, offer, check, on: f => subs.push(f), features: FEATURES, get claim() { return m.claim || null }, get pass() { return m.pass || null }, get config() { return C } };

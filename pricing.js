@@ -1,22 +1,14 @@
-/* rrradio prices by place. Everything runs in the browser: no lookup service, nothing sent anywhere.
-   The country is guessed from the time zone and the browser language; people can change it.
-   Charged in euros through Lemon Squeezy; the local figure is a rounded guide.
-   Edit TIERS for prices, RATE for exchange rates (euro to local, update now and then). */
+/* rrradio prices. One price in euros for every country (Anton, 25.12.2026); the local figure is only a rounded guide.
+   Everything runs in the browser: the country is guessed from the time zone and the browser language, nothing is sent anywhere.
+   Charged by the merchant of record (Polar). Edit TIERS.B for prices, RATE for exchange rates (euro to local, now and then). */
 (() => {
+  /* Anton, 25.12.2026: one price for everyone, no regional zones. The pass: first month €1, then €3 a month; supporter €49 once
+     for 12 months and one merch item. year / life / founding are the old Deepot offer, kept only so the old landing still renders. */
   const TIERS = {
-    A: { start: 3, month: 4, year: 45, life: 79, founding: 55 },  // Switzerland, Norway, US …: highest costs
-    B: { start: 3, month: 3, year: 33, life: 59, founding: 39 },  // Western Europe, UK, Canada, Japan …: the base
-    C: { start: 2, month: 2, year: 21, life: 39, founding: 29 },  // Southern and Central Europe, Chile, China …
-    D: { start: 1, month: 1.5, year: 15, life: 25, founding: 19 },  // Balkans, Turkey, Brazil, Mexico, South Africa …
-    E: { start: 1, month: 1, year: 9, life: 15, founding: 12 }   // India, Indonesia, Philippines, Nigeria …
+    B: { first: 1, month: 3, supporter: 49, start: 3, year: 33, life: 59, founding: 39 }
   };
   const ZONES = {
-    A: "CH NO IS LU DK US LI MC QA",
-    B: "DE AT NL BE FR GB IE SE FI CA AU NZ JP KR SG IL AE HK",
-    C: "ES IT PT GR CY MT SI HR CZ SK PL HU EE LV LT TW CL UY SA KW BH OM CN",
-    D: "RO BG RS BA ME MK AL MD UA GE AM AZ TR BR MX AR CO PE EC CR PA DO ZA TH MY KZ UZ TN MA JM",
-    E: "IN ID PH VN PK BD LK NP EG NG KE GH ET TZ UG BO PY KH MM LA VE",
-    X: "RU BY IR KP CU SY"  // card payments can't reach these: a free key on request instead
+    X: "RU BY IR KP CU SY"  // card payments can't reach these: a free link on request instead (POST /admin/grant)
   };
   const CUR = { CH: "CHF", LI: "CHF", NO: "NOK", IS: "ISK", DK: "DKK", US: "USD", QA: "QAR", GB: "GBP", SE: "SEK", CA: "CAD", AU: "AUD", NZ: "NZD", JP: "JPY", KR: "KRW", SG: "SGD", IL: "ILS", AE: "AED", HK: "HKD",
     CZ: "CZK", PL: "PLN", HU: "HUF", TW: "TWD", CL: "CLP", UY: "UYU", SA: "SAR", KW: "KWD", BH: "BHD", OM: "OMR", CN: "CNY", RO: "RON", BG: "BGN", RS: "RSD", BA: "BAM", MK: "MKD", AL: "ALL", MD: "MDL", UA: "UAH", GE: "GEL", AM: "AMD", AZ: "AZN",
@@ -34,8 +26,8 @@
     Buenos_Aires: "AR", Bogota: "CO", Lima: "PE", Guayaquil: "EC", Costa_Rica: "CR", Panama: "PA", Santo_Domingo: "DO", Johannesburg: "ZA", Bangkok: "TH", Kuala_Lumpur: "MY", Almaty: "KZ", Tashkent: "UZ", Tunis: "TN", Casablanca: "MA", Jamaica: "JM",
     Kolkata: "IN", Calcutta: "IN", Jakarta: "ID", Makassar: "ID", Manila: "PH", Ho_Chi_Minh: "VN", Saigon: "VN", Karachi: "PK", Dhaka: "BD", Colombo: "LK", Kathmandu: "NP", Cairo: "EG", Lagos: "NG", Nairobi: "KE", Accra: "GH", Addis_Ababa: "ET", Dar_es_Salaam: "TZ", Kampala: "UG", La_Paz: "BO", Asuncion: "PY", Phnom_Penh: "KH", Yangon: "MM", Vientiane: "LA", Caracas: "VE",
     Moscow: "RU", Kaliningrad: "RU", Samara: "RU", Yekaterinburg: "RU", Novosibirsk: "RU", Krasnoyarsk: "RU", Irkutsk: "RU", Vladivostok: "RU", Minsk: "BY", Tehran: "IR", Havana: "CU", Damascus: "SY" };
-  const tierOf = c => Object.keys(ZONES).find(k => ZONES[k].split(" ").includes(c)) || "B";
-  const known = Object.values(ZONES).join(" ").split(" ");
+  const tierOf = c => ZONES.X.split(" ").includes(c) ? "X" : "B";
+  const known = Object.keys(CUR).concat("DE AT NL BE FR IE FI ES IT PT GR CY MT SI HR SK EE LV LT LU ME".split(" "), ZONES.X.split(" "));
   function guess() {
     try { const s = localStorage.getItem("rr-cty"); if (s && known.includes(s)) return s } catch { }
     const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").split("/").pop();
@@ -52,9 +44,7 @@
     cty: guess(), lang: "en",
     get tier() { return tierOf(this.cty) },
     get cur() { return ["DE", "AT", "NL", "BE", "FR", "IE", "FI", "ES", "IT", "PT", "GR", "CY", "MT", "SI", "HR", "SK", "EE", "LV", "LT", "LU", "ME"].includes(this.cty) ? "EUR" : (CUR[this.cty] || "EUR") },
-    /* life and founding (Anton, 05.12): never below the base (B: €59, first 100 €39), higher where the tier is higher (A: €69 / €49).
-       So for life always costs more than a year, in every country. */
-    eur(plan) { const t = TIERS[this.tier] || TIERS.B; return plan === "life" || plan === "founding" ? Math.max(t[plan], TIERS.B[plan]) : t[plan] },
+    eur(plan) { return TIERS.B[plan] },
     fmt(plan) {
       const e = this.eur(plan), c = this.cur, loc = this.lang + "-" + this.cty;
       const v = this.local(plan);
@@ -63,7 +53,7 @@
     /* local figure after shop rounding, kept in order: a year under 12 months, founding above a year, life above founding */
     local(plan) {
       const c = this.cur, r = RATE[c] || 1, raw = x => c === "EUR" ? x : Math.round(pretty(x, c) * 100) / 100;
-      if (plan === "start" || plan === "month") return raw(this.eur(plan) * r);
+      if (plan === "start" || plan === "month" || plan === "first" || plan === "supporter") return raw(this.eur(plan) * r);
       if (plan === "year") { const cap = 12 * this.local("month") * .97; let x = this.eur("year") * r, v = raw(x); for (let i = 0; v >= cap && i < 30; i++) v = raw(x *= .96); return v }
       const below = plan === "founding" ? this.local("year") * 1.08 : this.local("founding") * 1.15;
       let x = this.eur(plan) * r, v = raw(x); for (let i = 0; v <= below && i < 30; i++) v = raw(x *= 1.04); return v },
