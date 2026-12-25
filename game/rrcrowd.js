@@ -86,7 +86,9 @@
     this.cast.ready.then(v => { this.up = !!v; if (!v) this.cast.ok = false }, () => { }) }
   const C = RRCrowd.prototype; RRCrowd.LIFE = folk; RRCrowd.ROLE = ROLE; RRCrowd.where = where;
   /* all bodies asked for since the last time, largest first, drawn on the sheet at once */
-  C.flush = function (now) { if (!this.up || this.last != null && now - this.last < this.every && now >= this.last && !this.fresh) return; this.last = now; this.fresh = false; const L = [...this.want].sort((a, b) => b[1].px - a[1].px).slice(0, this.o.most || 40); this.want.clear(); this.have.clear(); if (!L.length) return; let area = 0; L.forEach(([, q]) => area += q.px * q.px); const S = this.size, k = Math.min(1, Math.sqrt(S * S * .8 / area)); this.cast.sheet(S, S); for (const [key, q] of L) { const c = this.cast.pose({ ...q, px: Math.max(24, Math.floor(q.px * k)) }); if (c) this.have.set(key, c) } this.drawn = (this.drawn || 0) + 1 };
+  C.flush = function (now) { if (!this.up || this.last != null && now - this.last < this.every && now >= this.last && !this.fresh) return; this.last = now; this.fresh = false; this.cast.cut = 0; const L = [...this.want].sort((a, b) => b[1].px - a[1].px).slice(0, this.o.most || 40); this.want.clear(); this.have.clear(); if (!L.length) return; const S = this.size, cap = this.o.max || 640, z = (q, k) => Math.max(24, Math.floor(Math.min(q.px, cap * Math.max(.5, k)) * k)), fits = k => { let x = 0, y = 0, h = 0; for (const [, q] of L) { const p = z(q, k); if (x + p > S) { y += h; x = h = 0 } if (y + p > S) return false; x += p; h = Math.max(h, p) } return true };
+    /* everybody has a place on the sheet: it is measured first, and the measure changes seldom, or they would shimmer */
+    let k = this.k || 1; while (k > .16 && !fits(k)) k *= .92; if (k < 1 && fits(Math.min(1, k * 1.18))) k = Math.min(1, k * 1.087); this.k = k; this.cast.sheet(S, S); for (const [key, q] of L) { const c = this.cast.pose({ ...q, px: z(q, k) }); if (c) this.have.set(key, c) } this.drawn = (this.drawn || 0) + 1 };
   C.cell = function (key, q, h, now, dpr) { if (now !== this.now) { this.flush(now); this.now = now } q.px = Math.min(this.o.max || 640, Math.max(32, Math.round(h * 1.6 * (dpr || 1) / 16) * 16)); if (!this.have.has(key)) this.fresh = true; this.want.set(key, q); return this.have.get(key) };
   /* one body on the picture: feet at X, Y; h the height of a grown person there */
   C.show = function (g, key, q, X, Y, h, now, dpr) { if (now !== this.now) { this.flush(now); this.now = now } q.px = Math.min(this.o.max || 640, Math.max(32, Math.round(h * 1.6 * (dpr || 1) / 16) * 16)); if (!this.have.has(key)) this.fresh = true; this.want.set(key, q); const c = this.have.get(key); if (c) this.cast.put(g, c, X, Y, h) };
@@ -95,6 +97,17 @@
   const ink = (bg, fg, ac) => { const R = G.RRScene.rgb, B = R(bg), F = R(fg), lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2], lit = lum(B) > lum(F), m = u => B.map((v, i) => (v + (F[i] - v) * u) / 255); return { lit, hi: m(lit ? .42 : .78), lo: m(lit ? 1 : .05), ac: R(ac).map(v => v / 255) } };
   /* the track: bpm, and when a beat fell (seconds on the same clock). Unknown: an easy hundred */
   C.track = function (bpm, at) { this.bpm = bpm >= 40 && bpm <= 220 ? bpm : 100; this.at = at || 0 };
+  /* the clocks of a station, v25. Nobody dances to a number of the page's clock: every movement has a clock of its own that only runs forward, faster
+     and slower with the record, and is drawn gently onto its beat. The step of the movement that is nearest to a slow-motion pace wins: half time for a
+     quick record, whole time for a slow one. So the tempo may change under them and nobody jumps. EASE: how awake a station moves */
+  const EASE = { clock: .46, tube: .5, fresh: .58, taste: .6, global: .72, cellar: .72, club: .84 }; RRCrowd.EASE = EASE;
+  C.pace = function (k) { const P = G.RRPulse, e = P && P.goal ? P.e : .4; return (EASE[k] || .6) * (.84 + .4 * e) };
+  C.turn = function (now) { const d = this.t2 == null ? 0 : clamp((now - this.t2) / 1000, 0, .12); if (now !== this.t2) { this.t2 = now; this.dt = d; const P = G.RRPulse; this.bps = (P && P.goal ? P.goal[0] : this.bpm || 100) / 60; if (!(this.bp > 0)) this.bp = this.bps; this.bp += (this.bps - this.bp) * (1 - Math.exp(-d / 1.2)); this.bb = (this.bb || 0) + d * this.bp; this.nr = (this.nr || 0) + 1 } };
+  C.clock = function (k, clip, kind) {
+    const T = this.clocks || (this.clocks = new Map()), key = k + '/' + kind + clip; let q = T.get(key); if (!q) T.set(key, q = { ph: 0, r: 0, nr: -1 }); if (q.nr === this.nr) return q.ph; const gone = this.nr - q.nr > 3; q.nr = this.nr; const c = this.cast.D.clips[clip]; if (!c) return q.ph; if (!c.ok) this.cast.round(c);
+    const want = this.pace(k), one = kind === 'w' ? c.n / c.fps / 2 : kind === 'd' ? c.b2 || c.beat || .6 : 0; let r = want; if (one) { const m = [.25, .5, 1, 2].sort((x, y) => Math.abs(Math.log(this.bp * one * x / want)) - Math.abs(Math.log(this.bp * one * y / want)))[0]; r = clamp(this.bp * one * m, want * .7, want * 1.42); if (kind === 'd' && !gone && r === this.bp * one * m) { let x = (this.bb * m - q.ph / one) % 1; if (x > .5) x -= 1; if (x < -.5) x += 1; r += clamp(x * one * .35, -.08, .08) } }
+    q.r = gone ? r : q.r + (r - q.r) * (1 - Math.exp(-this.dt / .9)); return q.ph += this.dt * q.r;
+  };
   C.beats = function (t) { return (t - (this.at || 0)) * (this.bpm || 100) / 60 };
   /* the tempo in a stretch of bass levels [[ms, 0…1], …]: how well the rises repeat at every pace from 66 to 176; null when nothing stands out */
   RRCrowd.tempo = function (L) {
@@ -106,8 +119,8 @@
     if (best.s < .25) return null; const q = 3000 / best.bpm; let p = 0, ps = -1; for (let o = 0; o < q; o++) { let s = 0; for (let i = o; i < n; i += q) s += x[Math.round(i)] || 0; if (s > ps) { ps = s; p = o } } return { bpm: best.bpm, at: t0 + p * 20, sure: best.s };
   };
   /* what somebody does, in the words of rrcast: a dance keeps its own shape and takes the time of the track */
-  C.act = function (who, act, ct, t, got, loud) {
-    const B = G.RRBand, L = G.RRFolk.look(who, loud), C = this.cast.D.clips, b = this.beats(t); let o, q; if (act && act.startsWith('play:')) { const id = act.slice(5); o = B.pose(id, ct, 1); q = {} } else { q = B.DO[act] || { clip: act }; const c = C[q.clip]; o = { clip: q.clip, t: ct * (q.slow || 1), with: q.with, just: q.just }; if (q.sync) { const r = (this.bpm || 100) / 60 * c.beat, m = [.25, .5, 1, 2].sort((x, y) => Math.abs(Math.log(r * x)) - Math.abs(Math.log(r * y)))[0]; o.t = b * c.beat * m } if (q.hands) o.hands = q.hands(ct, b); if (q.pin || q.hands) o.pin = q.seat ? 'seat' : 1; if (q.head || q.beat) o.nod = [(q.head || 0) + (q.beat || 0) * Math.cos(b * 6.2832)] }
+  C.act = function (who, act, ct, t, got, loud, own) {
+    const B = G.RRBand, L = G.RRFolk.look(who, loud), C = this.cast.D.clips, b = own ? own.b : this.beats(t); let o, q; if (act && act.startsWith('play:')) { const id = act.slice(5); o = B.pose(id, ct, 1); q = {} } else { q = B.DO[act] || { clip: act }; const c = C[q.clip]; o = { clip: q.clip, t: ct * (q.slow || 1), with: q.with, just: q.just }; if (q.sync && own) o.t = own.t; else if (q.sync) { const r = (this.bpm || 100) / 60 * c.beat, m = [.25, .5, 1, 2].sort((x, y) => Math.abs(Math.log(r * x)) - Math.abs(Math.log(r * y)))[0]; o.t = b * c.beat * m } if (q.hands) o.hands = q.hands(ct, b); if (q.pin || q.hands) o.pin = q.seat ? 'seat' : 1; if (q.head || q.beat) o.nod = [(q.head || 0) + (q.beat || 0) * Math.cos(b * 6.2832)] }
     if (got && C[act] && C[act].speed) { const g = B.DO[got]; o.with = g.with; o.hands = g.hands(ct); if (g.head) o.nod = [g.head] }
     return Object.assign(o, { who: L ? L.body : 'jonas', look: L });
   };
