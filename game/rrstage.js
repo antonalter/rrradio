@@ -33,7 +33,7 @@
     /* ---------- the people: after the music has started; fewer of them on a phone ---------- */
     function people(now) {
       if (folk || typeof RRCrowd !== 'function' || !q.playing || navigator.connection && navigator.connection.saveData) return; if (!asked) { asked = now; return } if (now - asked < 1500) return;
-      const small = o.lite || Math.min(innerWidth, innerHeight) < 600; try { folk = SC.crowd = new RRCrowd('people/', { pack: 'mime', fps: small ? 20 : 30, size: small ? 1024 : 1536, max: small ? 420 : 640, most: small ? 16 : 40 }) } catch (e) { folk = {} }
+      const small = o.lite || Math.min(innerWidth, innerHeight) < 600; try { folk = SC.crowd = new RRCrowd('people/', { pack: 'mime', fps: small ? 20 : 30, size: small ? 1024 : 1536, max: small ? 420 : 640, most: small ? 28 : 48 }) } catch (e) { folk = {} }
     }
     const ear = { b: [], bpm: 0, at: 0, next: 0, id: null };
     function beat(now) {
@@ -111,7 +111,7 @@
       if (!over()) SC.draw(x, { vpx: W / 2, vpy: H * .5, f, cam, gaze, bz: q.bass, spec: q.spec, acc: o.col(here), zs, rows, vel, gain: 1, layers: q.layers ? { glow: .5, op: 1, dust: 1 } : {}, tone: q.tone, inside, look, prog: clamp(q.prog), ride, low: sm(clamp(way.a)), whole: way.a >= 1 && way.k === here, front: sm(front), size: Math.min(W * .74, (H - 28) * .94) });
       passing(dt); api.hit = trip || pass || q.screen ? null : (SC.hits || []).find(h => h.i === ci) || null;
       /* a slow phone: first a coarser picture, then fewer people, then the flat figures. Never a jerky one */
-      if (gap < 900 && !api.hold) { cost += (Math.min(gap, 200) - cost) * .05; if (cost > (o.lite ? 48 : 40)) { cost = 20; if (sharp > .5 && DPR > 1) { sharp *= .75; size() } else if (folk && folk.up && eased < 2) { if (++eased === 1) { folk.every = 80; folk.o.most = 8; folk.size = 768 } else { folk.every = 170; folk.o.most = 6; folk.size = 512 } }   /* people never leave: they are drawn more rarely */ } }
+      if (gap < 900 && !api.hold) { cost += (Math.min(gap, 200) - cost) * .05; if (cost > (o.lite ? 48 : 40)) { cost = 20; if (sharp > .5 && DPR > 1) { sharp *= .75; size() } else if (folk && folk.up && eased < 2) { if (++eased === 1) { folk.every = 66; folk.o.most = 22; folk.size = 1024 } else { folk.every = 150; folk.o.most = 17; folk.size = 768 } }   /* people never leave: they are drawn more rarely */ } }
     }
     const api = { hold: false, draw, size, hit: null, SC,
       land(id, soft) { const k = id.split('/')[0]; if (soft && W) { shot(); way.fade = 1 } if (here !== k) { here = k; org += S.GAP; clear() } micro = id; trip = pass = null; inside = 1; stood = -1e9; pan = 0; aim(); way.a = 1; way.z = way.to; way.v = 0; way.w = 60; way.in = way.pic ? 1 : 0; return !!way.pic }, pan: d => { pan -= d / S.full(W, H).h }, get inside() { return inside > .985 && !trip },
