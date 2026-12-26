@@ -94,7 +94,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       const on = s.k === here, h = hot && hot.k === s.k, been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
       if (s.n) { const r = (been ? 4.5 : 2.6) + (on ? 2 : 0) + (h ? 1.5 : 0) + (calm ? 0 : .7 * Math.sin(t * 1.3 + s.a * 3)); g.fillStyle = on || h ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() } }
       /* the name sits outside its rib, away from the middle */
-      const ox = Math.cos(s.a), oy = Math.sin(s.a), lx = s.n ? s.x + ox * 14 : s.x, ly = s.n ? s.y + oy * 14 * ky + (Math.abs(oy) < .3 ? -14 : 0) : s.y;
+      const ox = Math.cos(s.a), oy = Math.sin(s.a), lx = s.n ? s.x + ox * 14 : s.x; let ly = s.n ? s.y + oy * 14 * ky + (Math.abs(oy) < .3 ? -14 : 0) : s.y; if (ly > F.fy - 22) ly = s.y - 16; /* never on the controls */
       g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h ? 600 : 500} ${s.n === 3 ? 12 : 12.5}px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : been ? 'rgba(255,255,255,.62)' : 'rgba(255,255,255,.38)';
       g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly);
       /* its places, on its own half-rib */
