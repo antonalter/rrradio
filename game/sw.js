@@ -2,7 +2,7 @@
    opens again at once. It keeps the game's own files (pages, scripts, pictures, the lists of the stations) and shows the last ones it has
    when the network is slow or gone; the next start brings the new ones. Never kept: YouTube and everything it plays, the radio server, the
    weather, the payments. The scope is the game's folder, so the rest of the site is not touched */
-const V = 'rr-game-32', CORE = ['./', './index.html', './app.webmanifest'];
+const V = 'rr-game-34', CORE = ['./', './index.html', './app.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))).catch(() => { })).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(K => Promise.all(K.filter(k => k.startsWith('rr-game-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())) });
 const live = u => /\/api\/|\/stream\/|workers\.dev|trycloudflare|youtube|ytimg|googlevideo|open-meteo|lemonsqueezy|telegram\.org/.test(u);
