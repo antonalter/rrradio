@@ -5,6 +5,7 @@
   const D = document.querySelector('#deep'); if (!D) return;
   const st = document.createElement('style'); st.textContent = `
 #deep.fold{position:relative;flex:none;min-width:0}
+#modes>#deep.fold{display:flex;padding:0;background:none;margin-right:2px}#modes>#deep.fold>button.cur{min-height:38px;padding:0 10px;border-radius:19px;background:#ffffff10}#modes>#deep.fold.open>button:not(.cur){left:0;min-width:120px}
 #deep.fold>button{display:none}
 #deep.fold>button.cur{display:flex;flex:none}
 #deep.fold>button.cur::after{content:"";width:0;height:0;margin-left:7px;border:4px solid transparent;border-bottom:5px solid currentColor;border-top:0;opacity:.7;transition:transform .2s}
@@ -15,6 +16,10 @@
 body.quiet #deep.fold.open{opacity:1!important;pointer-events:auto!important}`;
   document.head.append(st);
   D.classList.add('fold'); let open = false, last = 0;
+  /* on a phone the folded button stands in the row of Live, For you and Go, so the depths take no row of their own */
+  const home = { p: D.parentNode, n: D.nextSibling }, mq = matchMedia('(max-width:699px)');
+  const put = () => { const m = document.querySelector('#modes'); if (mq.matches && m) { if (D.parentNode !== m) m.prepend(D) } else if (D.parentNode !== home.p) home.p.insertBefore(D, home.n && home.n.parentNode === home.p ? home.n : null) };
+  put(); mq.addEventListener ? mq.addEventListener('change', put) : mq.addListener(put);
   try { last = Math.max(0, Math.min(3, +localStorage.getItem('rr-depth-shown') || 0)) } catch (e) { }
   const B = () => [...D.querySelectorAll('button[data-d]')];
   function draw() {
