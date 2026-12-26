@@ -59,6 +59,16 @@ Planned (research in the city artifact, see section 9): Union Sq in the middle w
 flying at Arrivals, turntable depot at Deepot); new Global quarters. Open question to Anton: Deepot as a taste lab with the six cars
 as listening rooms inside it.
 
+- **Design (Anton, 26 Dec, 23:33):**
+  1. One tunnel. The tunnel drawn behind the Player (level 1) and the tunnel of the Ride (level 2) are the same drawing: the same ribs,
+     in the same places, from the same eye. Going from one to the other is one tunnel changing, never a cut.
+  2. The map is made the same way. It is not flat: it lies on the ribs of the tunnel, as their minimal reading. No stars; only the
+     thin ribs.
+  3. Everything moves like film: every move from one place or state to another flows smoothly, so that it looks wonderful. No jumps.
+- **Controls (Anton, 26 Dec, 23:30):** the buttons stand round Play like a clock face: Focus at 12, info at 1:30, Next at 3, the X
+  (never) at 4:30, Not the vibe at 6, the heart at 7:30, Previous at 9, the flag at 10:30. The four depths (Core, Orbit, Drift, Void)
+  fold into one button that slides them out (depth.js), to save room on small screens.
+
 ## 4. The four levels of the interface (target design, 26 Dec; being built in v30 and later)
 
 One engine, four levels; each grows out of the one before. Minimal everywhere; every control hides when you do nothing, on every
