@@ -20,7 +20,7 @@
 #lv{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:16px;background:#0707088c;z-index:12;transition:opacity .35s}
 #lv button{min-height:28px;padding:0 11px;border-radius:13px;font-size:12px;color:var(--soft,#aaa);background:none}#lv button[aria-pressed=true]{color:var(--ink,#eee);background:#ffffff1c}
 body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
-#lvmap{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;cursor:default}body.lv1 #lvmap{display:block}
+#lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
 body.lv1 #sleeve{left:50%!important;top:42%!important;width:min(34vmin,320px)!important;height:min(34vmin,320px)!important;transform:translate(-50%,-50%)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
@@ -28,7 +28,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   document.head.append(st);
 
   /* level 1: the constellation over the rings */
-  cv = document.createElement('canvas'); cv.id = 'lvmap'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv); g = cv.getContext('2d');
+  cv = document.createElement('canvas'); cv.id = 'lvmap'; cv.setAttribute('aria-hidden', 'true'); ($('#stage') || document.body).append(cv); g = cv.getContext('2d');
   const where = () => { const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * (W < 700 ? .36 : .42), R = Math.min(W * .42, H * .34); return SIX.map((k, i) => { const a = -Math.PI / 2 + i * TAU / 6; return { k, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * .82, a } }).concat([{ k: 'taste', x: cx, y: cy + R * 1.08, a: Math.PI / 2, small: 1 }]).map(s => Object.assign(s, { cx, cy, R })) };
   const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
   function draw() {
