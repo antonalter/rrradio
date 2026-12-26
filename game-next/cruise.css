@@ -202,3 +202,17 @@ body.going #player{left:auto!important;top:auto!important;right:calc(16px + env(
 @media(max-height:480px) and (min-width:700px){#acts{grid-template-areas:"flag focus . vibe about" "keep prev play next never";grid-template-rows:auto auto}}
 body.quiet #steps,body.quiet #deep,body.quiet #modes,body.quiet #place{opacity:0!important;pointer-events:none;transition:opacity 1.6s}#steps{transition:opacity .35s}
 #track{touch-action:none}
+
+/* v31 (Anton, 26.12) · the line through the record sits under the controls; Focus and Not the vibe are round buttons like back and next;
+   the controls are glass over the picture, open with a short rise when you touch the page and go away when you leave it alone */
+#seek{order:3!important}#strip{order:4!important}
+#acts #focus,#acts #vibe{width:50px;min-width:0;height:50px;padding:0;border-radius:50%}#acts #focus svg,#acts #vibe svg{width:23px;height:23px}
+#acts button:not(#play){background:#16161abf;backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:0 0 0 1px #ffffff26,0 6px 18px #0006;transition:background .2s,transform .2s,box-shadow .2s}
+#acts button:not(#play):hover{background:#2a2a30d9;transform:translateY(-1px);box-shadow:0 0 0 1px #ffffff40,0 8px 22px #0008}
+#acts button:active{transform:scale(.94)}
+#acts #flag,#acts #about{width:30px;height:30px;background:#0000!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+footer,header,#tools,#line,#lv{transition:opacity .45s ease,transform .45s ease}
+body.quiet footer{transform:translateY(14px)}body.quiet header{transform:translateY(-10px)}
+body.quiet footer,body.quiet header,body.quiet #tools,body.quiet #line,body.quiet #lv{transition:opacity 1.6s ease,transform 1.6s ease}
+@media(max-width:699px){#acts #focus,#acts #vibe{width:41px;height:41px}#acts #focus svg,#acts #vibe svg{width:20px;height:20px}}
+@media(max-height:480px) and (min-width:700px){#acts #focus,#acts #vibe{width:42px;height:42px}}
