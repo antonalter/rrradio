@@ -3,10 +3,10 @@
    Charged by the merchant of record (Polar). Edit TIERS.B for prices, RATE for exchange rates (euro to local, now and then). */
 (() => {
   /* Anton, 25.12.2026: one price for everyone, no regional zones. The pass: first month €1, then €3 a month; supporter €49 once
-     for 12 months and one merch item; for life €99 once and two merch items. start / year / founding are the old Deepot offer,
+     for 12 months and one merch item; for life €99 once and two merch items; the Döner €6 once for 3 months (26.12). start / year / founding are the old Deepot offer,
      kept only so the old landing still renders. */
   const TIERS = {
-    B: { first: 1, month: 3, supporter: 49, life: 99, start: 3, year: 33, founding: 39 }
+    B: { doner: 6, first: 1, month: 3, supporter: 49, life: 99, start: 3, year: 33, founding: 39 }
   };
   const ZONES = {
     X: "RU BY IR KP CU SY"  // card payments can't reach these: a free link on request instead (POST /admin/grant)
@@ -54,7 +54,7 @@
     /* local figure after shop rounding, kept in order: a year under 12 months, founding above a year, life above founding */
     local(plan) {
       const c = this.cur, r = RATE[c] || 1, raw = x => c === "EUR" ? x : Math.round(pretty(x, c) * 100) / 100;
-      if (plan === "start" || plan === "month" || plan === "first" || plan === "supporter") return raw(this.eur(plan) * r);
+      if (plan === "start" || plan === "month" || plan === "first" || plan === "supporter" || plan === "doner") return raw(this.eur(plan) * r);
       if (plan === "year") { const cap = 12 * this.local("month") * .97; let x = this.eur("year") * r, v = raw(x); for (let i = 0; v >= cap && i < 30; i++) v = raw(x *= .96); return v }
       const below = plan === "founding" ? this.local("year") * 1.08 : this.local("founding") * 1.15;
       let x = this.eur(plan) * r, v = raw(x); for (let i = 0; v <= below && i < 30; i++) v = raw(x *= 1.04); return v },

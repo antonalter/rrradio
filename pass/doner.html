@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Donate your Döner · rrradio</title>
+<!-- DRAFT 26.12.2026 of the Döner stall, for the game thread to bring into the city (e.g. a stall in Arrivals, opened by
+     RRPass.offer()). Not linked from anywhere, nothing is on sale: buttons read IRR.pass.buy and stay "opens soon" while empty. -->
+<style>
+:root{--bg:#17191D;--fg:#eee;--mut:#9a9a9a;--gold:#E6B93A;--meat:#b5652b;--line:#2c2f35}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#2a1e14 0,var(--bg) 60%);color:var(--fg);font:16px/1.45 system-ui,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:40px 20px 60px}
+.sign{text-align:center;font:800 44px/1 ui-rounded,system-ui;letter-spacing:.04em;color:var(--gold);text-shadow:0 0 18px #e6b93a88,0 0 2px #fff8;animation:buzz 6s infinite}
+.sign small{display:block;font-size:15px;font-weight:500;letter-spacing:.2em;color:var(--mut);text-shadow:none;margin-top:8px}
+@keyframes buzz{0%,92%,100%{opacity:1}93%{opacity:.4}95%{opacity:1}96%{opacity:.6}}
+.stall{display:flex;align-items:flex-end;justify-content:center;gap:26px;margin:28px 0 8px}
+.spit{position:relative;width:58px;height:150px}
+.spit:before{content:"";position:absolute;left:28px;top:-14px;width:3px;height:178px;background:#777;border-radius:2px}
+.meat{position:absolute;inset:0;border-radius:40% 40% 46% 46%/22% 22% 30% 30%;background:repeating-linear-gradient(90deg,#8a4a1f 0 6px,var(--meat) 6px 14px,#d08a4a 14px 18px);background-size:36px 100%;animation:turn 3s linear infinite;box-shadow:inset -10px 0 18px #0007,0 0 30px #ff8a2a33}
+@keyframes turn{to{background-position:36px 0}}
+.vendor{max-width:240px;background:#0f1114;border:1px solid var(--line);border-radius:14px 14px 14px 2px;padding:12px 14px;color:#ddd;font-size:15px}
+.menu{border:1px solid var(--line);border-radius:16px;background:#101215;padding:6px 16px;margin-top:22px}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 0;border-bottom:1px dashed var(--line)}.item:last-child{border:0}
+.item b{font-size:17px}.item .p{font-weight:700;color:var(--gold);white-space:nowrap}.item small{grid-column:1/-1;color:var(--mut)}
+.item a,.item button{grid-column:1/-1;justify-self:start;margin-top:8px;padding:8px 14px;border-radius:99px;border:0;background:var(--gold);color:#111;font:inherit;text-decoration:none;cursor:pointer}
+.item.hot{background:linear-gradient(90deg,#e6b93a14,transparent);margin:0 -16px;padding:14px 16px;border-radius:12px}
+.item .soon{background:none;border:1px solid #444;color:var(--mut);cursor:default}
+.fine{color:var(--mut);font-size:13px;margin-top:18px}
+.stamp{display:inline-block;margin-top:18px;padding:6px 12px;border:2px solid var(--gold);color:var(--gold);border-radius:8px;transform:rotate(-6deg);font-weight:800;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<main>
+  <div class="sign">rrr DÖNER<small>DONATE YOUR DÖNER</small></div>
+  <div class="stall" aria-hidden="true"><div class="spit"><div class="meat"></div></div>
+    <div class="vendor">The developer has not eaten since the last release. One Döner, and the whole city is yours for three months.</div></div>
+
+  <div class="menu" id="menu">
+    <div class="item hot"><b>Döner for the dev</b><span class="p" data-p="doner">€6</span><small>Three months of the whole city: small stations, Depot, your own branches, deep tuning. Once, nothing renews. Another Döner adds three more months.</small><a data-buy="doner">Become a Döner Donor</a></div>
+    <div class="item"><b>Döner every month</b><span class="p">€1, then €3</span><small>The first month for €1, then €3 a month. Cancel any time.</small><a data-buy="month">Take the monthly</a></div>
+    <div class="item"><b>Supporter</b><span class="p" data-p="supporter">€49</span><small>A year of everything and one thing from the rrradio shop.</small><a data-buy="supporter">Support for a year</a></div>
+    <div class="item"><b>For life</b><span class="p" data-p="life">€99</span><small>For as long as rrradio runs, and two things from the shop.</small><a data-buy="life">Support for life</a></div>
+    <div class="item"><b>Just ayran</b><span class="p">any amount</span><small>A tip for the cook. Nothing in return, nothing unlocked.</small><a data-buy="tip">Leave a tip</a></div>
+  </div>
+
+  <p class="fine">A Döner, the monthly, Supporter and For life are purchases: access to rrradio's own features, sold by Polar as merchant of record, VAT included where it applies, 14-day refund. The music is not for sale and every record also plays free on its main station. The tip goes through Ko-fi and buys nothing.</p>
+  <p style="text-align:center"><span class="stamp">DÖNER DONOR</span><br><small style="color:#777">the stamp a Döner leaves on your ticket</small></p>
+</main>
+<script src="../config.js"></script>
+<script src="../pricing.js"></script>
+<script>
+(function () {
+  const B = ((window.IRR && IRR.pass) || {}).buy || {};
+  document.querySelectorAll('[data-buy]').forEach(a => { const u = B[a.dataset.buy];
+    if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener' } else { a.removeAttribute('href'); a.className = 'soon'; a.textContent = 'Opens soon' } });
+  /* the local figure is a guide only; the charge is in euros */
+  if (window.PRICE && PRICE.tier !== 'X' && PRICE.cur !== 'EUR') document.querySelectorAll('[data-p]').forEach(e => e.title = '≈ ' + PRICE.fmt(e.dataset.p));
+})();
+</script>
+</body>
+</html>

@@ -12,6 +12,8 @@ Decided by Anton 25.12.2026: Polar as merchant of record, supporter €49 for 12
 - **The pass.** Small stations, Depot, your own branches and deep tuning open with a pass:
   - *Monthly:* €1 for the first month, then €3 a month. It renews by itself until you cancel. Cancel any time from the
     receipt or [Provider]'s customer page; the pass stays open to the end of the month you paid for.
+  - *Döner (in the game: "Donate your Döner"):* a single payment of €6 for 3 months of the pass. It does not renew. Another
+    Döner from the same browser adds 3 more months. Despite the name, it is a purchase of access, not a donation.
   - *Supporter:* a single payment of €49 for 12 months of the pass, plus a code for one item from [Shop]. It does not renew.
   - *Supporter for life:* a single payment of €99 for the pass for as long as rrradio runs, plus codes for two items from [Shop].
     If rrradio ever stops, the game's last version is left open for everyone. "For life" covers rrradio's own features; it
@@ -24,6 +26,8 @@ Decided by Anton 25.12.2026: Polar as merchant of record, supporter €49 for 12
   [Shop], not to us. Shipping limits of [Shop] apply.
 - **Not for music.** Paying for a pass pays for the game and the work of curating, not for music. Every record also plays
   free on its main station.
+
+- **Tips.** A tip ("Just ayran") goes through Ko-fi to the operator directly. It buys nothing and opens nothing.
 
 ## terms.html, section 4 (refunds)
 

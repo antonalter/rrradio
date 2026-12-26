@@ -34,13 +34,13 @@ button,.btn{display:inline-block;padding:10px 16px;border-radius:99px;border:0;b
   const el = (t, x) => { const e = document.createElement(t); if (x != null) e.textContent = x; return e };
   const show = (j) => {
     out.textContent = '';
-    out.append(el('b', j.plan === 'supporter' || j.plan === 'life' ? 'Thank you, supporter.' : 'Your pass is ready.'), el('p', 'This link opens the whole city in any browser you use. It is also in the email from the payment provider.'));
+    out.append(el('b', j.plan === 'supporter' || j.plan === 'life' ? 'Thank you, supporter.' : j.plan === 'doner' ? 'Thank you, Döner Donor. The developer is eating.' : 'Your pass is ready.'), el('p', 'This link opens the whole city in any browser you use. It is also in the email from the payment provider.'));
     const c = el('code', j.link); out.append(c);
     const row = el('div'), copy = el('button', 'Copy the link'), open = el('a', 'Open the game'); open.className = 'btn ghost'; open.href = j.link;
     copy.onclick = () => navigator.clipboard.writeText(j.link).then(() => copy.textContent = 'Copied');
     row.append(copy, open); out.append(row);
     if (j.plan === 'supporter' || j.plan === 'life') { const b = el('button', j.plan === 'life' ? 'Get my two merch codes' : 'Get my merch code'); b.className = 'ghost'; b.onclick = () => merch(j.link.split('#pass=')[1], b); out.append(b) }
-    if (j.until) out.append(el('p', j.plan === 'life' ? 'Open for as long as rrradio runs.' : 'Open until ' + new Date(j.until).toLocaleDateString() + (j.plan === 'supporter' ? '.' : ', and longer while the subscription runs.')));
+    if (j.until) out.append(el('p', j.plan === 'life' ? 'Open for as long as rrradio runs.' : 'Open until ' + new Date(j.until).toLocaleDateString() + (j.plan === 'doner' ? '. Another Döner from this browser adds 3 more months.' : j.plan === 'supporter' ? '.' : ', and longer while the subscription runs.')));
   };
   async function merch(pass, b) {
     const j = await fetch(API + '/merch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass }) }).then(r => r.json()).catch(() => ({}));
