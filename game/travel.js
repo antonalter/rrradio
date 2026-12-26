@@ -26,8 +26,8 @@
     lay.append(g);
   }
   function go(id) { shut(); const c = C(); if (c) c.go(id, how === 'train') }
-  function open() { if (!started()) return; draw(); lay.hidden = false; requestAnimationFrame(() => lay.classList.add('on')); const b = $('#places'); if (b) b.setAttribute('aria-expanded', 'true') }
-  function shut() { lay.classList.remove('on'); lay.hidden = true; const b = $('#places'); if (b) b.setAttribute('aria-expanded', 'false') }
+  function open() { if (!started()) return; const pc = document.querySelector('#place:not([hidden]) .x'); if (pc) pc.click(); draw(); document.body.classList.add('going'); lay.hidden = false; requestAnimationFrame(() => lay.classList.add('on')); const b = $('#places'); if (b) b.setAttribute('aria-expanded', 'true') }
+  function shut() { document.body.classList.remove('going'); lay.classList.remove('on'); lay.hidden = true; const b = $('#places'); if (b) b.setAttribute('aria-expanded', 'false') }
   window.RRTravel = { open, shut, get on() { return !lay.hidden } };
   /* the Map button now opens this layer; the map itself is inside it (and on C) */
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#places')) { e.stopPropagation(); e.preventDefault(); lay.hidden ? open() : shut() } }, true);
