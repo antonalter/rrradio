@@ -11,7 +11,7 @@
   const hold = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, TAU = Math.PI * 2;
   setInterval(() => {
     const C = window.CRUISE, L = window.RRLook; if (!want || !C || !C.on || !L || !L.room) return; document.body.classList.toggle('still', !want.ui);
-    if (C.micro !== want.id) { window.__still = null; if (performance.now() - tried > 1500) { tried = performance.now(); C.go(want.id) } return }
+    if (L.camOf !== want.id) { if (performance.now() - tried > 1500 && C.G && C.G.land) { tried = performance.now(); C.G.land(want.id) } }
     const M = L.room(want.id); if (!M) return; const r = hold(M.box.x * .34, 1, 3), z0 = M.seam + 1.3, deep = hold(Math.min(M.box.b - r - 1.6, M.box.mid + 1), z0 + 4, z0 + 19), mid = z0 + (deep - z0) * .36, u = want.u;
     let p; if (want.s === 'orbit') { const a = u * TAU; p = { x: r * (1 - Math.cos(a)), z: deep + r * Math.sin(a), yaw: a } } else if (want.s === 'dwell') p = { x: 0, z: deep + .35, yaw: 0 }; else if (want.s === 'pull') p = { x: 0, z: lerp(deep, mid, u), yaw: 0 }; else p = { x: 0, z: lerp(z0, deep, u), yaw: 0 };
     p.yaw += want.yaw; p.y = 1.6; p.pitch = 0; window.__still = p; if (C.scr) C.scr.front = false;
