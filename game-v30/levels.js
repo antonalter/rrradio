@@ -1,0 +1,73 @@
+/* levels.js — v30 stage 4, first cut. One engine, four levels (PRODUCT.md, section 4):
+     1 Player: the record big in the middle, the controls, the queue; behind them the rings of the tunnel and over them the map of the
+       city as a constellation: the six stations always, the places of a station floating in round it when you point at it. A tap goes there.
+     2 Ride: the platform and the tunnel; a swipe along the strip of records moves through the queue (left: next, right: back).
+     3 City: the game as it was.
+     4 Lab (for supporters, later): opens your Deepot; nothing is closed to anybody yet.
+   The choice is kept in this browser (rr-level) and nothing else. Keys: Shift+1 … Shift+4. */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), B = document.body, TAU = Math.PI * 2, get = k => { try { return localStorage.getItem(k) } catch (e) { return null } }, put = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { } };
+  const SIX = ['fresh', 'tube', 'global', 'club', 'clock', 'cellar'], HERE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
+  let lv = +get('rr-level') || 3, P = {}, hot = null, over = null, cv, g, t0 = performance.now();
+  fetch(HERE + 'places.json').then(r => r.json()).then(j => { for (const id of Object.keys(j)) if (id.includes('/')) (P[id.split('/')[0]] = P[id.split('/')[0]] || []).push(id) }).catch(() => { });
+
+  /* the switch: four small words at the top, under the line of stations */
+  const nav = document.createElement('nav'); nav.id = 'lv'; nav.setAttribute('aria-label', 'How much of the city');
+  for (const [n, t, h] of [[1, 'Player', 'Only the music and the map (Shift+1)'], [2, 'Ride', 'The metro ride (Shift+2)'], [3, 'City', 'The whole city (Shift+3)'], [4, 'Lab', 'Diggers\u2019 lab, for supporters, later (Shift+4)']]) { const b = document.createElement('button'); b.dataset.lv = n; b.textContent = t; b.title = h; b.onclick = () => set(n); nav.append(b) }
+  document.body.append(nav);
+  const st = document.createElement('style'); st.textContent = `
+#lv{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:16px;background:#0707088c;z-index:12;transition:opacity .35s}
+#lv button{min-height:28px;padding:0 11px;border-radius:13px;font-size:12px;color:var(--soft,#aaa);background:none}#lv button[aria-pressed=true]{color:var(--ink,#eee);background:#ffffff1c}
+body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
+#lvmap{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:1;cursor:default}body.lv1 #lvmap{display:block}
+body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
+body.lv1 #sleeve{left:50%!important;top:42%!important;width:min(34vmin,320px)!important;height:min(34vmin,320px)!important;transform:translate(-50%,-50%)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
+body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
+@media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}body.lv1 #sleeve{top:36%!important;width:58vw!important;height:58vw!important}}`;
+  document.head.append(st);
+
+  /* level 1: the constellation over the rings */
+  cv = document.createElement('canvas'); cv.id = 'lvmap'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv); g = cv.getContext('2d');
+  const where = () => { const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * (W < 700 ? .36 : .42), R = Math.min(W * .42, H * .34); return SIX.map((k, i) => { const a = -Math.PI / 2 + i * TAU / 6; return { k, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * .82, a } }).concat([{ k: 'taste', x: cx, y: cy + R * 1.08, a: Math.PI / 2, small: 1 }]).map(s => Object.assign(s, { cx, cy, R })) };
+  const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
+  function draw() {
+    requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d } g.setTransform(d, 0, 0, d, 0, 0);
+    const t = (performance.now() - t0) / 1000, S = where(), { cx, cy, R } = S[0], C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee';
+    g.fillStyle = '#070708'; g.fillRect(0, 0, W, H);
+    /* the tunnel: rings that come towards you, slowly */
+    g.lineWidth = 1; for (let i = 0; i < 14; i++) { const u = ((i + t * .08) % 14) / 14, r = 20 + Math.pow(u, 2.2) * Math.hypot(W, H) * .7; g.strokeStyle = `rgba(255,255,255,${.04 + .05 * (1 - u)})`; g.beginPath(); g.ellipse(cx, cy, r, r * .82, 0, 0, TAU); g.stroke() }
+    /* the line between the stations, in the order of the metro */
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); S.slice(0, 6).forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y)); g.closePath(); g.stroke();
+    for (const s of S.slice(0, 6)) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(s.x, s.y); g.strokeStyle = 'rgba(255,255,255,.05)'; g.stroke() }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const s of S) {
+      const on = s.k === here, h = hot && hot.k === s.k, r = (s.small ? 3 : 4.5) + (on ? 2 : 0) + (h ? 1.5 : 0) + .8 * Math.sin(t * 1.3 + s.a * 3);
+      g.fillStyle = on || h ? ink : 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() }
+      g.font = `${s.small ? 11 : 12.5}px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : 'rgba(255,255,255,.55)'; g.fillText(C && C.names ? C.names[s.k] : s.k, s.x, s.y + (s.y < cy ? -18 : 20));
+      /* the places of the station float in round it, outwards from the middle */
+      if (h && P[s.k]) { const n = P[s.k].length, out = Math.atan2(s.y - cy, s.x - cx); s.pl = P[s.k].map((id, j) => { const a = out + (j - (n - 1) / 2) * .42, rr = 70 + (j % 2) * 16, x = s.x + Math.cos(a) * rr, y = s.y + Math.sin(a) * rr; return { id, x, y } });
+        for (const p of s.pl) { const o = over === p.id; g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(p.x, p.y); g.stroke(); g.fillStyle = o ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(p.x, p.y, o ? 3.5 : 2.4, 0, TAU); g.fill();
+          const nm = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id; g.font = '11px Inter, system-ui, sans-serif'; g.fillStyle = o ? ink : 'rgba(255,255,255,.6)'; g.fillText(nm, p.x, p.y + 12) } } else s.pl = null;
+    }
+  }
+  requestAnimationFrame(draw);
+  const pick = (x, y) => { const S = where(); for (const s of S) if (s.pl) for (const p of s.pl) if (Math.hypot(p.x - x, p.y - y) < 22) return { s, p }; let best = null, bd = 60; for (const s of S) { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s } } return best ? { s: best } : null };
+  cv.addEventListener('pointermove', e => { const q = pick(e.clientX, e.clientY); if (q) { if (!hot || hot.k !== q.s.k) hot = q.s; over = q.p ? q.p.id : null } else if (hot && !hot.pl) { hot = null; over = null } else if (!q) over = null; cv.style.cursor = q ? 'pointer' : 'default' });
+  cv.addEventListener('click', e => { const q = pick(e.clientX, e.clientY), C = window.CRUISE; if (!q || !C) return; if (q.p) C.go(q.p.id); else if (hot && hot.k === q.s.k && P[q.s.k]) C.go(P[q.s.k][0]); else hot = q.s });
+
+  /* level 2: a swipe along the strip of records */
+  let sw = null; addEventListener('pointerdown', e => { sw = lv === 2 && e.target.closest && e.target.closest('#strip') ? { x: e.clientX, y: e.clientY } : null }, true);
+  addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null; if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return; e.preventDefault(); e.stopPropagation(); (dx < 0 ? $('#next') : $('#prev')).click() }, true);
+
+  function set(n, quiet) {
+    const C = window.CRUISE; if (n === 4) { const d = $('#mydepot'); if (d) d.click(); return }
+    lv = n; put('rr-level', String(n)); for (const k of [1, 2, 3]) B.classList.toggle('lv' + k, k === n); for (const b of nav.children) b.setAttribute('aria-pressed', +b.dataset.lv === n);
+    if (C && C.platform) try { C.platform(n === 2) } catch (e) { }
+    if (!quiet && C && C.ch) { const h = $('#hint'); if (h) { h.textContent = n === 1 ? 'Player: the music and the map. Point at a station to see its places' : n === 2 ? 'Ride: swipe the records to move through the queue' : 'City: the whole ride'; h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 4000) } }
+  }
+  addEventListener('keydown', e => { if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const n = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 }[e.code]; if (n) { e.preventDefault(); e.stopImmediatePropagation(); set(n) } }, true);
+  /* the level is set once the ride has begun (the platform needs a started game) */
+  const wait = setInterval(() => { if ($('#door.gone')) { clearInterval(wait); B.classList.add('started'); set(lv, true) } }, 400);
+  window.RRLevels = { set, get level() { return lv } };
+})();

@@ -105,11 +105,13 @@
     taste: [k => { T.armchair(k, 'K'); k.at(-.7, 0, .1, .2, () => T.crates(k, 2)) }, k => { T.table(k, .45, .8); T.bottle(k, -.15, .45, .05, 'X'); T.glass(k, .12, .45, -.1, 'C'); k.at(.7, 0, 0, -.5, () => T.lamp(k)) }]
   };
 
-  const SCREENS = {}, SKIP = /^fresh\/(layover|transit)$/;   /* the layover has its own departures board at the end, the transit an escalator over the arrival: nothing goes there */
+  const TONE = { 'club/silvercity': [3, 2] }, SCREENS = {}, SKIP = /^fresh\/(layover|transit)$/;   /* the layover has its own departures board at the end, the transit an escalator over the arrival: nothing goes there */
   /* screens the rooms already have (rrsites_clock.js): middle, width, height of the 16:9 part of them */
   const OWN = { 'clock/film': { c: [0, 4.35, 25.79], w: 9.4, h: 5.29 }, 'clock/terminal': { c: [0, 1.43, 9.22], w: 1.36, h: .77 } };
   function props(k, key, seam, bx, o) {
     if (!bx || !k || typeof k.box !== 'function') return; const st = key.split('/')[0]; if (!PASS[st]) return;
+    /* Silvercity is a tower of glass and silver: the red of Union Sq in its lit windows flooded the picture (Anton, 26.12), so they shine silver */
+    const tone = TONE[key]; if (tone) for (const F of [k.f, k.air]) for (let i = 6; i < F.length; i += N) if (F[i] === tone[0]) F[i] = tone[1];
     let h = hash(key); const R = () => (h = h * 48271 % 2147483647) / 2147483647, fl = window.RRFolk && RRFolk.FLOOR && RRFolk.FLOOR[key];
     const floor = (x, z) => !fl || fl.some(f => x >= f[0] && x <= f[1] && z >= f[2] && z <= f[3]), inside = (x, z, hw, hd) => Math.abs(x) + hw < bx.x - .2 && z - hd > seam + .5 && z + hd < bx.b - .2;
     const put = (x, z, hw, hd, hgt, yaw, f) => { if (!inside(x, z, hw, hd) || !floor(x - hw, z) || !floor(x + hw, z) || !free(k, x, z, hw, hd, .03, hgt)) return false; const g = level(k, x, z, hw, hd); if (g == null) return false; k.at(x, g, z, yaw, f); return true };
@@ -132,7 +134,7 @@
     /* 1. the way in: one thing the camera passes close by, low, at the edge of the frame; and lights on the floor to where it goes */
     const side = h % 2 ? 1 : -1, pz = z0 + 1.6 + R() * 1.2, p = PASS[st];
     put(side * (.95 + .2 * R()), pz, .32, .3, 1.2, side * (.4 + .3 * R()), () => { if (p === 'chair') T.chair(k, 'F'); else if (p === 'crates') T.crates(k, 2); else if (p === 'books') { T.table(k, .5, .5); k.at(0, .5, 0, .4, () => T.books(k)) } else T[p](k, 'K') });
-    const L = LINE[st]; if (L && (!fl || fl.length === 1)) { const end = hero ? hero.z - 1.4 : deep, x = Math.min(r * .75, bx.x - .6); for (const s of [-1, 1]) for (let z = z0 + .8; z < end; z += 1.15) if (floor(s * x, z) && inside(s * x, z, .06, .06) && free(k, s * x, z, .06, .06, .03, .2)) { const b = st === 'club' ? Math.floor(z) % 16 : -1; const g = under(k, s * x, z); k.box(s * x, g, z, .1, .025, .1, m(L[0], 1, 1, b)); k.glow(s * x, g + .05, z, .7, L[1] * 4, L[0], b) } }
+    const L = tone ? ['X', LINE[st] ? LINE[st][1] : .05] : LINE[st]; if (L && (!fl || fl.length === 1)) { const end = hero ? hero.z - 1.4 : deep, x = Math.min(r * .75, bx.x - .6); for (const s of [-1, 1]) for (let z = z0 + .8; z < end; z += 1.15) if (floor(s * x, z) && inside(s * x, z, .06, .06) && free(k, s * x, z, .06, .06, .03, .2)) { const b = st === 'club' ? Math.floor(z) % 16 : -1; const g = under(k, s * x, z); k.box(s * x, g, z, .1, .025, .1, m(L[0], 1, 1, b)); k.glow(s * x, g + .05, z, .7, L[1] * 4, L[0], b) } }
     /* 3. the turn: corners of life round the deep point, at the sides, never on the way back to the door or in front of the arrival */
     /* the turn round the deep point (cruise.js lobe) is a circle of radius r beside the path, to one side or the other, the camera looking along it:
        a quarter in, it stands at (±r, deep + r) and looks out to the side wall; three quarters in, at (±r, deep − r), looking across the path.
