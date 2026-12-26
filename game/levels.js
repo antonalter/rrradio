@@ -38,7 +38,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
   /* the bend of the track: the deeper a rib, the further it sits off the axis, as in the ride */
   const bend = (u, r0) => [Math.sin(u * 2.3 + .4) * .05 * r0 * (1 - u), Math.cos(u * 1.9) * .04 * r0 * (1 - u)];
-  const where = () => { const W = innerWidth, H = innerHeight, ph = W < 700, f = $('footer'), fy = f ? f.getBoundingClientRect().top : H * .7, k = box(), ky = ph ? 1.22 : .84;
+  const where = () => { const W = innerWidth, H = innerHeight, ph = W < 700, f = $('footer'), fy = f ? f.getBoundingClientRect().top : H * .7, k = box(), ky = ph ? 1.22 : .78;
     let cx = W / 2, cy = H * (ph ? .34 : .38), r0 = Math.min(W * .16, H * .12);
     if (k) { cx = (k.l + k.r) / 2; cy = (k.t + k.b) / 2; r0 = Math.hypot((k.r - k.l) / 2, (k.b - k.t) / 2 / ky) + 14 }
     /* a big player over the cover would blow the tunnel up past the screen: then the deepest rib goes round the cover alone, the player
@@ -46,8 +46,11 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const cap = Math.min(W, H) * (ph ? .3 : .24), sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect();
     if (r0 > cap && sc && sc.width > 40) { cx = (sc.left + sc.right) / 2; cy = (sc.top + sc.bottom) / 2; r0 = Math.min(cap, Math.hypot(sc.width / 2, sc.height / 2 / ky) + 14) } else r0 = Math.min(r0, cap);
     /* where on its half a station sits, in degrees from the horizontal: ring 1 level, ring 2 up, ring 3 down */
-    const TILT = ph ? [0, 0, -52, 50] : [0, 0, -24, 26], down = Math.sin(TILT[3] * Math.PI / 180), wide = Math.cos(TILT[3] * Math.PI / 180);
-    const R = Math.max(r0 * 1.6, Math.min((W / 2 - (ph ? 70 : 120)) / wide, (fy - 34 - cy) / Math.max(.1, down * ky), r0 * 3.2));
+    const TILT = ph ? [0, 0, -52, 50] : [0, 0, -20, 13], rd = d => d * Math.PI / 180, down = Math.sin(rd(TILT[3])), wide = Math.cos(rd(TILT[3]));
+    /* as big as the screen lets it: the names must stay on the screen, ring 3 above the controls, ring 2 under the line of stations */
+    let R = Math.min((W / 2 - (ph ? 70 : 130)) / wide, (fy - 34 - cy) / Math.max(.1, down * ky), r0 * (ph ? 3.2 : 4.2));
+    const up = Math.sin(rd(-TILT[2])) * ky, k2 = Math.pow(R / r0, 2 / 3); if (up > 0 && cy - r0 * k2 * up < 104) R = Math.min(R, r0 * Math.pow(Math.max(1.2, (cy - 104) / (r0 * up)), 1.5));
+    R = Math.max(r0 * 1.6, R);
     const rad = [0, 1, 2, 3].map(n => r0 * Math.pow(R / r0, n / 3)), rib = u => { const r = r0 * Math.pow(R / r0, u), o = bend(Math.min(1, u), r0); return { x: cx + o[0], y: cy + o[1], r } };
     const ribs = [0, 1, 2, 3].map(n => rib(n / 3)), mid = k ? { x: cx, y: k.b + 22 < fy - 30 ? k.b + 22 : k.t - 16 } : { x: cx, y: cy + r0 + 18 };
     return [...SIX, 'taste'].map(key => { const [n, side] = RING[key], d = TILT[n] * Math.PI / 180, a = n ? (side < 0 ? Math.PI - d : d) : -Math.PI / 2, b = ribs[n];
