@@ -23,8 +23,8 @@
 body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
-body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:0!important;visibility:hidden!important;transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1),visibility 0s .55s}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{opacity:1!important;visibility:visible!important;transform:translate(-50%,-50%) scale(1)!important;transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1)}
-body.lv1 #sleeve,body.lv2 #sleeve{position:fixed!important;margin:0!important;left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%) scale(.6)!important;border-radius:6px;overflow:hidden;z-index:3}
+body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:1!important;visibility:visible!important;border-radius:50%!important;box-shadow:0 0 0 1px #ffffff26,0 0 40px #000c!important;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1)!important}body.lv1 #sleeve::after,body.lv2 #sleeve::after{content:'';position:absolute;left:50%;top:50%;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:#070708;box-shadow:0 0 0 1px #ffffff30;transition:opacity .4s}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{transform:translate(-50%,-50%) scale(1.7)!important;border-radius:6px!important;z-index:6}body.lvcover #sleeve::after{opacity:0}
+body.lv1 #sleeve,body.lv2 #sleeve{position:fixed!important;margin:0!important;left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%)!important;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
 @media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}}`;
   document.head.append(st);
@@ -39,7 +39,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TS = window.RRScene, STEP = .6, R0 = (TS && TS.R0) || 1.25, sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) }, film = u => u * u * u * (u * (u * 6 - 15) + 10);
   const band = a => { const u = ((a / TAU) % 1 + 1) % 1, m = u < .5 ? u * 2 : (1 - u) * 2; return Math.min(31, Math.floor(m * 32)) };   /* as in rrscene: mirrored round the circle */
-  let T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '';
+  let T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
   const tun = () => T || (TS && (T = new TS({ colour: true, col: k => col(k) || '#efebe2', bg: '#070708', fg: '#efebe2' })));
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
@@ -59,10 +59,10 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const q = R / r0, d3 = Math.max(2, Math.ceil(3 / (q - 1) - 1e-6)) * STEP, fl = R * d3 / R0, dep = [];
     dep[3] = d3; dep[0] = Math.max(d3 + 3 * STEP, Math.floor(d3 * q / STEP + 1e-6) * STEP);
     dep[2] = Math.min(dep[0] - 2 * STEP, Math.max(d3 + STEP, Math.round(d3 * Math.pow(q, 1 / 3) / STEP) * STEP)); dep[1] = Math.min(dep[0] - STEP, Math.max(dep[2] + STEP, Math.round(d3 * Math.pow(q, 2 / 3) / STEP) * STEP));
-    const ribs = dep.map(d => ({ x: cx, y: cy, r: fl * R0 / d, d })), mid = { x: cx, y: cy };
+    const ribs = dep.map(d => ({ x: cx, y: cy, r: fl * R0 / d, d })), mid = { x: cx, y: cy - ribs[0].r - 16 };
     return [...SIX, 'taste'].map(key => { const [n, side] = RING[key], d = TILT[n] * Math.PI / 180, a = n ? (side < 0 ? Math.PI - d : d) : -Math.PI / 2, b = ribs[n];
       const x = n ? b.x + Math.cos(a) * b.r : mid.x, y = n ? b.y + Math.sin(a) * b.r * ky : mid.y; return { k: key, n, side, rr: b.r, b, x, y, a, d: b.d } }).map(o => Object.assign(o, { cx, cy, R, r0, ribs, fy, ky, W, H, ph, f: fl })) };
-  const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
+  const CC = {}, col = k => { if (CC[k]) return CC[k]; try { const b = document.querySelector('#line button[data-k="' + k + '"]'), v = (b && b.style.getPropertyValue('--c').trim()) || getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim(); return v ? (CC[k] = v) : null } catch (e) { return null } };   /* the station's colour, the one of its dot on the line at the top */
   const rgb = (c, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return `rgba(255,255,255,${a})`; const v = parseInt(m[1], 16); return `rgba(${v >> 16},${v >> 8 & 255},${v & 255},${a})` };
   /* the places of a station: along its own half-rib; Union Sq's round its small rib, as the hours of the clock */
   const spots = (s, F) => { const L = P[s.k] || [], n = L.length; if (!n) return []; const b = s.b;
@@ -80,11 +80,11 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     requestAnimationFrame(draw); if ((lv !== 1 && lv !== 2 && !M) || !tun()) return; try { paint() } catch (e) { if (DBG) document.title = 'lv1: ' + e.message; else throw e } }
   function paint() { const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1), o = cv.getBoundingClientRect(), cw = Math.round(o.width * d), ch = Math.round(o.height * d); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch }   /* the canvas is as big as its own box, so a circle stays round */ const sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
     const now = performance.now(), t = (now - t0) / 1000, S = where(), F = S[0], dev = /lvhot=(\w+)/.exec(location.hash); if (dev && !hot) hot = S.find(s => s.k === dev[1]) || null; /* #lvhot=tube shows a station's places, for checking without a mouse */
-    const C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee', Q = window.RRPulse || {}, spec = Q.spec || [], bz = Q.bass || 0, SC = C && C.G && C.G.SC;
+    FONT = (getComputedStyle(B).fontFamily || FONT); const C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee', Q = window.RRPulse || {}, spec = Q.spec || [], bz = Q.bass || 0, SC = C && C.G && C.G.SC;
     /* where the camera is: on the axis in the Player; on the way to or from the Ride it goes over to the stage's own camera */
     /* where the camera is: on the axis in the Player; in the Ride the stage's own camera looks down the same axis (RRLevels.axis), so the
        stations stay where they are and the platform comes into the picture from the right */
-    AXV = { vx: F.cx, vy: F.cy, f: F.f }; { const k = Math.round(F.cx) + ',' + Math.round(F.cy) + ',' + Math.round(F.ribs[0].r); if (k !== VK) { VK = k; B.style.setProperty('--lvx', Math.round(F.cx) + 'px'); B.style.setProperty('--lvy', Math.round(F.cy) + 'px'); B.style.setProperty('--lvs', Math.round(F.ribs[0].r * 1.9) + 'px') } }   /* where the cover comes forward: over Union Sq */
+    AXV = { vx: F.cx, vy: F.cy, f: F.f }; { const k = Math.round(F.cx) + ',' + Math.round(F.cy) + ',' + Math.round(F.ribs[0].r); if (k !== VK) { VK = k; B.style.setProperty('--lvx', Math.round(F.cx) + 'px'); B.style.setProperty('--lvy', Math.round(F.cy) + 'px'); B.style.setProperty('--lvs', Math.round(F.ribs[0].r * 1.84) + 'px') } }   /* where the cover comes forward: over Union Sq */
     const ride = lv === 2 || (M && /^(rin|rout|gone|come)$/.test(M.dir)); let A = 1, u = 1, TA = 1, pose = mine(F, t); if (M) u = Math.max(0, Math.min(1, (now - M.t0) / M.dur));
     if (M && M.dir === 'out') { pose = mix(pose, stage() || pose, film(u)); A = 1 - sm(0, .3, u) } else if (M && M.dir === 'in') { pose = mix(M.from || pose, pose, film(u)); A = sm(.55, 1, u) }
     else if (M && M.dir === 'rin') TA = 1 - sm(.25, .85, u); else if (M && M.dir === 'rout') TA = sm(0, .4, u);
@@ -104,29 +104,29 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     g.save(); g.globalAlpha = A; g.lineCap = 'round';
     /* the station ribs: each ring in two halves, one per station, in its colour, a small gap where they meet */
     for (const s of S) { const on = s.k === here, h = hot && hot.k === s.k, c = col(s.k);
-      if (!s.n) { arc(s.d, 0, TAU, rgb(c, on || h ? .9 : .5), on ? 2 : 1.4); continue }
-      const lo = s.side < 0 ? Math.PI / 2 + .05 : -Math.PI / 2 + .05; arc(s.d, lo, lo + Math.PI - .1, rgb(c, on || h ? .85 : .4), on ? 1.8 : 1.2) }
+      if (!s.n) { arc(s.d, 0, TAU, TS.rgba(c || '#ffffff', on || h ? .9 : .55), on ? 1.6 : 1); continue }
+      const lo = s.side < 0 ? Math.PI / 2 + .05 : -Math.PI / 2 + .05; arc(s.d, lo, lo + Math.PI - .1, TS.rgba(c || '#ffffff', on || h ? .85 : .45), on ? 1.6 : 1) }
     /* Union Sq: the hours of the world clock, and the tram going round the square, faster on the beat */
     const core = S.find(s => !s.n), cc = core && mid(core.d);
     if (P.club && core && cc) { const n = P.club.length, out = (p, l) => { const dx = p[0] - cc[0], dy = p[1] - cc[1], m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * l, p[1] + dy / m * l] }; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.beginPath();
       for (let j = 0; j < n; j++) { const p = dot(core.d, -Math.PI / 2 + j * TAU / n); if (!p) continue; const q = out(p, 9); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]) } g.stroke();
       const a = calm ? -Math.PI / 2 : -Math.PI / 2 + t * TAU / 30, p = dot(core.d, a); if (p) { const q = out(p, 5); g.beginPath(); g.arc(q[0], q[1], 2.4 + 1.6 * bz, 0, TAU); g.fillStyle = rgb(col('club'), .95); g.fill() } }
     /* the legend: from what is fresh out of the press to what you have dug up in your own lab */
-    { const y = F.fy - 12, fz = W < 700 ? 10.5 : 11.5; g.font = `${fz}px Inter, system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,236,190,.6)'; g.fillText('\u2190 fresh out of the press', 16, y); g.textAlign = 'right'; g.fillStyle = 'rgba(190,205,255,.6)'; g.fillText('dug up in your lab \u2192', W - 16, y) }
+    { const y = F.fy - 12, fz = W < 700 ? 10.5 : 11.5; g.font = `${fz}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,236,190,.6)'; g.fillText('\u2190 fresh out of the press', 16, y); g.textAlign = 'right'; g.fillStyle = 'rgba(190,205,255,.6)'; g.fillText('dug up in your lab \u2192', W - 16, y) }
     g.textBaseline = 'middle';
     for (const s of S) {
       if (s.n) { const p = dot(s.d, s.a); if (!p) continue; s.x = p[0]; s.y = p[1] }
       if (!s.n) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 46); hz.addColorStop(0, TS.rgba(bg, .75)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 46, s.y - 46, 92, 92) }
       if (ride) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 58); hz.addColorStop(0, TS.rgba(bg, .5)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 58, s.y - 58, 116, 116) }   /* in the Ride the stations stay over the platform and darken it a little round them */
       const on = s.k === here, h = hot && hot.k === s.k, been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
-      if (s.n) { const r = (been ? 4.5 : 2.6) + (on ? 2 : 0) + (h ? 1.5 : 0) + (calm ? 0 : .7 * Math.sin(t * 1.3 + s.a * 3)); g.fillStyle = on || h ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() } }
+      if (s.n) { const cs = col(s.k) || '#ffffff', r = 5.5 + (h ? 1 : 0); g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fillStyle = on || h ? cs : '#111'; g.fill(); g.strokeStyle = TS.rgba(cs, been || on ? 1 : .5); g.lineWidth = 1; g.stroke() }   /* the dot of the line at the top: dark, ringed in the station's colour, filled where you are */
       /* the name sits outside its rib, away from the middle */
       const ox = Math.cos(s.a), oy = Math.sin(s.a), lx = s.n ? s.x + ox * 14 : s.x; let ly = s.n ? s.y + oy * 14 + (Math.abs(oy) < .3 ? -14 : 0) : s.y; if (ly > F.fy - 22) ly = s.y - 16; /* never on the controls */
-      g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h || !s.n ? 600 : 500} ${!s.n ? 14 : s.n === 3 ? 12 : 12.5}px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : !s.n ? 'rgba(255,255,255,.82)' : been ? 'rgba(255,255,255,.62)' : 'rgba(255,255,255,.38)';   /* Union Sq is the middle: its name reads first */
+      g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h ? 600 : 400} 13px ${FONT}`; { const cs = col(s.k) || '#ffffff'; g.fillStyle = on || h ? ink : TS.rgba(cs, !s.n ? .95 : been ? .8 : .5) }   /* the names in the station's colour, as on the line at the top */
       { const w = g.measureText(nm).width, al = g.textAlign; if ((al === 'right' && lx - w < 8) || (al === 'left' && lx + w > W - 8)) { g.textAlign = 'center'; g.fillText(nm, Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, s.x)), s.y - 16) } else g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly) }
       /* its places, on its own half-rib */
       if (h) { s.pl = spots(s, F).map(p => { const q = dot(s.d, p.a); return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
-          const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 400} 11px Inter, system-ui, sans-serif`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.66)';
+          const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 400} 11px ${FONT}`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.66)';
           const sg = s.n === 3 || !s.n ? 1 : -1, tx = p.x + px * 10 * sg, ty = p.y + py * 10 * sg; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right'); g.fillText(pn, Math.max(8, Math.min(W - 8, tx)), ty + (Math.abs(px) < .35 ? py * 6 * sg : 0)) } } else s.pl = null;
     }
     g.restore(); LAST = M ? null : S;
