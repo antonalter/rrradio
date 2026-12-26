@@ -3,7 +3,7 @@
    The scenes, the train, the walks and the people are the app's own (../app/rrstage.js and what it draws with).   ?at=clock/dome   begin there */
 (async () => {
   'use strict';
-  const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), P = RRPulse, A = RRAir, PL = RRPlay, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
+  const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), P = RRPulse, A = RRAir, PL = RRPlay, calm = !/[#&]still=/.test(location.hash) && matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
   const NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse', taste: 'Deepot' }, LV = { club: 0, global: 1, clock: 1, tube: 2, cellar: 2, fresh: 3, taste: 3 };
   const LISTS = await fetch('../game-v30/tracks.json?v=27').then(r => r.json()), times = RRMe.visit(); await Promise.race([A.start(LISTS), new Promise(r => setTimeout(r, 2500))]);
   RRColor.use(RRColor.THEMES.night); const col = k => RRColor.level(LV[k] == null ? 3 : LV[k]), st = id => id.split('/')[0], cv = $('#scn');
@@ -188,7 +188,7 @@
      A change of place is a glide sideways into the room behind you, which is the next place already; only neighbours on the line are joined by the ride ---------- */
   const PACE = { walk: 1.05, push: .8, pull: .75, turn: TAU / 27 }, E3 = u => u * u * (3 - 2 * u), E5 = u => u * u * u * (u * (u * 6 - 15) + 10), lerp = (a, b, u) => a + (b - a) * u, hold = (v, a, b) => Math.max(a, Math.min(b, v)), $cut = $('#cut');
   let pl = micro, tour = null, glide = null, eye = null, side = 1, land = false, plat = false;
-  const spec = id => { const M = LK.room && LK.room(id); if (!M) return null; const r = hold(M.box.x * .34, 1, 3), z0 = M.seam + 1.3; return Object.assign(M, { r, z0, deep: hold(Math.min(M.box.b - r - 1.6, M.box.mid + 1), z0 + 4, z0 + 19) }) };
+  const spec = id => { const M = LK.room && LK.room(id); if (!M) return null; const r = hold(M.box.x * .34, 1, 3), z0 = M.seam + 1.3; return Object.assign(M, { r, z0, deep: hold(Math.min(M.box.b - r - 1.6, M.box.mid + 1), z0 + 4, z0 + 19), screen: window.RRSites && RRSites.screens && RRSites.screens[id] }) };
   /* the loop through a room, in the room's own measures: [seconds, u => [x, z, yaw, height]]. In, round, back, up to the ring, a look through it, and round again */
   function lobe(R, d) {
     const { r, z0, deep, seam } = R, L = deep - z0, mid = z0 + L * .36, S = Math.sin, C = Math.cos, up = Math.min(.5, .06 * (R.box.x || 6)), at = Math.min(mid - .4, seam + 2.7), nigh = seam + 2.1;
@@ -201,7 +201,8 @@
   }
   /* the film never leaves the room by itself: only a change of place (glideTo) or you, on foot (through), go through the ring */
   function plan(at = 0, d = side) {
-    const F = spec(pl), B = LK.other && spec(LK.other); if (!F) return null; const segs = lobe(F, d), all = segs.reduce((a, q) => a + q[0], 0); return { F, B, sum: F.seam + (B ? B.seam : 0), d, segs, half: all, all, t: at, other: LK.other, pl };
+    const F = spec(pl), B = LK.other && spec(LK.other); if (!F) return null; const segs = lobe(F, d); if (F.screen) segs.splice(1, 0, [7, u => [0, F.deep + .35 * Math.sin(u * Math.PI), 0, 0]]);   /* v30: where the way in goes to a screen, the camera stops on it for a while */
+    const all = segs.reduce((a, q) => a + q[0], 0); return { F, B, sum: F.seam + (B ? B.seam : 0), d, segs, half: all, all, t: at, other: LK.other, pl };
   }
   function where(T) { let t = T.t % T.all, i = 0; while (i < T.segs.length - 1 && t >= T.segs[i][0]) t -= T.segs[i++][0]; const [n, f] = T.segs[i], p = f(Math.min(1, t / n)); return { x: p[0], z: p[1], yaw: p[2], up: p[3] } }
   /* what stands behind the ring: a place of a neighbour on the line, never one of this station. It stays the same as long as you are here */
