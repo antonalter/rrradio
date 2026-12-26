@@ -47,12 +47,13 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     /* v32 (Anton, 26 Dec, 22:13): no cover in the middle; Union Sq is the middle, at the radius the cover had. The whole map stays well
        inside the screen on every device: the names have room on both sides, nothing sits on an edge */
     const top = ph ? 150 : 112, cx = W / 2, cy = top + (fy - top) * (ph ? .46 : .48);
-    const TILT = ph ? [0, 0, -50, 46] : [0, 0, -22, 16], rd = d => d * Math.PI / 180, mx = ph ? 74 : Math.min(190, W * .13);
-    const q0 = ph ? 2.7 : 3.4;
-    let R = Math.min(W / 2 - mx, (fy - 40 - cy) / Math.max(.2, Math.sin(rd(TILT[3]))), H * .62);
-    const up = R2 => cy - R2 / Math.pow(q0, 1 / 3) * Math.sin(rd(-TILT[2])) - 16;   /* ring 2 lies up: its names stay under the line of stations */
-    for (let i = 0; i < 20 && up(R) < top; i++) R *= .95;
-    R = Math.max(90, R); const r0 = Math.max(34, R / q0);
+    const TILT = ph ? [0, 0, -50, 46] : [0, 0, -22, 16], rd = d => d * Math.PI / 180, dg = r => r * 180 / Math.PI, mx = ph ? 74 : Math.min(190, W * .13), q0 = ph ? 2.7 : 3.4;
+    /* as wide as the screen lets the names be; on a low screen the outer stations come nearer the level line instead of the map shrinking */
+    let R = Math.max(90, Math.min(W / 2 - mx, H * .62)); const lo = fy - 40 - cy, hi = cy - top - 16;
+    if (R * Math.sin(rd(4)) > lo) R = Math.max(90, lo / Math.sin(rd(4)));
+    if (R * Math.sin(rd(TILT[3])) > lo) TILT[3] = Math.max(4, dg(Math.asin(Math.max(0, Math.min(1, lo / R)))));
+    const r2n = R / Math.pow(q0, 1 / 3); if (r2n * Math.sin(rd(-TILT[2])) > hi) TILT[2] = -Math.max(4, dg(Math.asin(Math.max(0, Math.min(1, hi / r2n)))));
+    const r0 = Math.max(34, R / q0);
     /* the ribs of the ride's tunnel, one every STEP: the camera stands so that the nearest station rib is the outer ring and Union Sq's
        the one round the cover; the two between are the ribs nearest to an even spread */
     const q = R / r0, d3 = Math.max(2, Math.ceil(3 / (q - 1) - 1e-6)) * STEP, fl = R * d3 / R0, dep = [];
@@ -115,7 +116,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     g.textBaseline = 'middle';
     for (const s of S) {
       if (s.n) { const p = dot(s.d, s.a); if (!p) continue; s.x = p[0]; s.y = p[1] }
-      if (ride) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 58); hz.addColorStop(0, rgb(bg, .5)); hz.addColorStop(1, rgb(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 58, s.y - 58, 116, 116) }   /* in the Ride the stations stay over the platform and darken it a little round them */
+      if (!s.n) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 46); hz.addColorStop(0, TS.rgba(bg, .75)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 46, s.y - 46, 92, 92) }
+      if (ride) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 58); hz.addColorStop(0, TS.rgba(bg, .5)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 58, s.y - 58, 116, 116) }   /* in the Ride the stations stay over the platform and darken it a little round them */
       const on = s.k === here, h = hot && hot.k === s.k, been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
       if (s.n) { const r = (been ? 4.5 : 2.6) + (on ? 2 : 0) + (h ? 1.5 : 0) + (calm ? 0 : .7 * Math.sin(t * 1.3 + s.a * 3)); g.fillStyle = on || h ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() } }
       /* the name sits outside its rib, away from the middle */
