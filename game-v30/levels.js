@@ -24,7 +24,7 @@ body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
 body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:0!important;visibility:hidden!important;transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1),visibility 0s .55s}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{opacity:1!important;visibility:visible!important;transform:translate(-50%,-50%) scale(1)!important;transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1)}
-body.lv1 #sleeve,body.lv2 #sleeve{left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%) scale(.6)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
+body.lv1 #sleeve,body.lv2 #sleeve{position:fixed!important;margin:0!important;left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%) scale(.6)!important;border-radius:6px;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
 @media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}}`;
   document.head.append(st);
