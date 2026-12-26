@@ -20,10 +20,10 @@ body.ivl #ivl{visibility:visible;transition:visibility 0s}body.ivl #ivl i{transf
   const box = document.createElement('div'); box.id = 'ivl'; box.setAttribute('role', 'status');
   box.innerHTML = '<i class="l"></i><i class="r"></i><p><b>Intermission</b>An ad on YouTube. With <a href="https://www.youtube.com/premium" target="_blank" rel="noopener">YouTube Premium</a> there are no intermissions.</p>';
   document.body.append(box);
-  let state = '', last = -1, still = 0, runs = 0, open = false, mine = false, vid = '';
+  let hold = 0, state = '', last = -1, still = 0, runs = 0, open = false, mine = false, vid = '';
   PL.on('state', s => { state = s; if (s !== 'playing') { still = 0; if (open) shut(false) } });
   const C = () => window.CRUISE, front = () => C() && C().scr && C().scr.front;
-  function shut(x) {
+  function shut(x) { if (!x && Date.now() < hold) return;
     open = x; document.body.classList.toggle('ivl', x);
     /* the YouTube screen comes into the middle for the ad, with YouTube's own button, and goes back after it if it was we who brought it */
     const b = $('#ad'); if (x && b && !front()) { mine = true; b.click() } else if (!x && mine) { mine = false; if (b && front()) b.click() }
@@ -36,6 +36,6 @@ body.ivl #ivl{visibility:visible;transition:visibility 0s}body.ivl #ivl i{transf
     if (!open && still >= 4) shut(true);          /* two seconds of playing without the record moving */
     else if (open && runs >= 2) shut(false);      /* the record runs again: the doors open */
   }, 500);
-  if (/ivltest/.test(location.hash)) setTimeout(() => shut(true), 4000);   /* #ivltest: closes the doors once, to look at them */
+  if (/ivltest/.test(location.hash)) setTimeout(() => { hold = Date.now() + 25e3; shut(true) }, 4000);   /* #ivltest: closes the doors once, to look at them */
   window.RRInterval = { get on() { return open } };
 })();
