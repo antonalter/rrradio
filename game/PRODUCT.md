@@ -74,7 +74,8 @@ as listening rooms inside it.
 ### The record (Anton, 26 Dec, 22:30)
 - In the Player and the Ride the cover is always there, round, as the label of a record: it fills the innermost ring, the ring of Union Sq, exactly, with a small hole in the middle. The station ribs round it are the grooves. Many releases are photographed as a record, so the picture reads naturally.
 - A tap on the label or a swipe up brings the cover forward as a square sleeve; a tap, a swipe down or Esc sends it back to the label.
-- In the Ride only the station you are at stays on the map, its rib and its six places; when nobody touches anything for a while the map and the label fade and only the platform is left. A hand brings them back.
+- In the Ride only the station you are at stays on the map, its rib and its six places.
+- In the Player and the Ride, when nobody touches anything, the map goes after two seconds and the label five seconds later; any touch, move or key brings them back. The sleeve in front goes back at the next touch anywhere.
 - The map uses the line's own manner: thin ribs in each station's colour, dots dark and ringed in that colour (filled where you are), names in the page's typeface and the station's colour.
 
 ### Keys on a computer (v32, Anton 26 Dec: tracks change from the keyboard by themselves)
