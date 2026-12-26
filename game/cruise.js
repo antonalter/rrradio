@@ -19,7 +19,9 @@
   /* ---------- the sound: the record that is on, from the second it is at ---------- */
   /* the personal ride: a queue of its own. Focus stays around one record, "Stay here" keeps to this place and its station */
   const DEEP = [['Core', 'Core. The nearest to your own sound'], ['Orbit', 'Orbit. Mostly yours, now and then a new door'], ['Drift', 'Drift. Places and sounds you hardly go to'], ['Void', 'Void. The farthest from all you know']]; let deep = 1, root = null; try { const d = localStorage.getItem('rr-live-deep'); if (d in DEEP) deep = +d } catch (e) { }
-  const full = () => { if (!MORE) MORE = fetch('../game/more.json?v=27').then(r => r.json()).then(m => { for (const p in m) LISTS_ME[p] = LISTS[p].concat(m[p]) }).catch(() => { MORE = null }); return MORE }, LISTS_ME = Object.assign({}, LISTS);
+  const full = () => { if (!MORE) MORE = fetch('../game/more.json?v=27').then(r => r.json()).then(async m => { for (const p in m) if (LISTS[p]) LISTS_ME[p] = LISTS[p].concat(m[p]);
+    /* v31: and the digging presets, so For you digs on and on (see air.js) */
+    try { const d = await (window.RRDig || {}); for (const p in LISTS) if (d[p]) { const seen = new Set(LISTS_ME[p].map(q => q.yt)); LISTS_ME[p] = LISTS_ME[p].concat(d[p].filter(q => q && q.yt && !seen.has(q.yt))) } } catch (e) { } }).catch(() => { MORE = null }); return MORE }, LISTS_ME = Object.assign({}, LISTS);
   const fill = () => { while (queue.length < 6) queue.push(RRMe.pick(LISTS_ME, { last: queue[queue.length - 1] || rec, near: [rec, ...queue].filter(Boolean).slice(-6).map(n => n.a), focus, stay, depth: deep, mid: root })) }, refill = () => { queue = []; fill(); rows = [rec, ...queue.slice(0, 5)]; sign(); panel(); strip() };
   function mineNext(first) { if (rec && !first && rec.from === 'me') RRMe.learn(rec, Math.min(1, (Date.now() / 1e3 - rec.started) / (rec.dur || 200))); fill(); const n = queue.shift(); n.started = Date.now() / 1e3; if (rec) { hist.push(rec); if (hist.length > 30) hist.shift() } rec = n; fill(); goto(n.p); sync(true) }
   const ACT = {
