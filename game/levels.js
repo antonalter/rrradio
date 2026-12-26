@@ -75,8 +75,10 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const stage = () => { const C = window.CRUISE, S = C && C.G && C.G.SC, c = S && S.C, el = $('#stage'); if (!c || !c.f || !el) return null; const r = el.getBoundingClientRect(); return { x: c.x, y: c.y, z: c.z, yaw: Math.atan2(c.si, c.co), vx: r.left + c.vpx, vy: r.top + c.vpy, f: c.f } };
   const mine = (F, t) => ({ x: calm ? 0 : .045 * Math.sin(t * .21), y: calm ? 0 : .03 * Math.sin(t * .17 + 1), z: Z1, yaw: 0, vx: F.cx, vy: F.cy, f: F.f });
   const mix = (a, b, e) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * e; return o };
+  const DBG = /lvdebug/.test(location.hash), SLOW = /lvslow/.test(location.hash) ? 6 : 1;   /* #lvdebug shows a drawing error on the page, #lvslow plays the camera move six times slower */
   function draw() {
-    requestAnimationFrame(draw); if ((lv !== 1 && !M) || !tun()) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1), o = cv.getBoundingClientRect(), cw = Math.round(o.width * d), ch = Math.round(o.height * d); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch }   /* the canvas is as big as its own box, so a circle stays round */ const sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
+    requestAnimationFrame(draw); if ((lv !== 1 && !M) || !tun()) return; try { paint() } catch (e) { if (DBG) document.title = 'lv1: ' + e.message; else throw e } }
+  function paint() { const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1), o = cv.getBoundingClientRect(), cw = Math.round(o.width * d), ch = Math.round(o.height * d); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch }   /* the canvas is as big as its own box, so a circle stays round */ const sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
     const now = performance.now(), t = (now - t0) / 1000, S = where(), F = S[0], dev = /lvhot=(\w+)/.exec(location.hash); if (dev && !hot) hot = S.find(s => s.k === dev[1]) || null; /* #lvhot=tube shows a station's places, for checking without a mouse */
     const C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee', Q = window.RRPulse || {}, spec = Q.spec || [], bz = Q.bass || 0, SC = C && C.G && C.G.SC;
     /* where the camera is: on the axis in the Player; on the way to or from the Ride it goes over to the stage's own camera */
@@ -138,17 +140,17 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
      at the end; or back the same way, the stations coming out on the ribs once the camera looks down the tunnel again */
   function set(n, quiet) {
     const C = window.CRUISE; if (n === 4) { const d = $('#mydepot'); if (d) d.click(); return }
-    if (M) return; const was = lv, from = !quiet && !calm && was !== n && (was === 1 || n === 1) && B.classList.contains('lv' + was) ? stage() : null;
+    if (M) return; const was = lv, from0 = stage(), from = !quiet && !calm && was !== n && (was === 1 || n === 1) && B.classList.contains('lv' + was) ? from0 : null; if (DBG) document.title = 'lv ' + was + '>' + n + (from ? ' move' : from0 ? ' cut' : ' no camera');
     lv = n; put('rr-level', String(n)); for (const b of nav.children) b.setAttribute('aria-pressed', +b.dataset.lv === n);
     if (from && was === 1) {
-      Z1 = Math.round((from.z - 3.6) / STEP) * STEP; M = { dir: 'out', t0: performance.now(), dur: 1700 }; B.classList.add('lvgo'); plat(n);
+      Z1 = Math.round((from.z - 3.6) / STEP) * STEP; M = { dir: 'out', t0: performance.now(), dur: 1700 * SLOW }; B.classList.add('lvgo'); plat(n);
       setTimeout(() => { apply(n); B.classList.remove('lvgo'); B.classList.add('lvx'); cv.style.transition = 'opacity .6s'; cv.style.opacity = '0';
-        setTimeout(() => { B.classList.remove('lvx'); cv.style.transition = cv.style.opacity = ''; M = null }, 650) }, 1700);
+        setTimeout(() => { B.classList.remove('lvx'); cv.style.transition = cv.style.opacity = ''; M = null }, 650) }, 1700 * SLOW);
     } else if (from && n === 1) {
-      Z1 = Math.round((from.z - 3.6) / STEP) * STEP; M = { dir: 'in', from, t0: performance.now() + 450, dur: 1500 }; cv.style.transition = 'none'; cv.style.opacity = '0'; B.classList.add('lvx');
+      Z1 = Math.round((from.z - 3.6) / STEP) * STEP; M = { dir: 'in', from, t0: performance.now() + 450, dur: 1500 * SLOW }; cv.style.transition = 'none'; cv.style.opacity = '0'; B.classList.add('lvx');
       requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'opacity .45s'; cv.style.opacity = '1' }));
       setTimeout(() => { B.classList.add('lvin'); apply(1); plat(1); requestAnimationFrame(() => requestAnimationFrame(() => B.classList.remove('lvin'))) }, 450);
-      setTimeout(() => { B.classList.remove('lvx'); cv.style.transition = cv.style.opacity = ''; M = null }, 1980);
+      setTimeout(() => { B.classList.remove('lvx'); cv.style.transition = cv.style.opacity = ''; M = null }, 450 + 1530 * SLOW);
     } else { apply(n); plat(n) }
     if (!quiet && C && C.ch) { const h = $('#hint'); if (h) { h.textContent = n === 1 ? 'Player: the music and the map. Point at a station to see its places' : n === 2 ? 'Ride: swipe the records to move through the queue' : 'City: the whole ride'; h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 4000) } }
   }
