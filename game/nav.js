@@ -23,6 +23,7 @@
   const css = el('style'); css.textContent = `
 #line .sub{position:absolute;top:100%;left:50%;transform:translate(-50%,-6px);min-width:230px;max-width:300px;padding:6px;border-radius:14px;background:#0b0b0df2;box-shadow:0 0 0 1px #ffffff22,0 14px 40px #000c;opacity:0;pointer-events:none;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1);z-index:13;text-align:left}
 #line .sub.on{opacity:1;transform:translate(-50%,6px);pointer-events:auto}
+body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;transform:none}
 #line .sub b{display:block;padding:6px 10px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
 #line .sub button{display:block;width:100%;min-height:0;padding:7px 10px;border-radius:9px;text-align:left;background:none;color:var(--ink,#eee);font-size:13.5px;text-shadow:none;white-space:normal}
 #line .sub button::after{display:none}#line .sub button:hover,#line .sub button:focus-visible{background:#ffffff14}
@@ -113,7 +114,13 @@
   function loop() { raf = requestAnimationFrame(loop); paint() }
 
   /* the menu that slides out of a station */
-  function place() { const k = home(sel), q = P()(CITY.at(k)); let x = q[0] + 24, y = q[1] + 14; const r = menu.getBoundingClientRect(); if (x + r.width > W - 70) x = q[0] - 24 - r.width; x = clamp(x, 12, W - r.width - 12); y = clamp(y, 64, H - r.height - 80); menu.style.left = x + 'px'; menu.style.top = y + 'px' }
+  /* the menu sits beside the station, on the side away from its lots, never under the YouTube player */
+  function place() { const k = home(sel), pr = P(), q = pr(CITY.at(k)), r = menu.getBoundingClientRect(), mw = r.width, mh = r.height;
+    let l = q[0], t = q[1], rt = q[0], b = q[1]; for (const id of placesOf(k)) { const L = CITY.lot(id), p = pr(L.p, L.h + 30); l = Math.min(l, p[0]); rt = Math.max(rt, p[0] + 120); t = Math.min(t, p[1]); b = Math.max(b, p[1]) }
+    const pl = $('#player'), pb = pl && !pl.hidden && pl.getBoundingClientRect(), y0 = clamp(q[1] - mh / 2, 64, H - mh - 80);
+    const free = (x, y) => x >= 12 && x + mw <= W - 64 && !(pb && pb.width && x < pb.right + 8 && x + mw > pb.left - 8 && y < pb.bottom + 8 && y + mh > pb.top - 8);
+    const C2 = [[rt + 24, y0], [l - 24 - mw, y0], [q[0] + 24, y0], [q[0] - 24 - mw, y0], [16, 64], [16, H - mh - 80]]; const c = C2.find(([x, y]) => free(x, y)) || C2[4];
+    menu.style.left = c[0] + 'px'; menu.style.top = c[1] + 'px' }
   function openMenu(k) {
     if (menu) menu.remove(); menu = el('div', 'menu'); menu.setAttribute('role', 'menu'); menu.append(el('b', '', name(k)));
     const idea = (G.place(k) || {}).idea; if (idea) menu.append(el('p', '', idea));
