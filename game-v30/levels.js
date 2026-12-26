@@ -50,6 +50,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     /* as big as the screen lets it: the names must stay on the screen, ring 3 above the controls, ring 2 under the line of stations */
     let R = Math.min((W / 2 - (ph ? 70 : 130)) / wide, (fy - 34 - cy) / Math.max(.1, down * ky), r0 * (ph ? 3.2 : 4.2));
     const up = Math.sin(rd(-TILT[2])) * ky, k2 = Math.pow(R / r0, 2 / 3); if (up > 0 && cy - r0 * k2 * up < 104) R = Math.min(R, r0 * Math.pow(Math.max(1.2, (cy - 104) / (r0 * up)), 1.5));
+    const L1 = W / 2 - (ph ? 46 : 120); if (r0 < L1) R = Math.min(R, r0 * Math.pow(L1 / r0, 3)); /* ring 1 lies level with the cover: its dots stay on the screen */
     R = Math.max(r0 * 1.6, R);
     const rad = [0, 1, 2, 3].map(n => r0 * Math.pow(R / r0, n / 3)), rib = u => { const r = r0 * Math.pow(R / r0, u), o = bend(Math.min(1, u), r0); return { x: cx + o[0], y: cy + o[1], r } };
     const ribs = [0, 1, 2, 3].map(n => rib(n / 3)), mid = k ? { x: cx, y: k.b + 22 < fy - 30 ? k.b + 22 : k.t - 16 } : { x: cx, y: cy + r0 + 18 };
@@ -96,7 +97,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       /* the name sits outside its rib, away from the middle */
       const ox = Math.cos(s.a), oy = Math.sin(s.a), lx = s.n ? s.x + ox * 14 : s.x; let ly = s.n ? s.y + oy * 14 * ky + (Math.abs(oy) < .3 ? -14 : 0) : s.y; if (ly > F.fy - 22) ly = s.y - 16; /* never on the controls */
       g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h ? 600 : 500} ${s.n === 3 ? 12 : 12.5}px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : been ? 'rgba(255,255,255,.62)' : 'rgba(255,255,255,.38)';
-      g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly);
+      { const w = g.measureText(nm).width, al = g.textAlign; if ((al === 'right' && lx - w < 8) || (al === 'left' && lx + w > W - 8)) { g.textAlign = 'center'; g.fillText(nm, Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, s.x)), s.y - 16) } else g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly) } /* a name that would run off the screen goes over its dot */
       /* its places, on its own half-rib */
       if (h) { s.pl = spots(s, F); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
           const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 400} 11px Inter, system-ui, sans-serif`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.66)';
