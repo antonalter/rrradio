@@ -40,6 +40,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const TS = window.RRScene, STEP = .6, R0 = (TS && TS.R0) || 1.25, sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) }, film = u => u * u * u * (u * (u * 6 - 15) + 10);
   const band = a => { const u = ((a / TAU) % 1 + 1) % 1, m = u < .5 ? u * 2 : (1 - u) * 2; return Math.min(31, Math.floor(m * 32)) };   /* as in rrscene: mirrored round the circle */
   let QF = 1, QT = 0, ACT = performance.now(), SHUT = 0, T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
+  let STILLZ = null; const hush = S => { if (!S || S._hush) return; S._hush = true; const f = S.tunnel; S.tunnel = function (x, o) { const C = this.C, H = this.hist; if (STILLZ == null || !C || !H || !H.length) return f.call(this, x, o); const i = Math.min(H.length - 1, Math.floor(Math.abs(STILLZ - C.z) * 1.6)), keep = H[i]; H[i] = new Float32Array(32); try { return f.call(this, x, o) } finally { H[i] = keep } } };   /* the open station's rib stands still in the tunnel itself, in the Player and under the Ride */
   const tun = () => T || (TS && (T = new TS({ colour: true, col: k => col(k) || '#efebe2', bg: '#070708', fg: '#efebe2' })));
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
@@ -92,14 +93,15 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const bg = (SC && SC.o.bg) || '#070708', fg = (SC && SC.o.fg) || '#efebe2'; T.o.bg = bg; T.o.fg = fg; T.tone = (SC && SC.tone) || 'dark'; T.BL = T.tone === 'light' ? 'multiply' : 'screen';
     g.clearRect(o.left, o.top, o.width, o.height);
     T.cam(pose, pose.vx, pose.vy, pose.f); T.C.D = d; T.C.W = o.left + o.width; T.C.H = o.top + o.height; T.feed(spec, bz);
+    { const k = (hot && hot.k) || (lv === 2 ? here : null), st = k && S.find(q => q.k === k); STILLZ = st ? Math.round((pose.z + st.d) / STEP) * STEP : null; hush(T); hush(SC) }
     if (TA > .002) { const glow = .3 * (!M ? 1 : M.dir === 'out' ? 1 - film(u) : M.dir === 'in' ? film(u) : TA); g.save(); g.globalAlpha = TA; g.fillStyle = bg; g.fillRect(o.left, o.top, o.width, o.height);
       g.lineCap = 'round'; T.tunnel(g, { fg, acc: col(here) || fg, zs: [{ z: 0, k: here || 'club', a: 0, b: 0 }], gain: 1, layers: glow > .01 ? { glow } : {}, bz, vel: 0 }); g.restore() }
     /* a point on a rib, kinked by the spectrum exactly as the tunnel's own ring there (64 points round, the same bands) */
-    const Cz = T.C.z, rib = dd => { const z = Math.round((pose.z + dd) / STEP) * STEP,   /* always a rib of the tunnel itself */ p = TS.off(z), ad = Math.abs(z - Cz), Hh = T.hist[Math.min(T.hist.length - 1, Math.floor(ad * 1.6))], kk = .24 * Math.min(1, .35 + ad / 12), at = i => { const an = i * TAU / 64, e = Hh ? Hh[band(an)] : 0, rr = R0 * (1 - kk * e); return [p[0] + Math.cos(an) * rr, p[1] + Math.sin(an) * rr, z] };
+    const Cz = T.C.z, rib = (dd, still) => { const z = Math.round((pose.z + dd) / STEP) * STEP,   /* always a rib of the tunnel itself */ p = TS.off(z), ad = Math.abs(z - Cz), Hh = T.hist[Math.min(T.hist.length - 1, Math.floor(ad * 1.6))], kk = still ? 0 : .24 * Math.min(1, .35 + ad / 12),   /* an open station's rib holds still, so its places read */ at = i => { const an = i * TAU / 64, e = Hh ? Hh[band(an)] : 0, rr = R0 * (1 - kk * e); return [p[0] + Math.cos(an) * rr, p[1] + Math.sin(an) * rr, z] };
       return Object.assign(q => { const i0 = Math.floor(q), fr = q - i0, P0 = at(i0), P1 = at(i0 + 1); return [P0[0] + (P1[0] - P0[0]) * fr, P0[1] + (P1[1] - P0[1]) * fr, z] }, { c: [p[0], p[1], z] }) };
     const scr = w => { const v = T.v(w[0], w[1], w[2]); return v[2] > .12 ? T.s(v) : null };
-    const arc = (dd, a0, a1, style, lw) => { const q = rib(dd), k0 = a0 * 64 / TAU, k1 = a1 * 64 / TAU, pts = [q(k0)]; for (let i = Math.floor(k0) + 1; i < k1; i++) pts.push(q(i)); pts.push(q(k1)); T.line(g, pts, style, lw) };
-    const dot = (dd, a) => scr(rib(dd)(a * 64 / TAU)), mid = dd => scr(rib(dd).c);
+    const arc = (dd, a0, a1, style, lw, still) => { const q = rib(dd, still), k0 = a0 * 64 / TAU, k1 = a1 * 64 / TAU, pts = [q(k0)]; for (let i = Math.floor(k0) + 1; i < k1; i++) pts.push(q(i)); pts.push(q(k1)); T.line(g, pts, style, lw) };
+    const dot = (dd, a, still) => scr(rib(dd, still)(a * 64 / TAU)), mid = dd => scr(rib(dd).c);
     /* v32 (Anton, 26 Dec, 22:34): in the Ride only the station you are at is on the map, with its six places on its own rib; and when
        nobody touches anything the map goes altogether and the platform is alone. A hand brings it back */
     const only = ride && lv === 2 ? (here || null) : null, fdt = Math.min(.1, (now - (QT || now)) / 1000), idle = now - ACT; QT = now;
@@ -109,8 +111,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     g.save(); g.globalAlpha = A; g.lineCap = 'round';
     /* the station ribs: each ring in two halves, one per station, in its colour, a small gap where they meet */
     for (const s of S) { if (only && s.k !== only) continue; const on = s.k === here, h = hot && hot.k === s.k, c = col(s.k);
-      if (!s.n) { arc(s.d, 0, TAU, TS.rgba(c || '#ffffff', on || h ? .9 : .55), on ? 1.6 : 1); continue }
-      const lo = s.side < 0 ? Math.PI / 2 + .05 : -Math.PI / 2 + .05; arc(s.d, lo, lo + Math.PI - .1, TS.rgba(c || '#ffffff', on || h ? .85 : .45), on ? 1.6 : 1) }
+      const still = !!h || (only && s.k === only); if (!s.n) { arc(s.d, 0, TAU, TS.rgba(c || '#ffffff', on || h ? .9 : .55), on ? 1.6 : 1, still); continue }
+      const lo = s.side < 0 ? Math.PI / 2 + .05 : -Math.PI / 2 + .05; arc(s.d, lo, lo + Math.PI - .1, TS.rgba(c || '#ffffff', on || h ? .85 : .45), on ? 1.6 : 1, still) }
     /* Union Sq: the hours of the world clock, and the tram going round the square, faster on the beat */
     const core = S.find(s => !s.n), cc = core && mid(core.d);
     if (P.club && core && cc && (!only || only === 'club')) { const n = P.club.length, out = (p, l) => { const dx = p[0] - cc[0], dy = p[1] - cc[1], m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * l, p[1] + dy / m * l] }; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.beginPath();
@@ -121,7 +123,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     g.textBaseline = 'middle';
     for (const s of S) {
       if (only && s.k !== only) { s.pl = null; continue }
-      if (s.n) { const p = dot(s.d, s.a); if (!p) continue; s.x = p[0]; s.y = p[1] }
+      if (s.n) { const p = dot(s.d, s.a, (hot && hot.k === s.k) || (only && s.k === only)); if (!p) continue; s.x = p[0]; s.y = p[1] }
       if (!s.n) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 46); hz.addColorStop(0, TS.rgba(bg, .75)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 46, s.y - 46, 92, 92) }
       if (ride) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 58); hz.addColorStop(0, TS.rgba(bg, .5)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 58, s.y - 58, 116, 116) }   /* in the Ride the stations stay over the platform and darken it a little round them */
       const on = s.k === here, h = (hot && hot.k === s.k) || (only && s.k === only), been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
@@ -131,7 +133,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h ? 600 : 400} 13px ${FONT}`; { const cs = col(s.k) || '#ffffff'; g.fillStyle = on || h ? ink : TS.rgba(cs, !s.n ? .95 : been ? .8 : .5) }   /* the names in the station's colour, as on the line at the top */
       { const w = g.measureText(nm).width, al = g.textAlign; if ((al === 'right' && lx - w < 8) || (al === 'left' && lx + w > W - 8)) { g.textAlign = 'center'; g.fillText(nm, Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, s.x)), s.y - 16) } else g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly) }
       /* its places, on its own half-rib */
-      if (h) { s.pl = spots(s, F).map(p => { const q = dot(s.d, p.a); return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
+      if (h) { s.pl = spots(s, F).map(p => { const q = dot(s.d, p.a, true); return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
           const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 400} 11px ${FONT}`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.66)';
           const sg = s.n === 3 || !s.n ? 1 : -1, tx = p.x + px * 10 * sg, ty = p.y + py * 10 * sg; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right'); g.fillText(pn, Math.max(8, Math.min(W - 8, tx)), ty + (Math.abs(px) < .35 ? py * 6 * sg : 0)) } } else s.pl = null;
     }
