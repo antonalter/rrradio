@@ -145,9 +145,11 @@
       /* it is only an arrival if the camera, stopped at the deep point, sees it whole and not from too close */
       const yc = kind === 'cinema' ? Math.max(eye, .95 + hm / 2) : eye, sw = (kind === 'crt' ? hm * 16 / 9 : hm * 16 / 9) / 2, from = [0, eye, deep + .35], fine = z - deep - .35 >= Math.max(2.6, hm * f / 420) && seen(k, from, [0, yc, z - .05]) && [[-sw, -hm / 2], [sw, -hm / 2], [sw, hm / 2], [-sw, hm / 2]].filter(([x, y]) => seen(k, from, [x * .9, yc + y * .9, z - .05])).length >= 3;   /* a hoop or a beam across one corner frames it; more hides it */
       if (back > 1.4 && W / 2 < bx.x - .2 && z <= deep + back && ok(z) && fine && !SKIP.test(key)) {
-        const y = kind === 'cinema' ? Math.max(eye, .95 + hm / 2) : eye, lv = level(k, 0, z, W / 2, Dp / 2), g = lv || 0; let sc = null; if (lv != null) k.at(0, g, 0, 0, () => { sc = HERO[kind](k, z, y - g, hm, c, z0 + .6) }); if (sc) { hero = { z };
+        const y = kind === 'cinema' ? Math.max(eye, .95 + hm / 2) : eye, lv = level(k, 0, z, W / 2, Dp / 2), g = lv || 0, c0 = [k.f.length, k.air.length, k.l.length], g0 = k.glows.length, w0 = k.words.length; let sc = null; if (lv != null) k.at(0, g, 0, 0, () => { sc = HERO[kind](k, z, y - g, hm, c, z0 + .6) }); if (sc) { hero = { z };
         if (sc.frame) { const [M, t] = sc.frame; k.box(0, y - sc.h / 2 - t, z + .03, sc.w + 2 * t, sc.h + 2 * t, .06, M) } k.quad([-sc.w / 2, y - sc.h / 2, z - .005], [sc.w / 2, y - sc.h / 2, z - .005], [sc.w / 2, y + sc.h / 2, z - .005], [-sc.w / 2, y + sc.h / 2, z - .005], m('K', .04, .15));
         SCREENS[key] = { c: [0, y, z - .006], w: sc.w, h: sc.h, deep, kind };
+        /* v32: where the screen sits, so that it can go out of the picture with the player when something outside the game (a blocker) takes the YouTube frame away (Anton, 26.12) */
+        k.cut = [c0.map(n => n / N), [k.f.length, k.air.length, k.l.length].map(n => n / N)]; k.hb = new Set(k.glows.slice(g0).concat(k.words.slice(w0)));
         if (kind === 'belt' && o) { const cz = z - 2.3; o.men = (o.men || []).concat([['amma', 'wait2', -2.2, cz - .3, .9], ['lin', 'look', 2.1, cz + .2, -1.2], ['kwame', 'wait2', -1.4, cz - 2, .4], ['teo', 'nod', 1.6, cz - 1.8, -.5]]) } } } }
     /* 1. the way in: one thing the camera passes close by, low, at the edge of the frame; and lights on the floor to where it goes */
     const side = h % 2 ? 1 : -1, pz = z0 + 1.6 + R() * 1.2, p = PASS[st];

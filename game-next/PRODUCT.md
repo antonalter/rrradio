@@ -59,6 +59,36 @@ Planned (research in the city artifact, see section 9): Union Sq in the middle w
 flying at Arrivals, turntable depot at Deepot); new Global quarters. Open question to Anton: Deepot as a taste lab with the six cars
 as listening rooms inside it.
 
+- **Design (Anton, 26 Dec, 23:33):**
+  1. One tunnel. The tunnel drawn behind the Player (level 1) and the tunnel of the Ride (level 2) are the same drawing: the same ribs,
+     in the same places, from the same eye. Going from one to the other is one tunnel changing, never a cut.
+  2. The map is made the same way. It is not flat: it lies on the ribs of the tunnel, as their minimal reading. No stars; only the
+     thin ribs.
+  3. Everything moves like film: every move from one place or state to another flows smoothly, so that it looks wonderful. No jumps.
+- **Controls (Anton, 26 Dec, 23:30):** the buttons stand round Play like a clock face: Focus at 12, info at 1:30, Next at 3, the X
+  (never) at 4:30, Not the vibe at 6, the heart at 7:30, Previous at 9, the flag at 10:30. The four depths (Core, Orbit, Drift, Void)
+  fold into one button that slides them out (depth.js), to save room on small screens.
+
+
+
+### The record (Anton, 26 Dec, 22:30)
+- In the Player and the Ride the cover is always there, round, as the label of a record: it fills the innermost ring, the ring of Union Sq, exactly, with a small hole in the middle. The station ribs round it are the grooves. Many releases are photographed as a record, so the picture reads naturally.
+- A tap on the label or a swipe up opens the record as a page of its own over everything: the cover big, and under it what is known of the record and its artist, scrolled as one page on every device. A tap anywhere on it (not on a link) or Esc puts the record back.
+- Union Sq's six places sit on the rib just outside the label, all round it, their names outside, never under the cover.
+- In the Ride only the station you are at stays on the map, its rib and its six places.
+- In the Player and the Ride, when nobody touches anything, the map goes after two seconds and the label five seconds later; any touch, move or key brings them back. The sleeve in front goes back at the next touch anywhere.
+- Nothing of the City in the Player: no pictures of places floating by when idle, no card of the place, no Stay here, no shelves, no camera buttons. Only the ribs, the map on them, the label and the controls.
+- The map uses the line's own manner: thin ribs in each station's colour, dots dark and ringed in that colour (filled where you are), names in the page's typeface and the station's colour.
+
+### Keys on a computer (v32, Anton 26 Dec: tracks change from the keyboard by themselves)
+- Space or K: play or pause. The play key of the keyboard does the same.
+- → and ←, or N and H, or the next and back media keys: the next record, the one before.
+- Shift with → and ←, or comma and dot: ten seconds on or back. Home: from the start. ↑ ↓: volume. U: sound off and on.
+- L: love it. X or B: not here. F: Focus. M: not the vibe. G: I know this. [ and ]: the depth of search.
+- Shift with 1, 2, 3: Player, Ride, City. 1 to 7: the stations. C: the map. O: all places. Y: your Deepot. T: your ticket.
+- In the Player and the Ride a tap in the middle (Union Sq) or a swipe up brings the cover forward over Union Sq; a tap on it, a swipe down or Esc puts it back.
+- I and Q: about the record, the queue. R: about this place. S: settings. ?: this list. P: platform. W, A, D, + and −: walk and turn. Esc: close.
+
 ## 4. The four levels of the interface (target design, 26 Dec; being built in v30 and later)
 
 One engine, four levels; each grows out of the one before. Minimal everywhere; every control hides when you do nothing, on every
