@@ -76,6 +76,7 @@ as listening rooms inside it.
 - A tap on the label or a swipe up brings the cover forward as a square sleeve; a tap, a swipe down or Esc sends it back to the label.
 - In the Ride only the station you are at stays on the map, its rib and its six places.
 - In the Player and the Ride, when nobody touches anything, the map goes after two seconds and the label five seconds later; any touch, move or key brings them back. The sleeve in front goes back at the next touch anywhere.
+- Nothing of the City in the Player: no pictures of places floating by when idle, no card of the place, no Stay here, no shelves, no camera buttons. Only the ribs, the map on them, the label and the controls.
 - The map uses the line's own manner: thin ribs in each station's colour, dots dark and ringed in that colour (filled where you are), names in the page's typeface and the station's colour.
 
 ### Keys on a computer (v32, Anton 26 Dec: tracks change from the keyboard by themselves)
