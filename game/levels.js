@@ -29,24 +29,34 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
 
   /* level 1: the constellation over the rings */
   cv = document.createElement('canvas'); cv.id = 'lvmap'; cv.setAttribute('aria-hidden', 'true'); ($('#stage') || document.body).append(cv); g = cv.getContext('2d');
-  const where = () => { const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * (W < 700 ? .34 : .38), R = Math.min(W * .4, H * .27); return SIX.map((k, i) => { const a = -Math.PI / 2 + i * TAU / 6; return { k, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * .82, a } }).concat([{ k: 'taste', x: cx, y: cy + R * 1.08, a: Math.PI / 2, small: 1 }]).map(s => Object.assign(s, { cx, cy, R })) };
+  /* the stations on the rings of the tunnel (Anton, 26.12): Union Sq in the deep middle; the ring of culture and tradition, Global Groove
+     on the left and the Library on the right; the ring of deep roots, Lakefield on the left (the light pole) and the Powerhouse on the
+     right (the dark pole); the nearest ring is the start and the end, Arrivals (just out of the press) and Deepot (what you dug yourself) */
+  const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, RAD = [0, .36, .64, .92], TILT = [0, .2, .3, .4];
+  const where = () => { const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * (W < 700 ? .34 : .38), R = Math.min(W * .47, H * .33); return [...SIX, 'taste'].map(k => { const [n, side] = RING[k], rr = R * RAD[n], a = n ? (side < 0 ? Math.PI + TILT[n] : -TILT[n]) : Math.PI / 2; return { k, n, side, rr, x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr * .82, a } }).map(s => Object.assign(s, { cx, cy, R })) };
   const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
   function draw() {
     requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d } g.setTransform(d, 0, 0, d, 0, 0);
     const t = (performance.now() - t0) / 1000, S = where(), { cx, cy, R } = S[0], C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee';
     g.fillStyle = '#070708'; g.fillRect(0, 0, W, H);
     /* the tunnel: rings that come towards you, slowly */
-    g.lineWidth = 1; for (let i = 0; i < 14; i++) { const u = ((i + t * .08) % 14) / 14, r = 20 + Math.pow(u, 2.2) * Math.hypot(W, H) * .7; g.strokeStyle = `rgba(255,255,255,${.04 + .05 * (1 - u)})`; g.beginPath(); g.ellipse(cx, cy, r, r * .82, 0, 0, TAU); g.stroke() }
+    g.lineWidth = 1; for (let i = 0; i < 14; i++) { const u = ((i + t * .08) % 14) / 14, r = 20 + Math.pow(u, 2.2) * Math.hypot(W, H) * .7, al = .04 + .05 * (1 - u); g.strokeStyle = `rgba(255,255,255,${al})`; g.beginPath(); g.ellipse(cx, cy, r, r * .82, 0, 0, TAU); g.stroke();
+      /* the dark pole, to the right: ribs like vertebrae of an old machine; the light pole, to the left: small lights over the water */
+      g.strokeStyle = `rgba(255,255,255,${al * 1.6})`; g.beginPath(); for (let j = -5; j <= 5; j++) { const b = j * .26, x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r * .82, l = r * (.025 + .02 * Math.abs(Math.sin(j + i))); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l * .82) } g.stroke();
+      g.fillStyle = `rgba(255,236,190,${al * 2.2})`; for (let j = -4; j <= 4; j++) { const b = Math.PI + j * .3 + .04 * Math.sin(t * .7 + j), x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r * .82; g.beginPath(); g.arc(x, y, 1 + (1 - u) * 1.2, 0, TAU); g.fill() } }
+    for (let n = 1; n < 4; n++) { g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.ellipse(cx, cy, R * RAD[n], R * RAD[n] * .82, 0, 0, TAU); g.stroke() }
     /* the line between the stations, in the order of the metro */
-    g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); S.slice(0, 6).forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y)); g.closePath(); g.stroke();
-    for (const s of S.slice(0, 6)) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(s.x, s.y); g.strokeStyle = 'rgba(255,255,255,.05)'; g.stroke() }
+    const gr = g.createLinearGradient(S[0].x, 0, S[6].x, 0); gr.addColorStop(0, 'rgba(255,236,190,.4)'); gr.addColorStop(.5, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(180,200,255,.4)'); g.strokeStyle = gr; g.beginPath(); S.forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y)); g.stroke();
+    /* the legend: from what is fresh out of the press to what you have dug up in your own lab */
+    { const y = cy + R * RAD[3] * .82 + 34, f = W < 700 ? 10.5 : 11.5; g.font = `${f}px Inter, system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,236,190,.6)'; g.fillText('← fresh out of the press', Math.max(12, S[5].x - 60), y); g.textAlign = 'right'; g.fillStyle = 'rgba(190,205,255,.6)'; g.fillText('dug up in your lab →', Math.min(W - 12, S[6].x + 60), y) }
+    
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const s of S) {
-      const on = s.k === here, h = hot && hot.k === s.k, r = (s.small ? 3 : 4.5) + (on ? 2 : 0) + (h ? 1.5 : 0) + .8 * Math.sin(t * 1.3 + s.a * 3);
+      const on = s.k === here, h = hot && hot.k === s.k, been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, r = (been ? 4.5 : 2.6) + (on ? 2 : 0) + (h ? 1.5 : 0) + .8 * Math.sin(t * 1.3 + s.a * 3);
       g.fillStyle = on || h ? ink : 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() }
-      g.font = `${s.small ? 11 : 12.5}px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : 'rgba(255,255,255,.55)'; g.fillText(C && C.names ? C.names[s.k] : s.k, s.x, s.y + (s.y < cy ? -18 : 20));
+      g.font = `${s.n === 3 ? 11.5 : 12.5}px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : been ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.38)'; g.fillText(C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k, s.x, s.y + (s.n === 0 ? -20 : s.y < cy ? -18 : 20));
       /* the places of the station float in round it, outwards from the middle */
-      if (h && P[s.k]) { const n = P[s.k].length, out = Math.atan2(s.y - cy, s.x - cx); s.pl = P[s.k].map((id, j) => { const a = out + (j - (n - 1) / 2) * .42, rr = 70 + (j % 2) * 16, x = s.x + Math.cos(a) * rr, y = s.y + Math.sin(a) * rr; return { id, x, y } });
+      if (h && P[s.k]) { const n = P[s.k].length; s.pl = P[s.k].map((id, j) => { if (!s.n) { const b = -Math.PI / 2 + j * TAU / n, q = R * .17; return { id, x: cx + Math.cos(b) * q, y: cy + Math.sin(b) * q * .82 } } const b = s.a + (j - (n - 1) / 2) * (.5 / s.n), x = cx + Math.cos(b) * s.rr, y = cy + Math.sin(b) * s.rr * .82; return { id, x: x + Math.cos(b) * (j % 2 ? 14 : -14), y: y + Math.sin(b) * (j % 2 ? 11 : -11) } });
         for (const p of s.pl) { const o = over === p.id; g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(p.x, p.y); g.stroke(); g.fillStyle = o ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(p.x, p.y, o ? 3.5 : 2.4, 0, TAU); g.fill();
           const nm = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id; g.font = '11px Inter, system-ui, sans-serif'; g.fillStyle = o ? ink : 'rgba(255,255,255,.6)'; g.fillText(nm, p.x, p.y + 12) } } else s.pl = null;
     }
