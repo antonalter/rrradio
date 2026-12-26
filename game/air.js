@@ -11,7 +11,7 @@
   const nm = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   /* the crate of a station: its six places take turns, so neighbours on the air never come from one shelf */
   function lay(lists) {
-    for (const k of LINE) { const P = Object.keys(lists).filter(p => p.startsWith(k + '/')), L = []; for (let i = 0; i < 8; i++) for (const p of P) { const q = lists[p][i]; if (q) L.push({ id: q.yt, a: q.a, t: q.t, y: q.y, yt: q.yt, dur: q.d, bpm: q.bpm, e: q.e, dn: q.dn, p, from: 'crate' }) } crate[k] = { L, P, all: L.reduce((a, q) => a + q.dur, 0) }; for (const q of L) known.set(nm(q.a) + '|' + nm(q.t), q);
+    for (const k of LINE) { const P = Object.keys(lists).filter(p => p.startsWith(k + '/')), L = []; const most = Math.max(0, ...P.map(p => lists[p].length)); for (let i = 0; i < most; i++) for (const p of P) { const q = lists[p][i]; if (q) L.push({ id: q.yt, a: q.a, t: q.t, y: q.y, yt: q.yt, dur: q.d, bpm: q.bpm, e: q.e, dn: q.dn, p, from: 'crate' }) } crate[k] = { L, P, all: L.reduce((a, q) => a + q.dur, 0) }; for (const q of L) known.set(nm(q.a) + '|' + nm(q.t), q);
       /* v28: every place has its own air too, the same for all who stand there, laid end to end from the same fixed moment */
       for (const p of P) { const S = lists[p].filter(q => q && q.d).map(q => ({ id: q.yt, a: q.a, t: q.t, y: q.y, yt: q.yt, dur: q.d, bpm: q.bpm, e: q.e, dn: q.dn, p, from: 'crate' })); if (S.length) shelf[p] = { L: S, all: S.reduce((a, q) => a + q.dur, 0) } } }
   }
@@ -21,7 +21,7 @@
   const station = k => live && clock() - at < 90 ? live.find(s => s.id === k) : null;
   async function poll() { try { const r = await fetch(API + '/api/stations', { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.json()); if (r && r.stations) { live = r.stations; at = clock(); const g = live.map(s => s.now && s.now.gap).filter(Boolean).map(g => g.at + g.sec - at).filter(v => v > -8 && v < 30); if (g.length) { clearTimeout(soon); soon = setTimeout(poll, Math.max(1000, Math.min(...g) * 1e3 + 400)) } } } catch (e) { } }
   const A = {
-    LINE, API, SLIDE, start(lists) { lay(lists); setInterval(poll, 8000); return poll() },
+    LINE, API, SLIDE, async start(lists) { /* v28: the longer shelves of more.json go on the air too, so a place does not come round to its first record after eight */ let all = lists; try { const m = await fetch('../game/more.json?v=28', { signal: AbortSignal.timeout ? AbortSignal.timeout(2000) : undefined }).then(r => r.json()); all = Object.fromEntries(Object.keys(lists).map(p => { const seen = new Set(lists[p].map(q => q.yt)); return [p, lists[p].concat((m[p] || []).filter(q => q && q.yt && !seen.has(q.yt)))] })) } catch (e) { } lay(all); setInterval(poll, 8000); return poll() },
     now(k) { const s = station(k), n = s && s.now; if (n && !n.none && n.title && !gone.has(n.id) && (!n.dur || (n.gap ? n.gap.at + n.gap.sec + 12 > clock() : n.started + n.dur > clock() - 20))) return core(n); return dig(k) },
     next(k, n) { const s = station(k); return s && s.next && s.next[n - 1] && A.now(k).from === 'core' ? core(s.next[n - 1]) : dig(k, n) },
     feel: (k, n) => ({ bpm: n.bpm || FEEL[k][0], e: n.e == null ? FEEL[k][1] : n.e, dn: n.dn == null ? FEEL[k][2] : n.dn }),
