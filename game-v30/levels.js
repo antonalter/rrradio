@@ -23,7 +23,7 @@
 body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
-body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:1!important;visibility:visible!important;border-radius:50%!important;box-shadow:0 0 0 1px #ffffff26,0 0 40px #000c!important;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1)!important}body.lv1 #sleeve::after,body.lv2 #sleeve::after{content:'';position:absolute;left:50%;top:50%;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:#070708;box-shadow:0 0 0 1px #ffffff30;transition:opacity .4s}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{transform:translate(-50%,-50%) scale(1.7)!important;border-radius:6px!important;z-index:6}body.lvcover #sleeve::after{opacity:0}
+body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:1!important;visibility:visible!important;border-radius:50%!important;box-shadow:0 0 0 1px #ffffff26,0 0 40px #000c!important;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1)!important}body.lv1 #sleeve::after,body.lv2 #sleeve::after{content:'';position:absolute;left:50%;top:50%;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:#070708;box-shadow:0 0 0 1px #ffffff30;transition:opacity .4s}body.lv2.quiet:not(.lvcover) #sleeve{opacity:0!important;transition:opacity 1.6s!important}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{transform:translate(-50%,-50%) scale(1.7)!important;border-radius:6px!important;z-index:6}body.lvcover #sleeve::after{opacity:0}
 body.lv1 #sleeve,body.lv2 #sleeve{position:fixed!important;margin:0!important;left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%)!important;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
 @media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}}`;
@@ -39,7 +39,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TS = window.RRScene, STEP = .6, R0 = (TS && TS.R0) || 1.25, sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) }, film = u => u * u * u * (u * (u * 6 - 15) + 10);
   const band = a => { const u = ((a / TAU) % 1 + 1) % 1, m = u < .5 ? u * 2 : (1 - u) * 2; return Math.min(31, Math.floor(m * 32)) };   /* as in rrscene: mirrored round the circle */
-  let T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
+  let QF = 1, QT = 0, T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
   const tun = () => T || (TS && (T = new TS({ colour: true, col: k => col(k) || '#efebe2', bg: '#070708', fg: '#efebe2' })));
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
@@ -100,25 +100,29 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const scr = w => { const v = T.v(w[0], w[1], w[2]); return v[2] > .12 ? T.s(v) : null };
     const arc = (dd, a0, a1, style, lw) => { const q = rib(dd), k0 = a0 * 64 / TAU, k1 = a1 * 64 / TAU, pts = [q(k0)]; for (let i = Math.floor(k0) + 1; i < k1; i++) pts.push(q(i)); pts.push(q(k1)); T.line(g, pts, style, lw) };
     const dot = (dd, a) => scr(rib(dd)(a * 64 / TAU)), mid = dd => scr(rib(dd).c);
+    /* v32 (Anton, 26 Dec, 22:34): in the Ride only the station you are at is on the map, with its six places on its own rib; and when
+       nobody touches anything the map goes altogether and the platform is alone. A hand brings it back */
+    const only = ride && lv === 2 ? (here || null) : null, fdt = Math.min(.1, (now - (QT || now)) / 1000); QT = now; QF += ((only && B.classList.contains('quiet') ? 0 : 1) - QF) * Math.min(1, fdt * 1.6); A *= QF;
     if (A < .01) { LAST = null; return }
     g.save(); g.globalAlpha = A; g.lineCap = 'round';
     /* the station ribs: each ring in two halves, one per station, in its colour, a small gap where they meet */
-    for (const s of S) { const on = s.k === here, h = hot && hot.k === s.k, c = col(s.k);
+    for (const s of S) { if (only && s.k !== only) continue; const on = s.k === here, h = hot && hot.k === s.k, c = col(s.k);
       if (!s.n) { arc(s.d, 0, TAU, TS.rgba(c || '#ffffff', on || h ? .9 : .55), on ? 1.6 : 1); continue }
       const lo = s.side < 0 ? Math.PI / 2 + .05 : -Math.PI / 2 + .05; arc(s.d, lo, lo + Math.PI - .1, TS.rgba(c || '#ffffff', on || h ? .85 : .45), on ? 1.6 : 1) }
     /* Union Sq: the hours of the world clock, and the tram going round the square, faster on the beat */
     const core = S.find(s => !s.n), cc = core && mid(core.d);
-    if (P.club && core && cc) { const n = P.club.length, out = (p, l) => { const dx = p[0] - cc[0], dy = p[1] - cc[1], m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * l, p[1] + dy / m * l] }; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.beginPath();
+    if (P.club && core && cc && (!only || only === 'club')) { const n = P.club.length, out = (p, l) => { const dx = p[0] - cc[0], dy = p[1] - cc[1], m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * l, p[1] + dy / m * l] }; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.beginPath();
       for (let j = 0; j < n; j++) { const p = dot(core.d, -Math.PI / 2 + j * TAU / n); if (!p) continue; const q = out(p, 9); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]) } g.stroke();
       const a = calm ? -Math.PI / 2 : -Math.PI / 2 + t * TAU / 30, p = dot(core.d, a); if (p) { const q = out(p, 5); g.beginPath(); g.arc(q[0], q[1], 2.4 + 1.6 * bz, 0, TAU); g.fillStyle = rgb(col('club'), .95); g.fill() } }
     /* the legend: from what is fresh out of the press to what you have dug up in your own lab */
-    { const y = F.fy - 12, fz = W < 700 ? 10.5 : 11.5; g.font = `${fz}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,236,190,.6)'; g.fillText('\u2190 fresh out of the press', 16, y); g.textAlign = 'right'; g.fillStyle = 'rgba(190,205,255,.6)'; g.fillText('dug up in your lab \u2192', W - 16, y) }
+    if (!only) { const y = F.fy - 12, fz = W < 700 ? 10.5 : 11.5; g.font = `${fz}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,236,190,.6)'; g.fillText('\u2190 fresh out of the press', 16, y); g.textAlign = 'right'; g.fillStyle = 'rgba(190,205,255,.6)'; g.fillText('dug up in your lab \u2192', W - 16, y) }
     g.textBaseline = 'middle';
     for (const s of S) {
+      if (only && s.k !== only) { s.pl = null; continue }
       if (s.n) { const p = dot(s.d, s.a); if (!p) continue; s.x = p[0]; s.y = p[1] }
       if (!s.n) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 46); hz.addColorStop(0, TS.rgba(bg, .75)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 46, s.y - 46, 92, 92) }
       if (ride) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 58); hz.addColorStop(0, TS.rgba(bg, .5)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 58, s.y - 58, 116, 116) }   /* in the Ride the stations stay over the platform and darken it a little round them */
-      const on = s.k === here, h = hot && hot.k === s.k, been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
+      const on = s.k === here, h = (hot && hot.k === s.k) || (only && s.k === only), been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
       if (s.n) { const cs = col(s.k) || '#ffffff', r = 5.5 + (h ? 1 : 0); g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fillStyle = on || h ? cs : '#111'; g.fill(); g.strokeStyle = TS.rgba(cs, been || on ? 1 : .5); g.lineWidth = 1; g.stroke() }   /* the dot of the line at the top: dark, ringed in the station's colour, filled where you are */
       /* the name sits outside its rib, away from the middle */
       const ox = Math.cos(s.a), oy = Math.sin(s.a), lx = s.n ? s.x + ox * 14 : s.x; let ly = s.n ? s.y + oy * 14 + (Math.abs(oy) < .3 ? -14 : 0) : s.y; if (ly > F.fy - 22) ly = s.y - 16; /* never on the controls */
