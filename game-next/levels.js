@@ -34,7 +34,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
      right (the dark pole); the nearest ring is the start and the end, Arrivals (just out of the press) and Deepot (what you dug yourself) */
   const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, TILT = [0, 0, -.22, .2];
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
-  const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of ['#player', '#sleeve']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
+  const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
   const where = () => { const W = innerWidth, H = innerHeight, f = $('footer'), fy = f ? f.getBoundingClientRect().top : H * .7, k = box();
     let cx = W / 2, cy = H * (W < 700 ? .34 : .38), r0 = Math.min(W * .16, H * .12);
     if (k) { cx = (k.l + k.r) / 2; cy = (k.t + k.b) / 2; r0 = Math.hypot((k.r - k.l) / 2, (k.b - k.t) / 2 / .82) + 18 }
@@ -43,9 +43,9 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     return [...SIX, 'taste'].map(key => { const [n, side] = RING[key], a = n ? (side < 0 ? Math.PI - TILT[n] : TILT[n]) : Math.PI / 2, rr = rad[n]; let x = n ? cx + Math.cos(a) * rr : mid.x, y = n ? cy + Math.sin(a) * rr * .82 : mid.y; x = Math.max(56, Math.min(W - 56, x)); y = Math.max(70, Math.min(fy - 24, y)); return { k: key, n, side, rr, x, y, a } }).map(q => Object.assign(q, { cx, cy, R, rad, fy })) };
   const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
   function draw() {
-    requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d } g.setTransform(d, 0, 0, d, 0, 0);
+    requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d } const o = cv.getBoundingClientRect(), sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
     const t = (performance.now() - t0) / 1000, S = where(), { cx, cy, R } = S[0], C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee';
-    g.fillStyle = '#070708'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#070708'; g.fillRect(o.left, o.top, o.width, o.height);
     /* the tunnel: rings that come towards you, slowly */
     g.lineWidth = 1; for (let i = 0; i < 14; i++) { const u = ((i + t * .08) % 14) / 14, r = 20 + Math.pow(u, 2.2) * Math.hypot(W, H) * .7, al = .04 + .05 * (1 - u); g.strokeStyle = `rgba(255,255,255,${al})`; g.beginPath(); g.ellipse(cx, cy, r, r * .82, 0, 0, TAU); g.stroke();
       /* the dark pole, to the right: ribs like vertebrae of an old machine; the light pole, to the left: small lights over the water */
