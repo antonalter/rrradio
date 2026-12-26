@@ -65,7 +65,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     return L.map((id, j) => { const a = a0 + j * step; return { id, a, x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r * F.ky } }) };
   function draw() {
     requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d } const o = cv.getBoundingClientRect(), sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
-    const t = (performance.now() - t0) / 1000, S = where(), F = S[0], { ky, ribs, r0 } = F, C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee', Q = window.RRPulse || {}, spec = Q.spec || [], bz = Q.bass || 0;
+    const t = (performance.now() - t0) / 1000, S = where(), F = S[0], dev = /lvhot=(\w+)/.exec(location.hash); if (dev && !hot) hot = S.find(s => s.k === dev[1]) || null; /* #lvhot=tube shows a station's places, for checking without a mouse */
+    const { ky, ribs, r0 } = F, C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee', Q = window.RRPulse || {}, spec = Q.spec || [], bz = Q.bass || 0;
     g.fillStyle = '#070708'; g.fillRect(o.left, o.top, o.width, o.height);
     const core = ribs[0], gl = g.createRadialGradient(core.x, core.y, r0 * .4, core.x, core.y, r0 * 2.4); gl.addColorStop(0, `rgba(255,255,255,${.07 + .07 * bz})`); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(o.left, o.top, o.width, o.height);
     /* a rib is a ring of the tunnel: one line that kinks where a band is loud, as in the ride */
