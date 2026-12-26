@@ -11,7 +11,7 @@
    them. Nothing floats: all of it stands on the floor, where there is floor. Called once by rrsites.js while a room is built, after around.js. */
 (function () {
   'use strict';
-  const RS = window.RRSites; if (!RS) return; const S = Math.sin, K = Math.cos, PI = Math.PI, m = (...a) => RS.tools.m(...a), N = 14;
+  const RS = window.RRSites; if (!RS) return; const S = Math.sin, K = Math.cos, PI = Math.PI, TAU = PI * 2, m = (...a) => RS.tools.m(...a), N = 14;
   const hash = s => { let n = 7; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) % 999983; return n }, hold = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* is this box of space free of the room? x, z: middle; hw, hd: half sizes; y0 … y1: height. Floors (all below 3 cm) and light (beams, haze) do not count */
@@ -78,6 +78,21 @@
     /* a black slab standing on the floor, the screen in its face, a thin line of light at its foot: for the dark rooms of the clock (code, the micro sounds) */
     slab: (k, z, y, hm, c) => { const w = hm * 16 / 9, top = y + hm / 2 + .22; k.box(0, 0, z + .06, w + .3, top, .12, m('K', .1)); k.box(0, 0, z - .01, w + .3, .02, .02, m('X', 1, 1)); k.glow(0, .05, z - .1, 1.4, .5, 'X');
       k.quad([-w / 2 - .02, y - hm / 2 - .02, z - .002], [w / 2 + .02, y - hm / 2 - .02, z - .002], [w / 2 + .02, y + hm / 2 + .02, z - .002], [-w / 2 - .02, y + hm / 2 + .02, z - .002], m('X', .4, .5)); return { w, h: hm, frame: null } },
+    /* the baggage belt: a round carousel in front, the belt's monitor behind it (the player goes there); on the belt bags from everywhere go round,
+       some of them funny but kind: a double bass case, a cat carrier, a box from grandma tied with string, a surfboard, a crate of mangoes */
+    belt: (k, z, y, hm, c) => { const R = 1.55, cz = z - 2.3, sc = HERO.monitor(k, z, y, hm, c); const n0 = k.words.length; k.word('BELT 3 · ALL FLIGHTS', 0, y + hm / 2 + .11, z - .045, .06, 'F', .9);
+      k.lathe(0, cz, [[0, 0], [R + .25, 0], [R + .25, .38], [R + .05, .42], [0, .42]], m('F', .3), 40); const wc = k.w([0, 0, cz]), spin = k.go.turn(wc[0], wc[2], .16), on = (p, l = .6, e = 0) => m(p, l, e, -1, spin);
+      k.lathe(0, cz, [[R - .45, .43], [R + .2, .43]], on('K', .45), 40); k.lathe(0, cz, [[.0, .43], [.5, .43], [.5, .9], [.0, .9]], m('F', .22), 24);
+      const things = [['case', 'X'], ['suit', 'C'], ['cat', 'F'], ['suit', 'K'], ['box', 'T'], ['surf', 'X'], ['suit', 'X'], ['mango', 'C'], ['bag', 'F'], ['suit', 'C']];
+      things.forEach(([w, cc], i) => { const a = i / things.length * TAU, x = Math.sin(a) * (R - .12), zz = cz + Math.cos(a) * (R - .12), yaw = a + PI / 2; k.at(x, .44, zz, yaw, () => {
+        if (w === 'suit') { k.box(0, 0, 0, .5, .2, .34, on(cc, .55)); k.box(-.06, .2, 0, .14, .01, .06, on('F', .9)); k.box(.12, .2, .06, .1, .006, .08, on('CXK'[i % 3], .9, .3)) }
+        else if (w === 'case') { k.box(0, 0, 0, .3, .16, 1.05, on('K', .4)); k.box(0, .02, .32, .42, .14, .34, on('K', .4)) }
+        else if (w === 'cat') { k.box(0, 0, 0, .44, .32, .3, on('F', .7)); for (let j = 0; j < 4; j++) k.box(-.15 + j * .1, .05, -.152, .015, .22, .01, on('K', .2)); k.ball(0, .14, -.12, .06, on('X', .8, .6), 8) }
+        else if (w === 'box') { k.box(0, 0, 0, .4, .3, .4, on('T', .7)); k.box(0, .3, 0, .41, .012, .02, on('F', .9)); k.box(0, .3, 0, .02, .012, .41, on('F', .9)) }
+        else if (w === 'surf') k.box(0, 0, 0, .34, .06, 1.15, on(cc, .8, .2));
+        else if (w === 'mango') { k.box(0, 0, 0, .44, .22, .3, on('T', .5)); for (let j = 0; j < 3; j++) k.ball(-.12 + j * .12, .26, 0, .07, on('C', .9, .2), 8) }
+        else k.box(0, 0, 0, .46, .26, .22, on(cc, .5)) }) });
+      return sc },
     tv: (k, z, y, hm, c) => { const w = hm * 16 / 9, ch = y - hm / 2 - .06; k.box(0, 0, z + .05, w + .3, ch, .45, m('F', .2)); for (const x of [-(w + .3) / 4, (w + .3) / 4]) k.box(x, .06, z - .175, (w + .3) / 2 - .06, ch - .12, .01, m('K', .3)); k.box(0, ch, z + .05, .3, .06, .2, m('F', .15));
       k.at(-w / 2 - .05, ch, z, 0, () => T.plant(k)); k.at(w / 2 - .2, ch, z + .05, 0, () => T.books(k)); k.at(0, 0, z - 2.1, PI, () => T.sofa(k, c)); return { w, h: hm, frame: [m('F', .08), .03] } },
     monitor: (k, z, y, hm, c) => { const w = hm * 16 / 9; k.rod([0, 0, z + .08], [0, y + hm / 2, z + .08], .05, m('F', .35), 8); k.disc(0, .01, z + .08, .3, m('F', .25)); k.box(0, y + hm / 2 + .04, z + .02, w + .14, .14, .1, m(c, .8, .5)); const n = k.words.length; k.word('DEPARTURES', 0, y + hm / 2 + .11, z - .04, .07, 'F', .9); if (k.words[n]) k.words[n][5] = z;
@@ -89,8 +104,8 @@
   };
   /* which rooms have an arrival, and which kind, and how high its screen is */
   const ARRIVE = [[/^club\/(mirror|flat|jacks|silvercity|dungeon|laundry|hangar|sub|press|wire|lens|echo|kiosk)$/, 'booth', 1.3], [/^clock\/(film|archive)$/, 'cinema', 1.5], [/^clock\/(terminal|micro)$/, 'slab', 1.1], [/^taste\/(soul|velvet|midnight|lofi|loft|turntable|nightcar|glass|aurora|sugar)$/, 'tv', 1.0],
-    [/^fresh\/(gate-[abcd]|transit|layover|cabin|window|customs)$/, 'monitor', .78], [/^cellar\/(tape|control|relay|fuse|nightshift|shaft|bench)$/, 'crt', .95]];
-  const SIZE = { booth: [3.3, 1.6], cinema: [3.4, .9], slab: [2.4, .5], tv: [2.4, 2.8], monitor: [1.8, .8], crt: [2.0, 2.2] };   /* [width, depth] that the arrival needs */
+    [/^fresh\/gate-d$/, 'belt', 1.4], [/^fresh\/(gate-[abc]|transit|layover|cabin|window|customs)$/, 'monitor', .78], [/^cellar\/(tape|control|relay|fuse|nightshift|shaft|bench)$/, 'crt', .95]];
+  const SIZE = { booth: [3.3, 1.6], cinema: [3.4, .9], slab: [2.4, .5], tv: [2.4, 2.8], monitor: [1.8, .8], belt: [3.7, 4.9], crt: [2.0, 2.2] };   /* [width, depth] that the arrival needs */
 
   /* ---- what the way in passes, what lines its floor, and the corners of life round the deep point ---- */
   const PASS = { club: 'wedge', global: 'crates', clock: 'books', cellar: 'chair', tube: 'lantern', fresh: 'suitcase', taste: 'crates' };
@@ -105,10 +120,12 @@
     taste: [k => { T.armchair(k, 'K'); k.at(-.7, 0, .1, .2, () => T.crates(k, 2)) }, k => { T.table(k, .45, .8); T.bottle(k, -.15, .45, .05, 'X'); T.glass(k, .12, .45, -.1, 'C'); k.at(.7, 0, 0, -.5, () => T.lamp(k)) }]
   };
 
+  const OUT = {}; RS.outdoor = id => id in OUT ? OUT[id] : null;
   const TONE = { 'club/silvercity': [3, 2] }, SCREENS = {}, SKIP = /^fresh\/(layover|transit)$/;   /* the layover has its own departures board at the end, the transit an escalator over the arrival: nothing goes there */
   /* screens the rooms already have (rrsites_clock.js): middle, width, height of the 16:9 part of them */
   const OWN = { 'clock/film': { c: [0, 4.35, 25.79], w: 9.4, h: 5.29 }, 'clock/terminal': { c: [0, 1.43, 9.22], w: 1.36, h: .77 } };
   function props(k, key, seam, bx, o) {
+    if (o) OUT[key] = !!(o.sky || o.moon || o.open);   /* open to the sky: sky.js shows sun, moon and weather there */
     if (!bx || !k || typeof k.box !== 'function') return; const st = key.split('/')[0]; if (!PASS[st]) return;
     /* Silvercity is a tower of glass and silver: the red of Union Sq in its lit windows flooded the picture (Anton, 26.12), so they shine silver */
     const tone = TONE[key]; if (tone) for (const F of [k.f, k.air]) for (let i = 6; i < F.length; i += N) if (F[i] === tone[0]) F[i] = tone[1];
@@ -130,7 +147,8 @@
       if (back > 1.4 && W / 2 < bx.x - .2 && z <= deep + back && ok(z) && fine && !SKIP.test(key)) {
         const y = kind === 'cinema' ? Math.max(eye, .95 + hm / 2) : eye, lv = level(k, 0, z, W / 2, Dp / 2), g = lv || 0; let sc = null; if (lv != null) k.at(0, g, 0, 0, () => { sc = HERO[kind](k, z, y - g, hm, c, z0 + .6) }); if (sc) { hero = { z };
         if (sc.frame) { const [M, t] = sc.frame; k.box(0, y - sc.h / 2 - t, z + .03, sc.w + 2 * t, sc.h + 2 * t, .06, M) } k.quad([-sc.w / 2, y - sc.h / 2, z - .005], [sc.w / 2, y - sc.h / 2, z - .005], [sc.w / 2, y + sc.h / 2, z - .005], [-sc.w / 2, y + sc.h / 2, z - .005], m('K', .04, .15));
-        SCREENS[key] = { c: [0, y, z - .006], w: sc.w, h: sc.h, deep, kind } } } }
+        SCREENS[key] = { c: [0, y, z - .006], w: sc.w, h: sc.h, deep, kind };
+        if (kind === 'belt' && o) { const cz = z - 2.3; o.men = (o.men || []).concat([['amma', 'wait2', -2.2, cz - .3, .9], ['lin', 'look', 2.1, cz + .2, -1.2], ['kwame', 'wait2', -1.4, cz - 2, .4], ['teo', 'nod', 1.6, cz - 1.8, -.5]]) } } } }
     /* 1. the way in: one thing the camera passes close by, low, at the edge of the frame; and lights on the floor to where it goes */
     const side = h % 2 ? 1 : -1, pz = z0 + 1.6 + R() * 1.2, p = PASS[st];
     put(side * (.95 + .2 * R()), pz, .32, .3, 1.2, side * (.4 + .3 * R()), () => { if (p === 'chair') T.chair(k, 'F'); else if (p === 'crates') T.crates(k, 2); else if (p === 'books') { T.table(k, .5, .5); k.at(0, .5, 0, .4, () => T.books(k)) } else T[p](k, 'K') });
