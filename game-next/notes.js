@@ -7,7 +7,7 @@
 (async () => {
   'use strict';
   const $ = s => document.querySelector(s), NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse', taste: 'Deepot' };
-  const TX = await fetch('../game-next/places.json?v=27').then(r => r.json()).catch(() => ({}));
+  const TX = await fetch('../game-next/places.json?v=31').then(r => r.json()).catch(() => ({}));
   window.RRPlaceTags = Object.fromEntries(Object.entries(TX).filter(([k, v]) => v && v.tags).map(([k, v]) => [k, v.tags]));
   const get = k => { try { return localStorage.getItem(k) } catch (e) { return null } }, put = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { } };
   let lang = get('rr-live-lang') || (/^ru|^uk|^be/i.test(navigator.language || '') ? 'ru' : 'en');
