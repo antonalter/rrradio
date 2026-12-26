@@ -34,10 +34,10 @@ body.atdf #df{display:block}body.lv1 #df,body.lv2 #df{display:none!important}
 #df .pile i:nth-child(1){transform:translate(8px,8px) rotate(4deg);filter:brightness(.55)}#df .pile i:nth-child(2){transform:translate(4px,4px) rotate(-3deg);filter:brightness(.75)}
 #df .pile.go i:last-child{animation:dfflip .35s ease}@keyframes dfflip{from{transform:translateY(-30px) rotate(-8deg);opacity:0}}
 #df small{display:block;margin:10px 0 0;color:var(--soft,#aaa);font-size:12px;max-width:260px;text-shadow:0 1px 6px #000}
-#dfbig{position:fixed;left:50%;top:44%;z-index:8;transform:translate(-50%,-50%);display:none;width:min(52vmin,380px);padding:0;background:none;text-align:left}
+#dfbig{position:fixed;left:calc(130px + env(safe-area-inset-left));top:calc(220px + env(safe-area-inset-top));z-index:8;display:none;width:min(36vmin,300px);padding:0;background:none;text-align:left}
 #dfbig.on{display:block}#dfbig img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;box-shadow:0 20px 70px #000d,0 0 0 1px #ffffff26}
 #dfbig b{display:block;margin-top:12px;font-size:18px;color:var(--ink,#eee)}#dfbig span{display:block;color:var(--soft,#aaa);font-size:14px}#dfbig em{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--ring,#fc0)}
-@media(max-width:699px){#df{top:calc(150px + env(safe-area-inset-top))}#df .c{width:48px;height:48px}#df .shelf{gap:7px}#df .pile{width:64px;height:64px}}`;
+@media(max-width:699px){#dfbig{left:16px;top:calc(220px + env(safe-area-inset-top));width:46vw}#df{top:calc(150px + env(safe-area-inset-top))}#df .c{width:48px;height:48px}#df .shelf{gap:7px}#df .pile{width:64px;height:64px}}`;
   document.head.append(css);
   const box = document.createElement('div'); box.id = 'df'; box.setAttribute('aria-label', 'Duty Free shelves'); document.body.append(box);
   const big = document.createElement('button'); big.id = 'dfbig'; big.innerHTML = '<img alt=""><b></b><span></span><em>Tap again to hear it</em>'; document.body.append(big);
