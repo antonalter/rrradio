@@ -12,7 +12,7 @@
   root.RRStage = function (o) {
     const cv = o.canvas, x = cv.getContext('2d'), S = root.RRScene, PITCH = S.PITCH, slots = new Map();
     const PL = new RRPlaces({ bg: '#000', fg: '#fff', col: o.col, keep: 2 }), SC = new S({ colour: true, places: PL, name: k => sign(k), col: o.col, num: k => o.line.indexOf(k) + 1, lv: o.lv, nextName: k => o.name(o.line[(o.line.indexOf(k) + 1) % 7]), ticker: o.words });
-    let W = 0, H = 0, DPR = 1, sharp = 1, cost = 16, eased = 0, here = null, micro = null, trip = null, org = 0, pos = 0, posV = 0, ci = 0, creep = 0, inside = 0, stood = 0, front = 0, pan = 0, look = 0, last = 0, folk = null, asked = 0, q = {};
+    let axm = 0, axl = null, W = 0, H = 0, DPR = 1, sharp = 1, cost = 16, eased = 0, here = null, micro = null, trip = null, org = 0, pos = 0, posV = 0, ci = 0, creep = 0, inside = 0, stood = 0, front = 0, pan = 0, look = 0, last = 0, folk = null, asked = 0, q = {};
     const sign = k => { const p = micro && micro.split('/')[0] === k && RRGrow.place(micro); return p ? p.name : o.name(k) };
     function size() { const r = o.stage.getBoundingClientRect(); DPR = Math.max(1, Math.min(o.lite ? 1.6 : 2, devicePixelRatio || 1) * sharp); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0) }
 
@@ -82,7 +82,10 @@
     const goal = now => q.inside && !trip && now - stood > D.stand * 1000 ? 1 : 0;
     function draw(now, query) {
       q = query; const r = o.stage.getBoundingClientRect(); if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) size(); if (!W || !H) return;
-      const gap = now - last, dt = Math.min(.15, gap / 1000), t = now / 1000, port = W < H * 1.2, gaze = port ? .05 : .24; last = now;
+      const gap = now - last, dt = Math.min(.15, gap / 1000), t = now / 1000, port = W < H * 1.2; last = now;
+      /* v32 (Anton, 26 Dec): in the Ride the camera is the Player's, looking straight down the tunnel at the record (q.axis: its vanishing point and
+         focal length on the page); the platform comes into the picture from the right. Going to the City it turns to the side again, smoothly */
+      if (q.axis) axl = q.axis; const at = q.axis ? 1 : 0; axm += (at - axm) * Math.min(1, dt * 2.4); if (Math.abs(axm - at) < .003) axm = at; const am = axl ? axm * axm * (3 - 2 * axm) : 0, gaze = (port ? .05 : .24) * (1 - am);
       SC.o.fg = PL.o.fg = q.fg; SC.o.bg = PL.o.bg = q.bg; people(now); if (folk && folk.up) beat(now);
       /* a new station: back into the train if you were outside, then the tunnel. Another small place of the same one: from here on */
       const to = q.ride || q.k; if (!here) { here = q.k; micro = q.micro }
@@ -100,22 +103,23 @@
       }
       if (trip && trip.on) { if (trip.hall && now - trip.t0 > D.ride * 500) { trip.hall = false; enter('yard', false, trip.from) } if (pass && !pass.foot && pass.age < pass.dur - HOP) trip.t0 = now - D.ride * 500 }   /* the tunnel waits while the train is in the hall */
       front = clamp(front + (q.open ? 1 : -1) * dt / (calm ? .01 : .55));
-      const f = port ? W * .78 : Math.min(W * .55, H * .92), mine = { k: here, z: org + S.REST.z + pos * PITCH + creep * .8, pos, slots: shown() }; let cam, zs, rows, vel = Math.abs(posV) * PITCH * .4;
+      const f0 = port ? W * .78 : Math.min(W * .55, H * .92), f = am ? f0 + (axl.f - f0) * am : f0, snapz = am ? (Math.round((org + S.REST.z) / .6) * .6 - (org + S.REST.z)) * am - creep * am : 0, mine = { k: here, z: org + S.REST.z + pos * PITCH + creep * .8, pos, slots: shown() }; let cam, zs, rows, vel = Math.abs(posV) * PITCH * .4;
       if (trip && trip.on) {
         const u = clamp((now - trip.t0) / 1000 / (calm ? .4 : D.ride)), l = S.leave(u, trip.V, gaze); cam = l.cam; vel = l.vel; rows = [trip.old, mine];
         zs = [{ z: trip.org, k: trip.from, a: -Infinity, b: trip.V + l.end - trip.org }, { z: org, k: here, a: -S.ZONE, b: Infinity, label: true }]; if (u >= 1) { trip = null; stood = now; pan = 0 }
-      } else { S.track({ v: org, b: 0 }); const gate = org + Math.round(pos) * PITCH; cam = S.step(S.rest(org + pos * PITCH + creep, gaze + (calm ? 0 : Math.sin(t * .6) * .01)), gate, inside); zs = [{ z: org, k: here, a: -Infinity, b: Infinity, gate }]; rows = [way.a >= 1 && way.k === here ? Object.assign({}, mine, { slots: [] }) : mine] }
+      } else { S.track({ v: org, b: 0 }); const gate = org + Math.round(pos) * PITCH; cam = S.step(S.rest(org + pos * PITCH + creep + snapz, gaze + (calm ? 0 : Math.sin(t * .6) * .01 * (1 - am))), gate, inside); zs = [{ z: org, k: here, a: -Infinity, b: Infinity, gate }]; rows = [way.a >= 1 && way.k === here ? Object.assign({}, mine, { slots: [] }) : mine] }
       const lim = PL.reach(W, S.full(W, H).h), home = RRPlaces.PLACES[here].look || 0; pan = clamp(pan, -lim - home, lim - home); if (!(pass && pass.foot && pass.age < pass.dur - HOP)) travel(dt, inside > .985 && g1 === 1, t);
       look += (clamp(pan + (calm ? 0 : Math.sin(t * .11) * .05), -lim - home, lim - home) - look) * Math.min(1, dt * 6);
       x.fillStyle = q.bg; x.fillRect(0, 0, W, H);
-      if (!over()) SC.draw(x, { vpx: W / 2, vpy: H * .5, f, cam, gaze, bz: q.bass, spec: q.spec, acc: o.col(here), zs, rows, vel, gain: 1, layers: q.layers ? { glow: .5, op: 1, dust: 1 } : {}, tone: q.tone, inside, look, prog: clamp(q.prog), ride, low: sm(clamp(way.a)), whole: way.a >= 1 && way.k === here, front: sm(front), size: Math.min(W * .74, (H - 28) * .94) });
+      const r0 = o.stage.getBoundingClientRect(), vpx = am ? W / 2 + (axl.vx - r0.left - W / 2) * am : W / 2, vpy = am ? H * .5 + (axl.vy - r0.top - H * .5) * am : H * .5;
+      if (!over()) SC.draw(x, { vpx, vpy, f, cam, gaze, bz: q.bass, spec: q.spec, acc: o.col(here), zs, rows, vel, gain: 1, layers: q.layers ? { glow: .5, op: 1, dust: 1 } : {}, tone: q.tone, inside, look, prog: clamp(q.prog), ride, low: sm(clamp(way.a)), whole: way.a >= 1 && way.k === here, front: sm(front), size: Math.min(W * .74, (H - 28) * .94) });
       passing(dt); api.hit = trip || pass || q.screen ? null : (SC.hits || []).find(h => h.i === ci) || null;
       /* a slow phone: first a coarser picture, then fewer people, then the flat figures. Never a jerky one */
       if (gap < 900 && !api.hold) { cost += (Math.min(gap, 200) - cost) * .05; if (cost > (o.lite ? 48 : 40)) { cost = 20; if (sharp > .5 && DPR > 1) { sharp *= .75; size() } else if (folk && folk.up && eased < 2) { if (++eased === 1) { folk.every = 29; folk.o.most = 24; folk.size = Math.min(folk.size, 1024) } else { folk.every = 46; folk.o.most = 18; folk.size = 768 } }   /* people never leave: they are drawn more rarely */ } }
     }
-    const api = { hold: false, draw, size, hit: null, SC,
+    const api = { hold: false, draw, size, hit: null, SC, out() { pass = null; inside = 0; pan = 0; look = 0 },   /* v32: straight onto the platform (the Ride) */
       land(id, soft) { const k = id.split('/')[0]; if (soft && W) { shot(); way.fade = 1 } if (here !== k) { here = k; org += S.GAP; clear() } micro = id; trip = pass = null; inside = 1; stood = -1e9; pan = 0; aim(); way.a = 1; way.z = way.to; way.v = 0; way.w = 60; way.in = way.pic ? 1 : 0; return !!way.pic }, pan: d => { pan -= d / S.full(W, H).h }, get inside() { return inside > .985 && !trip },
-      busy: now => !!trip || !!pass || Math.abs(ci - pos) > .002 || Math.abs(posV) > .002 || (front > 0 && front < 1) || !!q.open !== front > 0 || inside !== goal(now),
+      busy: now => (axm > 0 && axm < 1) || !!trip || !!pass || Math.abs(ci - pos) > .002 || Math.abs(posV) > .002 || (front > 0 && front < 1) || !!q.open !== front > 0 || inside !== goal(now),
       state: () => ({ here, micro, inside, trip: !!trip, way: pass && pass.drawn ? pass.kind : null, pic: !pass && way.in >= 1 ? way.pic.id : null, z: way.z, people: !!(folk && folk.up), sharp, eased, cost: Math.round(cost), slots: slots.size, pan }) };
     return api;
   };
