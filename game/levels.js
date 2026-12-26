@@ -10,7 +10,8 @@
   const $ = s => document.querySelector(s), B = document.body, TAU = Math.PI * 2, get = k => { try { return localStorage.getItem(k) } catch (e) { return null } }, put = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { } };
   const SIX = ['fresh', 'tube', 'global', 'club', 'clock', 'cellar'], HERE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
   let lv = +get('rr-level') || 3, P = {}, hot = null, over = null, cv, g, t0 = performance.now();
-  fetch(HERE + 'places.json').then(r => r.json()).then(j => { for (const id of Object.keys(j)) if (id.includes('/')) (P[id.split('/')[0]] = P[id.split('/')[0]] || []).push(id) }).catch(() => { });
+  /* only the places that are open in the game (tracks.json): places.json also holds the texts of the 104 small stations not open yet */
+  Promise.all([fetch(HERE + 'places.json').then(r => r.json()), fetch(HERE + 'tracks.json').then(r => r.json()).catch(() => null)]).then(([j, t]) => { for (const id of Object.keys(j)) if (id.includes('/') && (!t || t[id])) (P[id.split('/')[0]] = P[id.split('/')[0]] || []).push(id) }).catch(() => { });
 
   /* the switch: four small words at the top, under the line of stations */
   const nav = document.createElement('nav'); nav.id = 'lv'; nav.setAttribute('aria-label', 'How much of the city');
@@ -38,7 +39,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
   /* the bend of the track: the deeper a rib, the further it sits off the axis, as in the ride */
   const bend = (u, r0) => [Math.sin(u * 2.3 + .4) * .05 * r0 * (1 - u), Math.cos(u * 1.9) * .04 * r0 * (1 - u)];
-  const where = () => { const W = innerWidth, H = innerHeight, ph = W < 700, f = $('footer'), fy = f ? f.getBoundingClientRect().top : H * .7, k = box(), ky = ph ? 1.22 : .78;
+  const where = () => { const W = innerWidth, H = innerHeight, ph = W < 700, f = $('#track') || $('footer'), fy = f && f.getBoundingClientRect().height ? f.getBoundingClientRect().top : H * .7, k = box(), ky = ph ? 1.22 : .78;
     let cx = W / 2, cy = H * (ph ? .34 : .38), r0 = Math.min(W * .16, H * .12);
     if (k) { cx = (k.l + k.r) / 2; cy = (k.t + k.b) / 2; r0 = Math.hypot((k.r - k.l) / 2, (k.b - k.t) / 2 / ky) + 14 }
     /* a big player over the cover would blow the tunnel up past the screen: then the deepest rib goes round the cover alone, the player
