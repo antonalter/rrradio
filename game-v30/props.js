@@ -14,14 +14,30 @@
   const RS = window.RRSites; if (!RS) return; const S = Math.sin, K = Math.cos, PI = Math.PI, m = (...a) => RS.tools.m(...a), N = 14;
   const hash = s => { let n = 7; for (const c of String(s)) n = (n * 31 + c.charCodeAt(0)) % 999983; return n }, hold = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  /* is this box of space free of the room? x, z: middle; hw, hd: half sizes; y0 … y1: height. Floors (all below 3 cm) do not count */
+  /* is this box of space free of the room? x, z: middle; hw, hd: half sizes; y0 … y1: height. Floors (all below 3 cm) and light (beams, haze) do not count */
   function free(k, x, z, hw, hd, y0 = .03, y1 = 2) {
-    for (const F of [k.f, k.air]) for (let i = 0; i + 3 * N <= F.length; i += 3 * N) {
+    for (const F of [k.f]) for (let i = 0; i + 3 * N <= F.length; i += 3 * N) {
       let a = 1e9, b = -1e9, c = 1e9, d = -1e9, e = 1e9, f = -1e9; for (let j = 0; j < 3; j++) { const o = i + j * N, X = F[o], Y = F[o + 1], Z = F[o + 2]; if (X < a) a = X; if (X > b) b = X; if (Y < c) c = Y; if (Y > d) d = Y; if (Z < e) e = Z; if (Z > f) f = Z }
-      if (d < .03 || c > y1 || d < y0) continue; if (b < x - hw || a > x + hw || f < z - hd || e > z + hd) continue; return false;
+      if (d < .03 || c > y1 || d < y0 || d - c < .02 && d < .4) continue; if (b < x - hw || a > x + hw || f < z - hd || e > z + hd) continue; return false;
     } return true;
   }
-  RS.free = free;
+  /* the height of the floor at x, z: the highest flat thing below 40 cm under it (a stage, a dance floor), 0 for the floor itself */
+  function under(k, x, z) {
+    let top = 0; const F = k.f; for (let i = 0; i + 3 * N <= F.length; i += 3 * N) { const y = F[i + 1]; if (y < .03 || y > .4 || Math.abs(F[i + N + 1] - y) > .01 || Math.abs(F[i + 2 * N + 1] - y) > .01 || y <= top) continue;
+      const ax = F[i], az = F[i + 2], bx = F[i + N], bz = F[i + N + 2], cx = F[i + 2 * N], cz = F[i + 2 * N + 2], d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz), d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz), d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) top = y } return top;
+  }
+  /* one level under the whole footprint, or null where it stands on an edge */
+  function level(k, x, z, hw, hd) { const h = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => under(k, x + a * hw, z + b * hd)); return Math.max(...h) - Math.min(...h) > .03 ? null : h[0] }
+  /* does anything of the room stand between a and b? (a ray against its triangles, Möller–Trumbore) */
+  function seen(k, a, b) {
+    const F = k.f, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), u = d.map(v => v / L);
+    for (let i = 0; i + 3 * N <= F.length; i += 3 * N) { const p0 = [F[i], F[i + 1], F[i + 2]], e1 = [F[i + N] - p0[0], F[i + N + 1] - p0[1], F[i + N + 2] - p0[2]], e2 = [F[i + 2 * N] - p0[0], F[i + 2 * N + 1] - p0[1], F[i + 2 * N + 2] - p0[2]];
+      const h = [u[1] * e2[2] - u[2] * e2[1], u[2] * e2[0] - u[0] * e2[2], u[0] * e2[1] - u[1] * e2[0]], det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2]; if (Math.abs(det) < 1e-9) continue; const f = 1 / det, sv = [a[0] - p0[0], a[1] - p0[1], a[2] - p0[2]], U = f * (sv[0] * h[0] + sv[1] * h[1] + sv[2] * h[2]); if (U < 0 || U > 1) continue;
+      const q = [sv[1] * e1[2] - sv[2] * e1[1], sv[2] * e1[0] - sv[0] * e1[2], sv[0] * e1[1] - sv[1] * e1[0]], V = f * (u[0] * q[0] + u[1] * q[1] + u[2] * q[2]); if (V < 0 || U + V > 1) continue; const t = f * (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]); if (t > .05 && t < L - .05) return false }
+    return true;
+  }
+  RS.free = free; RS.level = level;
 
   /* ---- the things, each round its own foot, front to -z (towards the camera coming in) ---- */
   const legs = (k, w, d, h, M, r = .022) => { for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.rod([x * w / 2, 0, z * d / 2], [x * w / 2, h, z * d / 2], r, M, 5) };
@@ -59,16 +75,22 @@
       const px = 1.1, pz = at, py = 1.95; k.at(px, 0, pz, 0, () => { k.lathe(0, 0, [[0, 0], [.24, 0], [.03, .05], [.03, py - .05], [.2, py - .05], [.2, py], [0, py]], m('F', .3), 16); k.box(0, py, 0, .34, .2, .46, m('F', .2)); k.disc(0, py + .1, -.235, .07, m('X', 1, 1), 'z') }); k.glow(px, py + .1, pz - .3, 1.2, .4, 'X');
       const o = [px, py + .1, pz + .24]; for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) k.pane(o, [a[0] * w / 2, y + a[1] * hm / 2, z - .01], [b[0] * w / 2, y + b[1] * hm / 2, z - .01], o, .035, m('X', 1, 1));
       return { w, h: hm, frame: null } },
+    /* a black slab standing on the floor, the screen in its face, a thin line of light at its foot: for the dark rooms of the clock (code, the micro sounds) */
+    slab: (k, z, y, hm, c) => { const w = hm * 16 / 9, top = y + hm / 2 + .22; k.box(0, 0, z + .06, w + .3, top, .12, m('K', .1)); k.box(0, 0, z - .01, w + .3, .02, .02, m('X', 1, 1)); k.glow(0, .05, z - .1, 1.4, .5, 'X');
+      k.quad([-w / 2 - .02, y - hm / 2 - .02, z - .002], [w / 2 + .02, y - hm / 2 - .02, z - .002], [w / 2 + .02, y + hm / 2 + .02, z - .002], [-w / 2 - .02, y + hm / 2 + .02, z - .002], m('X', .4, .5)); return { w, h: hm, frame: null } },
     tv: (k, z, y, hm, c) => { const w = hm * 16 / 9, ch = y - hm / 2 - .06; k.box(0, 0, z + .05, w + .3, ch, .45, m('F', .2)); for (const x of [-(w + .3) / 4, (w + .3) / 4]) k.box(x, .06, z - .175, (w + .3) / 2 - .06, ch - .12, .01, m('K', .3)); k.box(0, ch, z + .05, .3, .06, .2, m('F', .15));
       k.at(-w / 2 - .05, ch, z, 0, () => T.plant(k)); k.at(w / 2 - .2, ch, z + .05, 0, () => T.books(k)); k.at(0, 0, z - 2.1, PI, () => T.sofa(k, c)); return { w, h: hm, frame: [m('F', .08), .03] } },
     monitor: (k, z, y, hm, c) => { const w = hm * 16 / 9; k.rod([0, 0, z + .08], [0, y + hm / 2, z + .08], .05, m('F', .35), 8); k.disc(0, .01, z + .08, .3, m('F', .25)); k.box(0, y + hm / 2 + .04, z + .02, w + .14, .14, .1, m(c, .8, .5)); const n = k.words.length; k.word('DEPARTURES', 0, y + hm / 2 + .11, z - .04, .07, 'F', .9); if (k.words[n]) k.words[n][5] = z;
       for (const [x, q] of [[-w / 2 - .5, 'C'], [w / 2 + .45, 'K']]) k.at(x, 0, z - .3, (x < 0 ? .4 : -.3), () => T.suitcase(k, q)); return { w, h: hm, frame: [m('F', .12), .06] } },
-    crt: (k, z, y, hm, c) => { const w = hm * 4 / 3; k.at(0, 0, z + .2, .05, () => T.crates(k, 2)); k.at(-.45, 0, z + .25, -.1, () => T.crates(k, 1)); const b = y - hm / 2 - .08; k.box(0, b, z + .2, w + .22, hm + .16, .55, m('F', .2)); k.at(0, 0, z - 1.25, PI + .15, () => T.chair(k, 'K')); return { w, h: hm, frame: null } }
+    /* a wall of old televisions, three by two, on crates, a chair turned to it: the player spans the six faces */
+    crt: (k, z, y, hm, c) => { const w = hm * 16 / 9, cw = w / 3, ch = hm / 2, b = y - hm / 2 - .06; k.box(0, 0, z + .3, w + .3, b, .62, m('F', .25)); for (let i = 0; i < 3; i++) k.box(-w / 3 + i * cw, 0, z + .3, cw - .04, .02, .6, m('K', .3));
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = -w / 3 + i * cw, yy = b + j * (ch + .06); k.box(x, yy, z + .28, cw + .05, ch + .06, .5 + .06 * ((i + j) % 2), m('F', .18 + .05 * ((i * 2 + j) % 3))); k.box(x + cw * .36, yy + .04, z + .02, .05, .02, .02, m('X', 1, 1, (i + j * 3) % 16)) }
+      k.at(.3, 0, z - 1.5, PI + .2, () => T.chair(k, 'K')); return { w, h: hm, frame: null } }
   };
   /* which rooms have an arrival, and which kind, and how high its screen is */
-  const ARRIVE = [[/^club\/(mirror|flat|jacks|silvercity|dungeon|laundry|hangar|sub|press|wire|lens|echo|kiosk)$/, 'booth', 1.3], [/^clock\/(film|archive|terminal|micro)$/, 'cinema', 1.5], [/^taste\/(soul|velvet|midnight|lofi|loft|turntable|nightcar|glass|aurora|sugar)$/, 'tv', 1.0],
-    [/^fresh\/(gate-[abcd]|transit|layover|cabin|window|customs)$/, 'monitor', .78], [/^cellar\/(tape|control|relay|fuse|nightshift|shaft|bench)$/, 'crt', .55]];
-  const SIZE = { booth: [3.3, 1.6], cinema: [3.4, .9], tv: [2.4, 2.8], monitor: [1.8, .8], crt: [1.3, 1.7] };   /* [width, depth] that the arrival needs */
+  const ARRIVE = [[/^club\/(mirror|flat|jacks|silvercity|dungeon|laundry|hangar|sub|press|wire|lens|echo|kiosk)$/, 'booth', 1.3], [/^clock\/(film|archive)$/, 'cinema', 1.5], [/^clock\/(terminal|micro)$/, 'slab', 1.1], [/^taste\/(soul|velvet|midnight|lofi|loft|turntable|nightcar|glass|aurora|sugar)$/, 'tv', 1.0],
+    [/^fresh\/(gate-[abcd]|transit|layover|cabin|window|customs)$/, 'monitor', .78], [/^cellar\/(tape|control|relay|fuse|nightshift|shaft|bench)$/, 'crt', .95]];
+  const SIZE = { booth: [3.3, 1.6], cinema: [3.4, .9], slab: [2.4, .5], tv: [2.4, 2.8], monitor: [1.8, .8], crt: [2.0, 2.2] };   /* [width, depth] that the arrival needs */
 
   /* ---- what the way in passes, what lines its floor, and the corners of life round the deep point ---- */
   const PASS = { club: 'wedge', global: 'crates', clock: 'books', cellar: 'chair', tube: 'lantern', fresh: 'suitcase', taste: 'crates' };
@@ -83,30 +105,43 @@
     taste: [k => { T.armchair(k, 'K'); k.at(-.7, 0, .1, .2, () => T.crates(k, 2)) }, k => { T.table(k, .45, .8); T.bottle(k, -.15, .45, .05, 'X'); T.glass(k, .12, .45, -.1, 'C'); k.at(.7, 0, 0, -.5, () => T.lamp(k)) }]
   };
 
-  const SCREENS = {};
+  const SCREENS = {}, SKIP = /^fresh\/(layover|transit)$/;   /* the layover has its own departures board at the end, the transit an escalator over the arrival: nothing goes there */
+  /* screens the rooms already have (rrsites_clock.js): middle, width, height of the 16:9 part of them */
+  const OWN = { 'clock/film': { c: [0, 4.35, 25.79], w: 9.4, h: 5.29 }, 'clock/terminal': { c: [0, 1.43, 9.22], w: 1.36, h: .77 } };
   function props(k, key, seam, bx, o) {
     if (!bx || !k || typeof k.box !== 'function') return; const st = key.split('/')[0]; if (!PASS[st]) return;
     let h = hash(key); const R = () => (h = h * 48271 % 2147483647) / 2147483647, fl = window.RRFolk && RRFolk.FLOOR && RRFolk.FLOOR[key];
     const floor = (x, z) => !fl || fl.some(f => x >= f[0] && x <= f[1] && z >= f[2] && z <= f[3]), inside = (x, z, hw, hd) => Math.abs(x) + hw < bx.x - .2 && z - hd > seam + .5 && z + hd < bx.b - .2;
-    const put = (x, z, hw, hd, hgt, yaw, f) => { if (!inside(x, z, hw, hd) || !floor(x - hw, z) || !floor(x + hw, z) || !free(k, x, z, hw, hd, .03, hgt)) return false; k.at(x, 0, z, yaw, f); return true };
+    const put = (x, z, hw, hd, hgt, yaw, f) => { if (!inside(x, z, hw, hd) || !floor(x - hw, z) || !floor(x + hw, z) || !free(k, x, z, hw, hd, .03, hgt)) return false; const g = level(k, x, z, hw, hd); if (g == null) return false; k.at(x, g, z, yaw, f); return true };
     /* the ride, in the measures cruise.js uses */
     const r = hold(bx.x * .34, 1, 3), z0 = seam + 1.3, deep = hold(Math.min(bx.b - r - 1.6, bx.mid + 1), z0 + 4, z0 + 19), eye = (o && o.cam && o.cam.y) || 1.6, c = 'XCK'[hash(key) % 3];
     const f = Math.min(innerWidth * .62, innerHeight * 1.15) || 800;
     /* 2. the arrival first: it is what the shot is for */
-    const A = ARRIVE.find(a => a[0].test(key)); let hero = null;
-    if (A && bx.x > 2.2) { const [, kind, hm0] = A, [W, Dp] = SIZE[kind], hm = kind === 'cinema' ? Math.min(hm0, (bx.x * 2 - .8) * 9 / 16) : hm0, want = hm * f / 300, back = bx.b - .4 - deep - Dp / 2, D = hold(want, 1.6, back), z = deep + D;
-      if (back > 1.4 && W / 2 < bx.x - .2 && floor(0, z) && free(k, 0, z - Dp / 2 + .2, W / 2, Dp / 2, .03, eye + hm / 2 + .6)) {
-        const y = kind === 'cinema' ? Math.max(eye, .95 + hm / 2) : eye, sc = HERO[kind](k, z, y, hm, c, z0 + .6); hero = { z };
+    const A = ARRIVE.find(a => a[0].test(key)); let hero = null; const own = OWN[key];
+    /* a room that was drawn with a screen of its own (the cinema, the terminal) keeps it: the player goes onto that, nothing is put in front of it */
+    if (own && own.c[2] > deep + 1.2) { SCREENS[key] = { c: own.c.slice(), w: own.w, h: own.h, deep, kind: 'own' }; hero = { z: own.c[2] } }
+    else if (A && bx.x > 2.2) { const [, kind, hm0] = A, [W, Dp] = SIZE[kind], hm = kind === 'cinema' ? Math.min(hm0, (bx.x * 2 - .8) * 9 / 16) : hm0, want = hm * f / 300, back = bx.b - .4 - deep - Dp / 2, D = hold(Math.max(want, Dp / 2 + Math.sqrt(Math.max(0, (r + .5) ** 2 - Math.max(0, r - W / 2) ** 2))), 1.6, back), ok = z => floor(0, z) && free(k, 0, z - Dp / 2 + .2, W / 2, Dp / 2, .03, eye + hm / 2 + .6);
+      /* where something already stands there (rows of seats, a bar), it goes further back, as far as the room allows */
+      let z = deep + D; while (z < deep + back && !ok(z)) z += .4;
+      /* it is only an arrival if the camera, stopped at the deep point, sees it whole and not from too close */
+      const yc = kind === 'cinema' ? Math.max(eye, .95 + hm / 2) : eye, sw = (kind === 'crt' ? hm * 16 / 9 : hm * 16 / 9) / 2, from = [0, eye, deep + .35], fine = z - deep - .35 >= Math.max(2.6, hm * f / 420) && seen(k, from, [0, yc, z - .05]) && [[-sw, -hm / 2], [sw, -hm / 2], [sw, hm / 2], [-sw, hm / 2]].filter(([x, y]) => seen(k, from, [x * .9, yc + y * .9, z - .05])).length >= 3;   /* a hoop or a beam across one corner frames it; more hides it */
+      if (back > 1.4 && W / 2 < bx.x - .2 && z <= deep + back && ok(z) && fine && !SKIP.test(key)) {
+        const y = kind === 'cinema' ? Math.max(eye, .95 + hm / 2) : eye, lv = level(k, 0, z, W / 2, Dp / 2), g = lv || 0; let sc = null; if (lv != null) k.at(0, g, 0, 0, () => { sc = HERO[kind](k, z, y - g, hm, c, z0 + .6) }); if (sc) { hero = { z };
         if (sc.frame) { const [M, t] = sc.frame; k.box(0, y - sc.h / 2 - t, z + .03, sc.w + 2 * t, sc.h + 2 * t, .06, M) } k.quad([-sc.w / 2, y - sc.h / 2, z - .005], [sc.w / 2, y - sc.h / 2, z - .005], [sc.w / 2, y + sc.h / 2, z - .005], [-sc.w / 2, y + sc.h / 2, z - .005], m('K', .04, .15));
-        SCREENS[key] = { c: [0, y, z - .006], w: sc.w, h: sc.h, deep, kind } } }
+        SCREENS[key] = { c: [0, y, z - .006], w: sc.w, h: sc.h, deep, kind } } } }
     /* 1. the way in: one thing the camera passes close by, low, at the edge of the frame; and lights on the floor to where it goes */
     const side = h % 2 ? 1 : -1, pz = z0 + 1.6 + R() * 1.2, p = PASS[st];
     put(side * (.95 + .2 * R()), pz, .32, .3, 1.2, side * (.4 + .3 * R()), () => { if (p === 'chair') T.chair(k, 'F'); else if (p === 'crates') T.crates(k, 2); else if (p === 'books') { T.table(k, .5, .5); k.at(0, .5, 0, .4, () => T.books(k)) } else T[p](k, 'K') });
-    const L = LINE[st]; if (L && (!fl || fl.length === 1)) { const end = hero ? hero.z - 1.4 : deep, x = Math.min(r * .75, bx.x - .6); for (const s of [-1, 1]) for (let z = z0 + .8; z < end; z += 1.15) if (floor(s * x, z) && inside(s * x, z, .06, .06) && free(k, s * x, z, .06, .06, .03, .2)) { const b = st === 'club' ? Math.floor(z) % 16 : -1; k.box(s * x, 0, z, .1, .025, .1, m(L[0], 1, 1, b)); k.glow(s * x, .05, z, .7, L[1] * 4, L[0], b) } }
+    const L = LINE[st]; if (L && (!fl || fl.length === 1)) { const end = hero ? hero.z - 1.4 : deep, x = Math.min(r * .75, bx.x - .6); for (const s of [-1, 1]) for (let z = z0 + .8; z < end; z += 1.15) if (floor(s * x, z) && inside(s * x, z, .06, .06) && free(k, s * x, z, .06, .06, .03, .2)) { const b = st === 'club' ? Math.floor(z) % 16 : -1; const g = under(k, s * x, z); k.box(s * x, g, z, .1, .025, .1, m(L[0], 1, 1, b)); k.glow(s * x, g + .05, z, .7, L[1] * 4, L[0], b) } }
     /* 3. the turn: corners of life round the deep point, at the sides, never on the way back to the door or in front of the arrival */
-    const nooks = NOOK[st] || [], ring = r + 1.7; let n = 0;
-    for (const a0 of [PI / 2 + .35, -PI / 2 - .35, PI / 2 - .5, -PI / 2 + .5]) { if (n >= Math.min(2, nooks.length)) break; const a = a0 + (R() - .5) * .3, x = S(a) * ring * (bx.x > 6 ? 1.2 : 1), z = deep + K(a) * ring; if (hero && z > hero.z - 2.6 && Math.abs(x) < 2.4) continue;
-      const build = nooks[(n + h) % nooks.length]; if (put(x, z, .75, .55, 1.6, Math.atan2(x, z - deep), () => build(k))) n++ }
+    /* the turn round the deep point (cruise.js lobe) is a circle of radius r beside the path, to one side or the other, the camera looking along it:
+       a quarter in, it stands at (±r, deep + r) and looks out to the side wall; three quarters in, at (±r, deep − r), looking across the path.
+       So a corner stands where each of those looks fall, about 5 m from the camera (nearer, its foot falls out of the frame), facing it; in a narrow room the camera only swings,
+       so two corners stand at the sides of the deep point, facing the middle */
+    const nooks = NOOK[st] || []; let n = 0; const spots = bx.x < 9 ? [[1, deep + .4, -PI / 2], [-1, deep - .3, PI / 2]].map(([s2, z, yaw]) => [s2 * Math.min(r * .95 + 1.4, bx.x - 1), z, yaw])
+      : [[r + 5, deep + r, -PI / 2], [-r - 5, deep + r, PI / 2], [r - 5, deep - r, PI / 2], [5 - r, deep - r, -PI / 2]].map(([x, z, yaw]) => [hold(x, -bx.x + 1, bx.x - 1), z, yaw]);
+    for (const [x, z, yaw] of spots) { if (n >= nooks.length * 2) break; if (hero && z > hero.z - 2.2 && Math.abs(x) < 2.4) continue;
+      const build = nooks[(n + h) % nooks.length]; if (put(x, z, .75, .55, 1.6, yaw, () => build(k))) n++ }
   }
   const before = RS.around; RS.around = function (k, key, z, box, o) { if (before) before.apply(this, arguments); try { props(k, key, z, box, o) } catch (e) { } };
   RS.props = { T, HERO, ARRIVE }; RS.screens = SCREENS;
