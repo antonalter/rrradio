@@ -45,7 +45,7 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
 #nav .menu button{display:block;width:100%;padding:7px 10px;border-radius:9px;text-align:left;background:none;color:${FG};font-size:13.5px}
 #nav .menu button:hover,#nav .menu button.on{background:#ffffff16}#nav .menu button small{display:block;color:#999;font-size:11.5px;margin-top:1px}
 #nav .tip{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 14px;border-radius:16px;background:#16161ae6;font-size:12.5px;color:#ccc;pointer-events:none;max-width:calc(100% - 140px);text-align:center}
-@media(max-width:699px){#nav .menu{left:12px!important;right:12px;top:auto!important;bottom:calc(80px + env(safe-area-inset-bottom));width:auto;max-height:46vh;overflow:auto}#nav .tip{display:none}}`;
+@media(max-width:699px){#nav .menu{left:10px!important;right:74px;top:auto!important;bottom:calc(18px + env(safe-area-inset-bottom));width:auto;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:6px;transform-origin:50% 100%}#nav .menu b,#nav .menu p{display:none}#nav .menu button{flex:0 0 auto;width:auto;max-width:62vw;scroll-snap-align:start;background:#ffffff0c;white-space:nowrap}#nav .menu button small{white-space:normal;max-width:52vw}#nav .tip{display:none}}`;
   document.head.append(css);
 
   /* ---------- 1. the line at the top: a station opens its places ---------- */
@@ -72,8 +72,8 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
   /* ---------- 2. the map in 3D ---------- */
   let box = null, cv = null, g = null, cam = null, fly = null, sel = null, hot = null, menu = null, dirty = true, raf = 0, W = 0, H = 0, D = 1, tip = null, crumb = null, cmp = null;
   /* the part of the screen the YouTube player leaves free: the map centres what it shows there */
-  const free = () => { const pl = $('#player'), b = pl && !pl.hidden && pl.getBoundingClientRect(); if (!b || !b.width) return [0, 0, W, H];
-    return [[0, 0, b.left - 10, H], [b.right + 10, 0, W, H], [0, b.bottom + 10, W, H], [0, 0, W, b.top - 10]].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0] };
+  const free = () => { const pl = $('#player'), b = pl && !pl.hidden && pl.getBoundingClientRect(), m = menu && W < 700 ? menu.getBoundingClientRect().top - 10 : H; if (!b || !b.width) return [0, 0, W, m];
+    return [[0, 0, b.left - 10, m], [b.right + 10, 0, W, m], [0, b.bottom + 10, W, m], [0, 0, W, Math.min(m, b.top - 10)]].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0] };
   const aim = (p, a, t, s) => { const f = free(), fx = (f[0] + f[2]) / 2, fy = (f[1] + f[3]) / 2, c = { x: p[0], y: p[1], a, t, s }, q = CITY.ground(c, W, H, W - fx, H - fy); return Object.assign(c, { x: q[0], y: q[1] }) };
   const WHOLE = () => { const f = free(), fw = f[2] - f[0], fh = f[3] - f[1]; return aim([0, 0], .35, .62, Math.min(fw / 2500, fh / (2900 * .62)) * .95) };
   const at = k => k.includes('/') ? CITY.lot(k).p : CITY.at(k);
@@ -134,7 +134,7 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
   const mark = () => menu && menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === hot));
   function crumbs() { crumb.textContent = ''; const add = (t, f) => { if (crumb.children.length) crumb.append(el('i', '', '›')); const b = el('button', '', t); b.onclick = f; crumb.append(b) };
     add('City', () => pick(null)); if (sel) add(name(home(sel)), () => pick(home(sel))); if (sel && sel.includes('/')) add(pname(sel), () => go(sel)) }
-  function pick(k) { sel = k; hot = null; if (menu) { menu.remove(); menu = null } flyTo(view(k)); if (k) openMenu(home(k)); crumbs(); dirty = true }
+  function pick(k) { sel = k; hot = null; if (menu) { menu.remove(); menu = null } if (k) openMenu(home(k)); flyTo(view(k)); crumbs(); dirty = true }
   function go(id) { sel = id; crumbs(); flyTo(view(id), 650); setTimeout(() => { close(); const c = C(); if (c) c.go(id) }, 700) }
 
   /* fingers, mouse and keys, as in a globe app */
