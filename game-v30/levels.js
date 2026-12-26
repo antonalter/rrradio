@@ -23,10 +23,10 @@
 body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
-body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve{transition:opacity .8s ease}body.lv1.lvgo #sleeve{transition:opacity .45s ease;opacity:0!important}body.lv1.lvin #sleeve{transition:none;opacity:0!important}
-body.lv1 #sleeve,body.lv2 #sleeve{left:50%!important;top:40%!important;width:min(26vmin,240px)!important;height:min(26vmin,240px)!important;transform:translate(-50%,-50%)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
+body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:0!important;visibility:hidden!important;transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1),visibility 0s .55s}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{opacity:1!important;visibility:visible!important;transform:translate(-50%,-50%) scale(1)!important;transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1)}
+body.lv1 #sleeve,body.lv2 #sleeve{left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%) scale(.6)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
-@media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}body.lv1 #sleeve,body.lv2 #sleeve{top:35%!important;width:38vw!important;height:38vw!important}}`;
+@media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}}`;
   document.head.append(st);
 
   /* level 1 (v32, after Anton, 26 Dec, 21:33): the Player is the ride's own tunnel, drawn by the same code (RRScene.tunnel) with the same
@@ -39,27 +39,26 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TS = window.RRScene, STEP = .6, R0 = (TS && TS.R0) || 1.25, sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) }, film = u => u * u * u * (u * (u * 6 - 15) + 10);
   const band = a => { const u = ((a / TAU) % 1 + 1) % 1, m = u < .5 ? u * 2 : (1 - u) * 2; return Math.min(31, Math.floor(m * 32)) };   /* as in rrscene: mirrored round the circle */
-  let T = null, Z1 = 0, M = null, LAST = null, AXV = null;
+  let T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '';
   const tun = () => T || (TS && (T = new TS({ colour: true, col: k => col(k) || '#efebe2', bg: '#070708', fg: '#efebe2' })));
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
-  const where = () => { const W = innerWidth, H = innerHeight, ph = W < 700, f = $('#track') || $('footer'), fy = f && f.getBoundingClientRect().height ? f.getBoundingClientRect().top : H * .7, k = box(), ky = 1;
-    let cx = W / 2, cy = H * (ph ? .34 : .38), r0 = Math.min(W * .16, H * .12);
-    if (k) { cx = (k.l + k.r) / 2; cy = (k.t + k.b) / 2; r0 = Math.hypot((k.r - k.l) / 2, (k.b - k.t) / 2 / ky) + 14 }
-    const cap = Math.min(W, H) * (ph ? .3 : .24), sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect();
-    if (r0 > cap && sc && sc.width > 40) { cx = (sc.left + sc.right) / 2; cy = (sc.top + sc.bottom) / 2; r0 = Math.min(cap, Math.hypot(sc.width / 2, sc.height / 2 / ky) + 14) } else r0 = Math.min(r0, cap);
-    /* where on its half a station sits, in degrees from the horizontal: ring 1 level, ring 2 up, ring 3 down */
-    const TILT = ph ? [0, 0, -52, 50] : [0, 0, -20, 13], rd = d => d * Math.PI / 180, down = Math.sin(rd(TILT[3])), wide = Math.cos(rd(TILT[3]));
-    let R = Math.min((W / 2 - (ph ? 70 : 130)) / wide, (fy - 34 - cy) / Math.max(.1, down * ky), r0 * (ph ? 3.2 : 4.2));
-    const up = Math.sin(rd(-TILT[2])) * ky, k2 = Math.pow(R / r0, 2 / 3); if (up > 0 && cy - r0 * k2 * up < 104) R = Math.min(R, r0 * Math.pow(Math.max(1.2, (cy - 104) / (r0 * up)), 1.5));
-    const L1 = W / 2 - (ph ? 46 : 120); if (r0 < L1) R = Math.min(R, r0 * Math.pow(L1 / r0, 3));
-    R = Math.max(r0 * 1.6, R);
+  const where = () => { const W = innerWidth, H = innerHeight, ph = W < 700, f = $('#track') || $('footer'), fy = f && f.getBoundingClientRect().height ? f.getBoundingClientRect().top : H * .7, ky = 1;
+    /* v32 (Anton, 26 Dec, 22:13): no cover in the middle; Union Sq is the middle, at the radius the cover had. The whole map stays well
+       inside the screen on every device: the names have room on both sides, nothing sits on an edge */
+    const top = ph ? 150 : 112, cx = W / 2, cy = top + (fy - top) * (ph ? .46 : .48);
+    const TILT = ph ? [0, 0, -50, 46] : [0, 0, -22, 16], rd = d => d * Math.PI / 180, mx = ph ? 74 : Math.min(190, W * .13);
+    const q0 = ph ? 2.7 : 3.4;
+    let R = Math.min(W / 2 - mx, (fy - 40 - cy) / Math.max(.2, Math.sin(rd(TILT[3]))), H * .62);
+    const up = R2 => cy - R2 / Math.pow(q0, 1 / 3) * Math.sin(rd(-TILT[2])) - 16;   /* ring 2 lies up: its names stay under the line of stations */
+    for (let i = 0; i < 20 && up(R) < top; i++) R *= .95;
+    R = Math.max(90, R); const r0 = Math.max(34, R / q0);
     /* the ribs of the ride's tunnel, one every STEP: the camera stands so that the nearest station rib is the outer ring and Union Sq's
        the one round the cover; the two between are the ribs nearest to an even spread */
     const q = R / r0, d3 = Math.max(2, Math.ceil(3 / (q - 1) - 1e-6)) * STEP, fl = R * d3 / R0, dep = [];
     dep[3] = d3; dep[0] = Math.max(d3 + 3 * STEP, Math.floor(d3 * q / STEP + 1e-6) * STEP);
     dep[2] = Math.min(dep[0] - 2 * STEP, Math.max(d3 + STEP, Math.round(d3 * Math.pow(q, 1 / 3) / STEP) * STEP)); dep[1] = Math.min(dep[0] - STEP, Math.max(dep[2] + STEP, Math.round(d3 * Math.pow(q, 2 / 3) / STEP) * STEP));
-    const ribs = dep.map(d => ({ x: cx, y: cy, r: fl * R0 / d, d })), mid = k ? { x: cx, y: k.b + 22 < fy - 30 ? k.b + 22 : k.t - 16 } : { x: cx, y: cy + r0 + 18 };
+    const ribs = dep.map(d => ({ x: cx, y: cy, r: fl * R0 / d, d })), mid = { x: cx, y: cy };
     return [...SIX, 'taste'].map(key => { const [n, side] = RING[key], d = TILT[n] * Math.PI / 180, a = n ? (side < 0 ? Math.PI - d : d) : -Math.PI / 2, b = ribs[n];
       const x = n ? b.x + Math.cos(a) * b.r : mid.x, y = n ? b.y + Math.sin(a) * b.r * ky : mid.y; return { k: key, n, side, rr: b.r, b, x, y, a, d: b.d } }).map(o => Object.assign(o, { cx, cy, R, r0, ribs, fy, ky, W, H, ph, f: fl })) };
   const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
@@ -84,7 +83,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     /* where the camera is: on the axis in the Player; on the way to or from the Ride it goes over to the stage's own camera */
     /* where the camera is: on the axis in the Player; in the Ride the stage's own camera looks down the same axis (RRLevels.axis), so the
        stations stay where they are and the platform comes into the picture from the right */
-    AXV = { vx: F.cx, vy: F.cy, f: F.f };
+    AXV = { vx: F.cx, vy: F.cy, f: F.f }; { const k = Math.round(F.cx) + ',' + Math.round(F.cy) + ',' + Math.round(F.ribs[0].r); if (k !== VK) { VK = k; B.style.setProperty('--lvx', Math.round(F.cx) + 'px'); B.style.setProperty('--lvy', Math.round(F.cy) + 'px'); B.style.setProperty('--lvs', Math.round(F.ribs[0].r * 1.9) + 'px') } }   /* where the cover comes forward: over Union Sq */
     const ride = lv === 2 || (M && /^(rin|rout|gone|come)$/.test(M.dir)); let A = 1, u = 1, TA = 1, pose = mine(F, t); if (M) u = Math.max(0, Math.min(1, (now - M.t0) / M.dur));
     if (M && M.dir === 'out') { pose = mix(pose, stage() || pose, film(u)); A = 1 - sm(0, .3, u) } else if (M && M.dir === 'in') { pose = mix(M.from || pose, pose, film(u)); A = sm(.55, 1, u) }
     else if (M && M.dir === 'rin') TA = 1 - sm(.25, .85, u); else if (M && M.dir === 'rout') TA = sm(0, .4, u);
@@ -132,10 +131,16 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   }
   requestAnimationFrame(draw);
   const pick = (x, y) => { const S = LAST; if (!S) return null; const F = S[0]; for (const s of S) if (s.pl) for (const p of s.pl) if (Math.hypot(p.x - x, p.y - y) < 18) return { s, p };
-    const c = F.ribs[0], rr = Math.hypot(x - c.x, (y - c.y) / F.ky); if (rr > c.r * .92 && rr < c.r + 22) return { s: S.find(s => !s.n) };
+    const c = F.ribs[0], rr = Math.hypot(x - c.x, (y - c.y) / F.ky); if (rr <= c.r * .8) return { cover: true }; if (rr > c.r * .8 && rr < c.r + 22) return { s: S.find(s => !s.n) };
     let best = null, bd = 44; for (const s of S) { if (!s.n) { const dm = Math.hypot(s.x - x, s.y - y); if (dm < 30 && dm < bd) { bd = dm; best = s } continue } const dm = Math.hypot(s.x - x, s.y - y); if (dm < bd) { bd = dm; best = s } } return best ? { s: best } : null };
-  cv.addEventListener('pointermove', e => { const q = pick(e.clientX, e.clientY); if (q) { if (!hot || hot.k !== q.s.k) hot = q.s; over = q.p ? q.p.id : null } else if (hot && !hot.pl) { hot = null; over = null } else if (!q) over = null; cv.style.cursor = q ? 'pointer' : 'default' });
-  cv.addEventListener('click', e => { const q = pick(e.clientX, e.clientY), C = window.CRUISE; if (!q || !C) return; if (q.p) C.go(q.p.id); else if (hot && hot.k === q.s.k && P[q.s.k]) C.go(P[q.s.k][0]); else hot = q.s });
+  cv.addEventListener('pointermove', e => { const q = pick(e.clientX, e.clientY); if (q && q.cover) { cv.style.cursor = 'pointer'; return } if (q) { if (!hot || hot.k !== q.s.k) hot = q.s; over = q.p ? q.p.id : null } else if (hot && !hot.pl) { hot = null; over = null } else if (!q) over = null; cv.style.cursor = q ? 'pointer' : 'default' });
+    /* the cover comes forward over Union Sq: a tap in the middle, or a swipe up on the map; a tap on the cover, a swipe down or Esc puts it back */
+  const cover = on => { B.classList.toggle('lvcover', on == null ? !B.classList.contains('lvcover') : on) };
+  let sv = null; cv.addEventListener('pointerdown', e => { sv = { x: e.clientX, y: e.clientY, t: performance.now() } });
+  cv.addEventListener('pointerup', e => { if (!sv) return; const dx = e.clientX - sv.x, dy = e.clientY - sv.y; if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.4) { cover(dy < 0); sv = 'swiped' } else sv = null });
+  document.addEventListener('click', e => { if (B.classList.contains('lvcover') && e.target.closest && e.target.closest('#sleeve')) { e.preventDefault(); e.stopPropagation(); cover(false) } }, true);
+  addEventListener('keydown', e => { if (e.code === 'Escape' && B.classList.contains('lvcover')) cover(false) });
+  cv.addEventListener('click', e => { if (sv === 'swiped') { sv = null; return } const q = pick(e.clientX, e.clientY), C = window.CRUISE; if (q && q.cover) return cover(); if (!q || !C) return; if (q.p) C.go(q.p.id); else if (hot && hot.k === q.s.k && P[q.s.k]) C.go(P[q.s.k][0]); else hot = q.s });
 
   /* level 2: a swipe along the strip of records */
   let sw = null; addEventListener('pointerdown', e => { sw = lv === 2 && e.target.closest && e.target.closest('#strip') ? { x: e.clientX, y: e.clientY } : null }, true);

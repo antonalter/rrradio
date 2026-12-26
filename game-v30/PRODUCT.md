@@ -76,6 +76,7 @@ as listening rooms inside it.
 - Shift with → and ←, or comma and dot: ten seconds on or back. Home: from the start. ↑ ↓: volume. U: sound off and on.
 - L: love it. X or B: not here. F: Focus. M: not the vibe. G: I know this. [ and ]: the depth of search.
 - Shift with 1, 2, 3: Player, Ride, City. 1 to 7: the stations. C: the map. O: all places. Y: your Deepot. T: your ticket.
+- In the Player and the Ride a tap in the middle (Union Sq) or a swipe up brings the cover forward over Union Sq; a tap on it, a swipe down or Esc puts it back.
 - I and Q: about the record, the queue. R: about this place. S: settings. ?: this list. P: platform. W, A, D, + and −: walk and turn. Esc: close.
 
 ## 4. The four levels of the interface (target design, 26 Dec; being built in v30 and later)
