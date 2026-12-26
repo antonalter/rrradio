@@ -65,6 +65,8 @@
   }
   /* who wears the colour of the station; the others are in ink */
   const LOUD = { fresh: ['lin'], global: ['aya'], club: ['mira', 'zee'], clock: ['mei'], cellar: ['zee'], tube: ['ines'], taste: ['teo'] };
+  /* fewer people on the platforms (Anton, 26.12): the library, the lake and the works are for being alone, the rest are less full */
+  const FEW = { clock: 2, tube: 2, cellar: 2, taste: 3, fresh: 4, global: 6, club: 6 }; for (const k in FEW) if (LIFE[k]) LIFE[k] = LIFE[k].slice(0, FEW[k]);
   const folk = {}; for (const k in LIFE) folk[k] = LIFE[k].map(q => Array.isArray(q[1]) ? { who: q[0], still: q[1], act: q[2] } : { who: q[0], how: q[1], off: q[2], day: q.slice(3) });
   /* where is p at time t: X, y, z, the way they face (0 = +z), what they do and since when, how much of them you see */
   function where(p, t, C) {
