@@ -64,9 +64,45 @@
   const FLOOR = { 'tube/pier': [[.4, 1.3, 3, 24]], 'tube/lido': [[4.6, 7, 0, 22], [-7, -4.6, 0, 22]], 'tube/boathouse': [[2.8, 4.6, 1, 22], [-4.6, -2.8, 1, 22]], 'tube/weir': [[-7, 7, 1, 7]], 'tube/fog': [[-2, 3.4, 2, 15]], 'cellar/turbine': [[4.6, 8.5, 1, 24], [-8.5, -4.6, 1, 24]], 'cellar/cooling': [[-.8, .8, 2, 26]], 'cellar/cable': [[1.2, 2.2, 1, 30], [-2.2, -1.2, 1, 30]], 'fresh/walkway': [[-.7, .7, 2, 26]] };
   F.FLOOR = FLOOR; const hash = s => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 99991; return n };
   /* what one does here, one after another: stands, does a thing of the place, dances. A quiet station stands more, a loud one dances more */
+  /* ---- v29: one base of movement for every body. Lying, being scared, being somewhere else, and odd things; each is a real way of standing
+     with the hands and the head on top, so every body and every cut of clothes can do all of it ---- */
+  const sm = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v) }, jolt = t => { const u = ((t + 2.3) / 6.5 % 1 + 1) % 1; return u < .05 ? sm(u / .05) : u < .3 ? 1 : u < .55 ? 1 - sm((u - .3) / .25) : 0 };
+  const ODDS = {
+    lie: { clip: 'wait', lie: 1 }, liehead: { clip: 'wait', lie: 1, head: .45 },
+    startle: { clip: 'lookround', headf: t => -.3 * jolt(t), hands: t => { const e = jolt(t); return { L: [.2 - .13 * e, -.22 + .43 * e, .1 + .05 * e], R: [-.2 + .13 * e, -.22 + .43 * e, .1 + .05 * e] } } },
+    absent: { clip: 'strongwait', head: .46 }, absent2: { clip: 'swaywait', head: .3, hands: t => ({ L: [-.1, .03 + .01 * S(t * .8), .16], R: [.1, -.01, .17] }) }, absentphone: { clip: 'phone', head: .36 },
+    stare: { clip: 'shift', head: -.5 }, point: { clip: 'strongwait', head: -.2, hands: t => ({ R: [-.17, .31 + .01 * S(t * .5), .37] }) },
+    headhold: { clip: 'swaywait', head: .22, hands: t => ({ L: [.085, .33, .015 + .01 * S(t * 2.1)], R: [-.085, .33, .015] }) }, hugself: { clip: 'swaywait', head: .2, hands: t => ({ L: [-.11, .04, .15], R: [.11, .0 + .012 * S(t * 3), .16] }) },
+    count: { clip: 'strongwait', head: .32, hands: t => ({ L: [.05, -.06, .22], R: [-.02 + .025 * S(t * 6), -.035, .22] }) },
+    freeze: { clip: 'dance2', slow: 1e-4 }, slowmo: { clip: 'dance', slow: .22 }
+  };
+  for (const k in ODDS) { ODDS[k].pin = 1; B.DO[k] = ODDS[k] }
+  /* how a station feels, v29: how many are there, and what sort of people: who dances, who does the thing of the place, who just stands,
+     who is somewhere else, who does something odd, who lies on the floor, who jumps at every sound. Drawn anew at every visit, so it looks like
+     chance; it is the station that decides how much of each there is */
+  const MOOD = {
+    fresh: { n: 22, w: { local: 4, dancer: 1, stander: 2, odd: 1.5, absent: 1, jumpy: 1 }, odd: ['point', 'stare', 'count', 'freeze', 'slowmo', 'absentphone'] },
+    tube: { n: 16, w: { local: 3, dancer: 1, stander: 1, odd: 1.2, absent: 2.4, lier: 1.6, jumpy: .6 }, odd: ['stare', 'freeze', 'slowmo', 'headhold', 'point'] },
+    global: { n: 26, w: { dancer: 6, local: 2.5, stander: 1, odd: .6 }, odd: ['slowmo', 'freeze', 'point'] },
+    club: { n: 28, w: { dancer: 7, local: 1.6, odd: .6, absent: .5, lier: .4 }, odd: ['freeze', 'slowmo', 'headhold'] },
+    clock: { n: 14, w: { local: 3.5, absent: 3, odd: 1.6, stander: 1.5, dancer: .4, lier: .3 }, odd: ['count', 'stare', 'freeze', 'hugself', 'point'] },
+    cellar: { n: 12, w: { jumpy: 2.6, absent: 2, odd: 2, local: 2, lier: 1, dancer: .5 }, odd: ['headhold', 'stare', 'freeze', 'point', 'count', 'hugself'] },
+    taste: { n: 20, w: { dancer: 4.5, local: 2.5, absent: 1, odd: 1, lier: 1 }, odd: ['slowmo', 'freeze', 'stare', 'absentphone'] }
+  };
+  F.MOOD = MOOD;
+  const temper = (at, R, aid) => { const w = (MOOD[at] || MOOD.taste).w, ks = Object.keys(w).filter(k => !aid || /^(local|stander|absent)$/.test(k)); let x = R() * ks.reduce((a, k) => a + w[k], 0); for (const k of ks) if ((x -= w[k]) < 0) return k; return ks[0] || 'local' };
+  /* what one does here, one after another: stands, does a thing of the place, dances, or what their sort does */
   const acts = (at, who, first, R) => {
-    const f = F.FOLK[who], L = LOCAL[at] || LOCAL.taste, pick = A => A[Math.floor(R() * A.length)], g = f.fig; if (g.chair) return ['chairnod', 'chairdance', 'chairnod', 'chairdance']; const calm = /^(wait2?|lookround)$/.test(f.idle) ? 'talk' : f.idle, idle = [calm, 'swaywait', 'talk', 'shift', 'strongwait', 'talk2'], own = () => g.crutch || g.cane || g.noarm || g.brolly || g.stick || g.balloon ? pick(f.do) : pick(L), dance = () => R() < .6 ? pick(f.do) : pick(LIFE[at].do);
-    const A = CALM[at] ? [first, own(), pick(idle), R() < .5 ? own() : dance(), pick(idle)] : [first, dance(), own(), R() < .5 ? pick(idle) : own(), dance()]; const O = A.filter((a, i) => a !== A[(i + A.length - 1) % A.length]); return O.length > 1 ? O : [first, calm === first ? 'swaywait' : calm];
+    const f = F.FOLK[who], L = LOCAL[at] || LOCAL.taste, pick = A => A[Math.floor(R() * A.length)], g = f.fig; if (g.chair) return ['chairnod', 'chairdance', 'chairnod', 'chairdance']; const calm = /^(wait2?|lookround)$/.test(f.idle) ? 'talk' : f.idle, idle = [calm, 'swaywait', 'talk', 'shift', 'strongwait', 'talk2'], aid = g.crutch || g.cane || g.noarm || g.brolly || g.stick || g.balloon, own = () => aid ? pick(f.do) : pick(L), dance = () => R() < .6 ? pick(f.do) : pick(LIFE[at].do), O0 = (MOOD[at] || MOOD.taste).odd;
+    const k = temper(at, R, aid); let A;
+    if (k === 'dancer') A = [first, dance(), dance(), pick(idle), dance()];
+    else if (k === 'stander') A = [first, pick(idle), pick(idle), own()];
+    else if (k === 'absent') A = aid ? ['absent', pick(idle), 'absentphone'] : ['absent', pick(['absentphone', 'absent2', 'stare']), pick(idle), 'absent2'];
+    else if (k === 'odd') A = [pick(O0), pick(idle), pick(O0), own()];
+    else if (k === 'lier') A = ['lie', 'liehead', 'lie'];
+    else if (k === 'jumpy') A = [pick(idle), 'startle', 'lookround', 'startle', pick(idle)];
+    else A = CALM[at] ? [first, own(), pick(idle), R() < .5 ? own() : dance(), pick(idle)] : [first, dance(), own(), R() < .5 ? pick(idle) : own(), dance()];
+    const O = A.filter((a, i) => a !== A[(i + A.length - 1) % A.length]); return O.length > 1 ? O : [first, calm === first ? 'swaywait' : calm];
   };
   let visit = 0;
   F.cast = function (id, men, box, seam) {
@@ -74,7 +110,7 @@
     const free = f => !f.fig.chair && !f.fig.crutch && !f.fig.cane && !f.fig.noarm && !f.fig.brolly && !f.fig.stick && !f.fig.balloon && f.tall > .8, out = [];
     for (const m of men) { const n = Object.assign({}, m[7]), d = B.DO[m[1]], seat = n.pin === 'seat' || d && d.seat || /^sit/.test(m[1]), a = m.slice(); if (n.kind || seat || d && (d.with || d.hands)) a[0] = next(free); else { a[0] = next(); const f = F.FOLK[a[0]]; if (/dance|salsa|lamb|twist|charl|break|russian/.test(m[1])) a[1] = R() < .6 ? pick(f.do) : pick(L.do); else if (F.WALKS[m[1]] || /^(walk|stroll|cool|proud|hurry|shy)$/.test(m[1])) a[1] = pick(f.go); else a[1] = R() < .5 ? /^wait2?$/.test(f.idle) ? 'talk' : f.idle : pick(L.do); if (f.fig.chair) a[1] = /roll/.test(a[1]) ? a[1] : pick(['chairdance', 'chairnod']) } if (n.v > 2) n.v = 1; a[7] = n; a[4] = a[4] || 0; a[5] = a[5] || 0; out.push(a) }
     /* the ones who cross the way of the camera: some walk through the picture, some dance in the middle of it */
-    const X = Math.min(4.2, Math.max(1, box.x - 1.3)), Z0 = seam + 3.6, Z1 = Math.max(Z0 + 4, Math.min(box.b - 1.4, Z0 + (box.x > 9 ? 21 : 15))), Fl = FLOOR[id] || [[-X, X, Z0, Z1]]; const small = Math.min(innerWidth, innerHeight) < 500, few = small ? 17 : 25, go = L.go + (small ? 3 : 4);
+    const X = Math.min(4.2, Math.max(1, box.x - 1.3)), Z0 = seam + 3.6, Z1 = Math.max(Z0 + 4, Math.min(box.b - 1.4, Z0 + (box.x > 9 ? 21 : 15))), Fl = FLOOR[id] || [[-X, X, Z0, Z1]]; const small = Math.min(innerWidth, innerHeight) < 500, few = Math.round(((MOOD[id.split('/')[0]] || {}).n || 25) * (small ? .7 : 1)), go = L.go + (small ? 3 : 4);
     /* a crowd, not a row of statues: small knots of two and three turned to each other, some alone, and a steady coming and going between them */
     let knot = null; const far = (x, z, d) => !out.some(m => !(m[7] && m[7].path) && Math.hypot(m[2] - x, m[3] - z) < d);
     for (let i = 0; i < few; i++) { const [xa, xb, za, zb] = Fl[i % Fl.length], w = xb - xa;
@@ -83,7 +119,7 @@
       for (let q = 0; !ok && q < 9; q++) { x = xa + w * (w < 3 ? R() : i % 2 ? .02 + .36 * R() : .62 + .36 * R()); z = za - .8 + (zb - za + .8) * Math.pow((i - go + R()) / (few - go), 1.15); ok = far(x, z, w < 3 ? 1 : 1.15); if (ok && R() < .45) knot = { x: x + (R() - .5) * .5, z: z + .72, a: Math.PI, n: 2 }, face = 0 } if (!ok) continue;
       const who = next(), f = F.FOLK[who]; if (!f) break; out.push([who, f.fig.chair ? 'chairdance' : f.fig.crutch ? 'crutchwait' : R() < .55 ? pick(f.do) : pick(L.do), x, z, face, 0, 1.75, {}]) }
     /* the same types and yet other people: everybody comes in their own cut and colour of today (rrfolk.js) */
-    const st = id.split('/')[0], seen = LIFE[st] ? st : 'taste'; for (const m of out) { const n = m[7], d = B.DO[m[1]]; if (n.path) { const p = n.path, x = (p[0] + p[2]) / 2, F0 = Fl.find(q => x >= q[0] && x <= q[1]) || Fl[0]; if (Math.abs(p[3] - p[1]) > Math.abs(p[2] - p[0])) p[6] = (x < (F0[0] + F0[1]) / 2 ? 1 : -1) * Math.sign(p[3] - p[1] || 1) } else if (!n.kind && n.pin !== 'seat' && !(d && (d.seat || d.with)) && !/^sit/.test(m[1]) && F.FOLK[m[0]]) n.acts = acts(seen, m[0], m[1], R); if (F.variant && F.FOLK[m[0]]) m[0] = F.variant(m[0], Math.floor(R() * 7)) }
+    const st = id.split('/')[0], seen = LIFE[st] ? st : 'taste'; for (const m of out) { const n = m[7], d = B.DO[m[1]]; if (n.path) { const p = n.path, x = (p[0] + p[2]) / 2, F0 = Fl.find(q => x >= q[0] && x <= q[1]) || Fl[0]; if (Math.abs(p[3] - p[1]) > Math.abs(p[2] - p[0])) p[6] = (x < (F0[0] + F0[1]) / 2 ? 1 : -1) * Math.sign(p[3] - p[1] || 1) } else if (!n.kind && n.pin !== 'seat' && !(d && (d.seat || d.with)) && !/^sit/.test(m[1]) && F.FOLK[m[0]]) n.acts = acts(seen, m[0], m[1], R); if (F.variant && F.FOLK[m[0]]) m[0] = F.variant(m[0], Math.floor(R() * 12)) }
     return out;
   };
   /* where a walker is now: a long round, there on one side and back on the other, at one pace; t is the clock of the walk itself, so the feet stay with the
