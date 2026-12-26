@@ -60,8 +60,10 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   /* the places of a station: along its own half-rib; Union Sq's round its small rib, as the hours of the clock */
   const spots = (s, F) => { const L = P[s.k] || [], n = L.length; if (!n) return []; const b = s.b;
     if (!s.n) return L.map((id, j) => { const a = -Math.PI / 2 + j * TAU / n; return { id, a, x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r * F.ky } });
-    const step = Math.min(.3, 2.6 / n) * (F.ph ? .8 : 1), lo = s.side < 0 ? Math.PI / 2 + .12 : -Math.PI / 2 + .12, hi = lo + Math.PI - .24;
-    let a0 = s.a - step * (n - 1) / 2; a0 = Math.max(lo, Math.min(hi - step * (n - 1), a0));
+    /* the part of the half-rib that is on the screen, clear of the line of stations above and the controls below */
+    const ok = a => { const x = b.x + Math.cos(a) * b.r, y = b.y + Math.sin(a) * b.r * F.ky; return x > 24 && x < F.W - 24 && y > 108 && y < F.fy - 26 }, lo0 = s.side < 0 ? Math.PI / 2 + .1 : -Math.PI / 2 + .1, hi0 = lo0 + Math.PI - .2;
+    let lo = s.a, hi = s.a; while (lo - .02 > lo0 && ok(lo - .02)) lo -= .02; while (hi + .02 < hi0 && ok(hi + .02)) hi += .02;
+    const step = n > 1 ? Math.min(F.ph ? .2 : .24, (hi - lo) / (n - 1)) : 0; let a0 = s.a - step * (n - 1) / 2; a0 = Math.max(lo, Math.min(hi - step * (n - 1), a0));
     return L.map((id, j) => { const a = a0 + j * step; return { id, a, x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r * F.ky } }) };
   function draw() {
     requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d } const o = cv.getBoundingClientRect(), sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
