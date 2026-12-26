@@ -71,12 +71,16 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
 
   /* ---------- 2. the map in 3D ---------- */
   let box = null, cv = null, g = null, cam = null, fly = null, sel = null, hot = null, menu = null, dirty = true, raf = 0, W = 0, H = 0, D = 1, tip = null, crumb = null, cmp = null;
-  const WHOLE = () => ({ x: 0, y: 0, a: .35, t: .62, s: Math.min(W / 2400, H / (2900 * .62)) * .95 });
+  /* the part of the screen the YouTube player leaves free: the map centres what it shows there */
+  const free = () => { const pl = $('#player'), b = pl && !pl.hidden && pl.getBoundingClientRect(); if (!b || !b.width) return [0, 0, W, H];
+    return [[0, 0, b.left - 10, H], [b.right + 10, 0, W, H], [0, b.bottom + 10, W, H], [0, 0, W, b.top - 10]].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0] };
+  const aim = (p, a, t, s) => { const f = free(), fx = (f[0] + f[2]) / 2, fy = (f[1] + f[3]) / 2, c = { x: p[0], y: p[1], a, t, s }, q = CITY.ground(c, W, H, W - fx, H - fy); return Object.assign(c, { x: q[0], y: q[1] }) };
+  const WHOLE = () => { const f = free(), fw = f[2] - f[0], fh = f[3] - f[1]; return aim([0, 0], .35, .62, Math.min(fw / 2500, fh / (2900 * .62)) * .95) };
   const at = k => k.includes('/') ? CITY.lot(k).p : CITY.at(k);
   const P = () => CITY.project(cam, W, H);
   const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
   function flyTo(to, ms = 900) { const from = Object.assign({}, cam); let da = to.a - from.a; da = Math.atan2(Math.sin(da), Math.cos(da)); fly = { from, to: Object.assign({}, to, { a: from.a + da }), t0: performance.now(), ms }; dirty = true }
-  const view = id => { if (!id) return WHOLE(); const p = at(id), sm = id.includes('/') ? 1.9 : 1; return { x: p[0], y: p[1], a: cam.a, t: clamp(cam.t, .5, .8), s: Math.min(W, H) / 900 * sm } };
+  const view = id => { if (!id) return WHOLE(); const p = at(id), sm = id.includes('/') ? 1.9 : 1, f = free(); return aim(p, cam.a, clamp(cam.t, .5, .8), Math.min(f[2] - f[0], f[3] - f[1], 900) / 900 * sm) };
 
   /* the way from where you are to a place: on foot out of the station, by train along the line, on foot to the door */
   function way(to) {
