@@ -72,9 +72,9 @@
   function disc(x, y, r, col, glow) { const gr = g.createRadialGradient(x, y, 0, x, y, r * glow); gr.addColorStop(0, col.replace('A', '.5')); gr.addColorStop(.18, col.replace('A', '.22')); gr.addColorStop(1, col.replace('A', '0')); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * glow, 0, 6.3); g.fill() }
   function body(b, isMoon, dim) {
     if (b.alt < -2) return; const rel = ((b.az - 90) % 360 + 360) % 360; if (rel > 180) return;    /* east on the left, south in the middle, west on the right */
-    const x = W * (.08 + .84 * rel / 180), y = H * (.46 - .4 * Math.min(1, Math.max(0, b.alt) / 62)), r = Math.min(W, H) * (isMoon ? .026 : .032), o = Math.min(1, (b.alt + 2) / 6) * dim;
-    g.save(); g.globalAlpha = o; if (!isMoon) { disc(x, y, r, 'rgba(255,214,150,A)', 7); g.fillStyle = 'rgba(255,236,200,.55)'; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill() }
-    else { disc(x, y, r, 'rgba(200,215,255,A)', 5); const p = b.phase, lit = .5 - .5 * K(p * 6.2832), dir = (p < .5) === (where[0] >= 0) ? -1 : 1; g.fillStyle = 'rgba(232,236,245,.8)'; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); if (lit < .97) { g.save(); g.beginPath(); g.arc(x, y, r * 1.02, 0, 6.3); g.clip(); g.fillStyle = 'rgba(14,18,32,.9)'; g.beginPath(); g.arc(x + dir * 2 * r * lit, y, r * 1.04, 0, 6.3); g.fill(); g.restore() } }
+    const x = W * (.08 + .84 * rel / 180), y = H * (.46 - .4 * Math.min(1, Math.max(0, b.alt) / 62)), r = Math.min(W, H) * (isMoon ? .018 : .02), o = .7 * Math.min(1, (b.alt + 2) / 6) * dim;
+    g.save(); g.globalAlpha = o; if (!isMoon) { disc(x, y, r, 'rgba(255,214,150,A)', 3.2); g.fillStyle = 'rgba(255,236,200,.4)'; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill() }
+    else { disc(x, y, r, 'rgba(200,215,255,A)', 3); const p = b.phase, lit = .5 - .5 * K(p * 6.2832), dir = (p < .5) === (where[0] >= 0) ? -1 : 1; g.fillStyle = 'rgba(232,236,245,.8)'; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); if (lit < .97) { g.save(); g.beginPath(); g.arc(x, y, r * 1.02, 0, 6.3); g.clip(); g.fillStyle = 'rgba(14,18,32,.9)'; g.beginPath(); g.arc(x + dir * 2 * r * lit, y, r * 1.04, 0, 6.3); g.fill(); g.restore() } }
     g.restore();
   }
   function frame(ms) {
