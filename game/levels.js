@@ -59,7 +59,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const q = R / r0, d3 = Math.max(2, Math.ceil(3 / (q - 1) - 1e-6)) * STEP, fl = R * d3 / R0, dep = [];
     dep[3] = d3; dep[0] = Math.max(d3 + 3 * STEP, Math.floor(d3 * q / STEP + 1e-6) * STEP);
     dep[2] = Math.min(dep[0] - 2 * STEP, Math.max(d3 + STEP, Math.round(d3 * Math.pow(q, 1 / 3) / STEP) * STEP)); dep[1] = Math.min(dep[0] - STEP, Math.max(dep[2] + STEP, Math.round(d3 * Math.pow(q, 2 / 3) / STEP) * STEP));
-    const ribs = dep.map(d => ({ x: cx, y: cy, r: fl * R0 / d, d })), mid = { x: cx, y: cy - ribs[0].r - 16 };
+    const ribs = dep.map(d => ({ x: cx, y: cy, r: fl * R0 / d, d })), mid = { x: cx, y: cy + ribs[0].r + 18 };
     return [...SIX, 'taste'].map(key => { const [n, side] = RING[key], d = TILT[n] * Math.PI / 180, a = n ? (side < 0 ? Math.PI - d : d) : -Math.PI / 2, b = ribs[n];
       const x = n ? b.x + Math.cos(a) * b.r : mid.x, y = n ? b.y + Math.sin(a) * b.r * ky : mid.y; return { k: key, n, side, rr: b.r, b, x, y, a, d: b.d } }).map(o => Object.assign(o, { cx, cy, R, r0, ribs, fy, ky, W, H, ph, f: fl })) };
   const CC = {}, col = k => { if (CC[k]) return CC[k]; try { const b = document.querySelector('#line button[data-k="' + k + '"]'), v = (b && b.style.getPropertyValue('--c').trim()) || getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim(); return v ? (CC[k] = v) : null } catch (e) { return null } };   /* the station's colour, the one of its dot on the line at the top */
@@ -84,7 +84,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     /* where the camera is: on the axis in the Player; on the way to or from the Ride it goes over to the stage's own camera */
     /* where the camera is: on the axis in the Player; in the Ride the stage's own camera looks down the same axis (RRLevels.axis), so the
        stations stay where they are and the platform comes into the picture from the right */
-    AXV = { vx: F.cx, vy: F.cy, f: F.f }; { const k = Math.round(F.cx) + ',' + Math.round(F.cy) + ',' + Math.round(F.ribs[0].r); if (k !== VK) { VK = k; B.style.setProperty('--lvx', Math.round(F.cx) + 'px'); B.style.setProperty('--lvy', Math.round(F.cy) + 'px'); B.style.setProperty('--lvs', Math.round(F.ribs[0].r * 1.84) + 'px') } }   /* where the cover comes forward: over Union Sq */
+    AXV = { vx: F.cx, vy: F.cy, f: F.f }; { const k = Math.round(F.cx) + ',' + Math.round(F.cy) + ',' + Math.round(F.ribs[0].r); if (k !== VK) { VK = k; B.style.setProperty('--lvx', Math.round(F.cx) + 'px'); B.style.setProperty('--lvy', Math.round(F.cy) + 'px'); B.style.setProperty('--lvs', Math.round(F.ribs[0].r * 2 - 8) + 'px') } }   /* where the cover comes forward: over Union Sq */
     const ride = lv === 2 || (M && /^(rin|rout|gone|come)$/.test(M.dir)); let A = 1, u = 1, TA = 1, pose = mine(F, t); if (M) u = Math.max(0, Math.min(1, (now - M.t0) / M.dur));
     if (M && M.dir === 'out') { pose = mix(pose, stage() || pose, film(u)); A = 1 - sm(0, .3, u) } else if (M && M.dir === 'in') { pose = mix(M.from || pose, pose, film(u)); A = sm(.55, 1, u) }
     else if (M && M.dir === 'rin') TA = 1 - sm(.25, .85, u); else if (M && M.dir === 'rout') TA = sm(0, .4, u);
