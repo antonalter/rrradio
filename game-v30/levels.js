@@ -29,7 +29,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
 
   /* level 1: the constellation over the rings */
   cv = document.createElement('canvas'); cv.id = 'lvmap'; cv.setAttribute('aria-hidden', 'true'); ($('#stage') || document.body).append(cv); g = cv.getContext('2d');
-  const where = () => { const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * (W < 700 ? .36 : .42), R = Math.min(W * .42, H * .34); return SIX.map((k, i) => { const a = -Math.PI / 2 + i * TAU / 6; return { k, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * .82, a } }).concat([{ k: 'taste', x: cx, y: cy + R * 1.08, a: Math.PI / 2, small: 1 }]).map(s => Object.assign(s, { cx, cy, R })) };
+  const where = () => { const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * (W < 700 ? .34 : .38), R = Math.min(W * .4, H * .27); return SIX.map((k, i) => { const a = -Math.PI / 2 + i * TAU / 6; return { k, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * .82, a } }).concat([{ k: 'taste', x: cx, y: cy + R * 1.08, a: Math.PI / 2, small: 1 }]).map(s => Object.assign(s, { cx, cy, R })) };
   const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
   function draw() {
     requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d } g.setTransform(d, 0, 0, d, 0, 0);
@@ -68,6 +68,21 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   }
   addEventListener('keydown', e => { if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const n = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 }[e.code]; if (n) { e.preventDefault(); e.stopImmediatePropagation(); set(n) } }, true);
   /* the level is set once the ride has begun (the platform needs a started game) */
-  const wait = setInterval(() => { if ($('#door.gone')) { clearInterval(wait); B.classList.add('started'); set(lv, true) } }, 400);
-  window.RRLevels = { set, get level() { return lv } };
+  const wait = setInterval(() => { if ($('#door.gone')) { clearInterval(wait); B.classList.add('started'); if (get('rr-welcomed')) set(lv, true); else welcome() } }, 400);
+  /* the first visit: whoever comes for the first time lands in the Arrivals hall and is shown, lightly, only how to steer.
+     It comes once by itself; Skip ends it. Kept in this browser as rr-welcomed and nothing else */
+  const STEPS = [['You have just landed in the Arrivals hall.', 'The camera rides by itself. Drag, or turn the phone, to look round.', null],
+    ['Play is in the middle.', 'Focus, above it, keeps this sound. Not the vibe, below it, changes the mood.', '#play'],
+    ['The heart is more like this.', 'The cross: never here again. The arrows go back and on.', '#keep'],
+    ['The stations are on the line at the top.', 'Player, Ride and City change how much of the city you see. Have a good trip.', '#lv']];
+  function welcome() {
+    if (get('rr-welcomed')) return; put('rr-welcomed', '1'); const C = window.CRUISE; set(3, true); if (C && C.go) try { C.go((P.fresh && P.fresh[0]) || 'fresh/gate-a') } catch (e) { }
+    const w = document.createElement('section'); w.id = 'hello'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'How to steer'); document.body.append(w); let i = 0, tm = 0;
+    const css = document.createElement('style'); css.textContent = `#hello{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,calc(100vw - 32px));padding:16px 18px 12px;border-radius:16px;background:#0b0b0ce8;box-shadow:0 0 0 1px #ffffff26,0 10px 40px #000a;z-index:30;color:var(--ink,#eee)}#hello b{display:block;font-size:17px;margin-bottom:4px}#hello p{margin:0 0 12px;color:var(--soft,#bbb);font-size:14px;line-height:1.4}#hello div{display:flex;justify-content:space-between;align-items:center}#hello small{color:var(--soft,#999)}#hello button{min-height:34px;padding:0 14px;border-radius:17px;background:#ffffff1c}#hello .go{background:var(--ink,#eee);color:#111}.lit{box-shadow:0 0 0 2px var(--ring,#fc0),0 0 18px var(--ring,#fc0)!important;border-radius:22px}`; document.head.append(css);
+    const show = () => { clearTimeout(tm); document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit')); if (i >= STEPS.length) { w.remove(); return } const [h, t, at] = STEPS[i], el = at && $(at); if (el) el.classList.add('lit');
+      w.innerHTML = `<b>${h}</b><p>${t}</p><div><small>${i + 1} of ${STEPS.length}</small><span><button class="skip">Skip</button> <button class="go">${i < STEPS.length - 1 ? 'Next' : 'Done'}</button></span></div>`;
+      w.querySelector('.go').onclick = () => { i++; show() }; w.querySelector('.skip').onclick = () => { i = STEPS.length; show() }; tm = setTimeout(() => { i++; show() }, 9000) };
+    setTimeout(show, 1200);
+  }
+  window.RRLevels = { set, welcome, get level() { return lv } };
 })();
