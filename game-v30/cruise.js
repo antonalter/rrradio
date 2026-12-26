@@ -260,7 +260,7 @@
       }
       foot.v += ((push || 0) * PACE.walk * SLOW / .6 - foot.v) * (1 - Math.exp(-dt / .55)); if (Math.abs(foot.v) < .004) foot.v = 0; if (eye) step_(dt, T);
       if (foot.on) eye.up *= Math.exp(-dt / 1.5); else {
-        foot.k = Math.min(1, foot.k + dt / 4); T.t += dt * slow * E3(foot.k); if (T.t >= T.all) T.t -= T.all; director(T); const p = where(T); if (!eye) eye = Object.assign({}, p);
+        foot.k = Math.min(1, foot.k + dt / 4); T.t += dt * slow * E3(foot.k) * (window.RRArrivals ? RRArrivals.pace(pl) : 1); if (T.t >= T.all) T.t -= T.all; director(T); const p = where(T); if (!eye) eye = Object.assign({}, p);
         const k = 1 - Math.exp(-dt / 1.1), d = Math.hypot(p.x - eye.x, p.z - eye.z), v = d ? Math.min(d * k, 1.25 * dt) / d : 0, w = .55 * dt; eye.x += (p.x - eye.x) * v; eye.z += (p.z - eye.z) * v; eye.up += (p.up - eye.up) * k; eye.yaw = near(eye.yaw + hold(near(p.yaw - eye.yaw) * k, -w, w))
       }
     }

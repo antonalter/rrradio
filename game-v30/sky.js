@@ -81,7 +81,9 @@
     requestAnimationFrame(frame); if (document.hidden || ms - last < 33) return; const dt = Math.min(.1, (ms - last) / 1000); last = ms;
     const N = now(), off = mode === 'off', still = calm(); g.clearRect(0, 0, W, H); if (off) return;
     if (N.kind !== kind) { blend = { k: kind, a: 1, P }; kind = N.kind; P = seed(kind) } if (blend.a > 0) blend.a = Math.max(0, blend.a - dt / 4);
-    const L = light(N.sun); if (L) { g.fillStyle = L[0]; g.fillRect(0, 0, W, H) }
+    /* v30: sun, moon and weather only where the place is open to the sky (or has big windows); inside, only a little of the hour's light */
+    const L0 = G.RRLook, id = L0 && L0.camOf, RS = G.RRSites, inside = !!(id && G.CRUISE && G.CRUISE.micro === id && RS && RS.outdoor && RS.outdoor(id) === false && !(G.RRSky && G.RRSky.WINDOWS[id]));
+    const L = light(N.sun); if (L) { g.globalAlpha = inside ? .35 : 1; g.fillStyle = L[0]; g.fillRect(0, 0, W, H); g.globalAlpha = 1 } if (inside) return;
     const overcast = /cloud|rain|storm|fog|snow/.test(kind) ? .35 : 1; body(N.sun, false, overcast); if (N.sun.alt < 4) body(N.moon, true, overcast * (N.sun.alt < -6 ? 1 : .5));
     const T = (ms - t0) / 1000; draw(kind, P, 1 - blend.a, T, dt, still, N); if (blend.a > 0 && blend.k) draw(blend.k, blend.P, blend.a, T, dt, still, N);
   }
@@ -103,6 +105,7 @@
     get mode() { return mode }, set mode(m) { if (!KINDS.includes(m)) return; mode = m; try { localStorage.setItem('rr-live-sky', m) } catch (e) { } if (m === 'auto') { asked = 0; ask() } },
     next() { this.mode = KINDS[(KINDS.indexOf(mode) + 1) % KINDS.length] },
     label() { const N = now(); return mode === 'auto' ? `${NAME.auto} (${NAME[N.kind]}${N.city ? ', ' + N.city : ''})` : NAME[mode] },
-    now
+    now,
+    WINDOWS: { 'fresh/layover': 1, 'fresh/gate-a': 1, 'fresh/gate-b': 1, 'fresh/gate-c': 1, 'fresh/gate-d': 1 }   /* halls with glass walls: the sky shows */
   };
 })(window);
