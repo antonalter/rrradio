@@ -41,6 +41,10 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const where = () => { const W = innerWidth, H = innerHeight, ph = W < 700, f = $('footer'), fy = f ? f.getBoundingClientRect().top : H * .7, k = box(), ky = ph ? 1.22 : .84;
     let cx = W / 2, cy = H * (ph ? .34 : .38), r0 = Math.min(W * .16, H * .12);
     if (k) { cx = (k.l + k.r) / 2; cy = (k.t + k.b) / 2; r0 = Math.hypot((k.r - k.l) / 2, (k.b - k.t) / 2 / ky) + 14 }
+    /* a big player over the cover would blow the tunnel up past the screen: then the deepest rib goes round the cover alone, the player
+       stays over the map (nothing is ever drawn over it) */
+    const cap = Math.min(W, H) * (ph ? .3 : .24), sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect();
+    if (r0 > cap && sc && sc.width > 40) { cx = (sc.left + sc.right) / 2; cy = (sc.top + sc.bottom) / 2; r0 = Math.min(cap, Math.hypot(sc.width / 2, sc.height / 2 / ky) + 14) } else r0 = Math.min(r0, cap);
     /* where on its half a station sits, in degrees from the horizontal: ring 1 level, ring 2 up, ring 3 down */
     const TILT = ph ? [0, 0, -52, 50] : [0, 0, -24, 26], down = Math.sin(TILT[3] * Math.PI / 180), wide = Math.cos(TILT[3] * Math.PI / 180);
     const R = Math.max(r0 * 1.6, Math.min((W / 2 - (ph ? 70 : 120)) / wide, (fy - 34 - cy) / Math.max(.1, down * ky), r0 * 3.2));
