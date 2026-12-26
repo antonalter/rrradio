@@ -1,6 +1,6 @@
 /* levels.js — v30 stage 4, first cut. One engine, four levels (PRODUCT.md, section 4):
-     1 Player: the tunnel of the ride with fewer ribs, the stations on the ribs of their rings, the record in the light at its end;
-       pointing at a station brings its places out along its half-rib. A tap goes there.
+     1 Player: the record big in the middle, the controls, the queue; behind them the rings of the tunnel and over them the map of the
+       city as a constellation: the six stations always, the places of a station floating in round it when you point at it. A tap goes there.
      2 Ride: the platform and the tunnel; a swipe along the strip of records moves through the queue (left: next, right: back).
      3 City: the game as it was.
      4 Lab (for supporters, later): opens your Deepot; nothing is closed to anybody yet.
@@ -22,73 +22,54 @@
 body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
-body.lv1 #sleeve{left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvd,120px)!important;height:var(--lvd,120px)!important;transform:translate(-50%,-50%)!important;opacity:1!important;visibility:visible!important;border-radius:50%;overflow:hidden;z-index:3;box-shadow:0 0 0 1px #ffffff30,0 0 40px #ffffff18}
+body.lv1 #sleeve{left:50%!important;top:42%!important;width:min(34vmin,320px)!important;height:min(34vmin,320px)!important;transform:translate(-50%,-50%)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
-@media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}}`;
+@media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}body.lv1 #sleeve{top:36%!important;width:58vw!important;height:58vw!important}}`;
   document.head.append(st);
 
-  /* level 1: the same tunnel as the ride, with fewer ribs, seen from its mouth (Anton, 26 Dec). Every station sits on the rib of its ring,
-     on the half of it that is its own, in the direction the city map gives it (city.py of the review board): the centre is Union Sq,
-     ring 1 Global Groove (east) and State Library (west), ring 2 Lakefield (north) and Haunted Powerhouse (south), ring 3 Arrivals
-     (north-west) and Deepot (south-east, the end of the line). A station's places come out along its own half-rib.
-     The deepest rib is Union Sq: the world clock of its square. The record plays in the light at the end of the tunnel, round like a
-     label, its six places stand round it as the hours, and the tram goes round the square. */
+  /* level 1: the constellation over the rings */
   cv = document.createElement('canvas'); cv.id = 'lvmap'; cv.setAttribute('aria-hidden', 'true'); ($('#stage') || document.body).append(cv); g = cv.getContext('2d');
-  const RING = { club: [0, 0], global: [1, 0], clock: [1, 180], tube: [2, -90], cellar: [2, 90], fresh: [3, -135], taste: [3, 45] }, DEPTH = [3.2, 2.05, 1.42, 1];
-  const MOTTO = { club: ['Six doors, one downbeat.', 'Шесть дверей, одна доля.'], global: ['Every quarter plays for the neighbours.', 'Каждый квартал играет для соседей.'], clock: ['They lend out states of mind, not books.', 'Здесь выдают состояния, а не книги.'], tube: ['Guitars dry on the washing lines.', 'Гитары сохнут на верёвках.'], cellar: ['The light stays on while someone listens.', 'Свет горит, пока кто-то слушает.'], fresh: ['The ear is always ahead of the eye.', 'Ухо всегда опережает глаз.'], taste: ['Here you do not listen, you tune.', 'Здесь не слушают, а настраивают.'] };
-  const ru = () => (get('rr-live-lang') || (/^ru|^uk|^be/i.test(navigator.language || '') ? 'ru' : 'en')) === 'ru', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* the bend of the track: deeper ribs sit a little off the axis, as in the ride */
-  const bend = (z, R) => [Math.sin(z * 1.7) * .05 * R * (z - 1), (Math.cos(z * 1.3) - Math.cos(1.3)) * .045 * R * (z - 1)];
-  function frame() {
-    const W = innerWidth, H = innerHeight, ph = W < 700, cx = W / 2, cy = H * (ph ? .33 : .38), R = Math.min(W * (ph ? .44 : .4), H * (ph ? .25 : .3)), ky = ph ? 1.12 : .82;
-    const rib = z => { const o = bend(z, R); return { x: cx + o[0], y: cy + o[1], r: R / z, z } };
-    const ribs = DEPTH.map(rib), S = Object.keys(RING).map(k => { const [n, deg] = RING[k], b = ribs[n], a = deg * Math.PI / 180; return { k, n, a, b, x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r * ky } });
-    return { W, H, ph, cx, cy, R, ky, ribs, rib, S };
-  }
+  /* the stations on the rings of the tunnel (Anton, 26.12): Union Sq in the deep middle; the ring of culture and tradition, Global Groove
+     on the left and the Library on the right; the ring of deep roots, Lakefield on the left (the light pole) and the Powerhouse on the
+     right (the dark pole); the nearest ring is the start and the end, Arrivals (just out of the press) and Deepot (what you dug yourself) */
+  const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, TILT = [0, 0, -.22, .2];
+  /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
+  const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
+  const where = () => { const W = innerWidth, H = innerHeight, f = $('footer'), fy = f ? f.getBoundingClientRect().top : H * .7, k = box();
+    let cx = W / 2, cy = H * (W < 700 ? .34 : .38), r0 = Math.min(W * .16, H * .12);
+    if (k) { cx = (k.l + k.r) / 2; cy = (k.t + k.b) / 2; r0 = Math.hypot((k.r - k.l) / 2, (k.b - k.t) / 2 / .82) + 18 }
+    const R = Math.max(r0 * 1.55, Math.min(W / 2 - 40, r0 + 260)), rad = [0, r0 + (R - r0) * .12, r0 + (R - r0) * .55, R];
+    const mid = k ? { x: cx, y: k.b + 22 < fy - 30 ? k.b + 22 : k.t - 16 } : { x: cx, y: cy };
+    return [...SIX, 'taste'].map(key => { const [n, side] = RING[key], a = n ? (side < 0 ? Math.PI - TILT[n] : TILT[n]) : Math.PI / 2, rr = rad[n]; let x = n ? cx + Math.cos(a) * rr : mid.x, y = n ? cy + Math.sin(a) * rr * .82 : mid.y; x = Math.max(56, Math.min(W - 56, x)); y = Math.max(70, Math.min(fy - 24, y)); return { k: key, n, side, rr, x, y, a } }).map(q => Object.assign(q, { cx, cy, R, rad, fy })) };
   const col = k => { try { return getComputedStyle(document.documentElement).getPropertyValue('--c-' + k).trim() || null } catch (e) { return null } };
-  const rgb = (c, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return `rgba(255,255,255,${a})`; const v = parseInt(m[1], 16); return `rgba(${v >> 16},${v >> 8 & 255},${v & 255},${a})` };
-  /* the places of a station along its half-rib (Union Sq: all round its small rib, as the hours) */
-  const spots = (F, s) => { const L = P[s.k] || [], n = L.length, b = s.b; if (!n) return []; return L.map((id, j) => { const a = s.k === 'club' ? -Math.PI / 2 + j * TAU / n : s.a + (n > 1 ? (j / (n - 1) - .5) * 2.4 : 0); return { id, a, x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r * F.ky } }) };
-  let last = '';
   function draw() {
-    requestAnimationFrame(draw); if (lv !== 1) return; const F = frame(), { W, H, ky, ribs } = F, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d } g.setTransform(d, 0, 0, d, 0, 0);
-    const t = (performance.now() - t0) / 1000, C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee', Q = window.RRPulse || {}, spec = Q.spec || [], bz = Q.bass || 0;
-    g.fillStyle = '#070708'; g.fillRect(0, 0, W, H);
-    /* the light at the end of the tunnel, breathing with the bass */
-    const core = ribs[0], gl = g.createRadialGradient(core.x, core.y, 0, core.x, core.y, core.r * 2.6); gl.addColorStop(0, `rgba(255,255,255,${.09 + .08 * bz})`); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
-    /* a rib is the tunnel's ring: one line that kinks where a band is loud; deeper ribs hold older, quieter sound */
-    const ring = (b, a0, a1, style, lw, amp) => { g.beginPath(); const n = Math.max(24, Math.round(96 * (a1 - a0) / TAU)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, band = Math.floor(((a % TAU) + TAU) % TAU / TAU * 32), r = b.r * (1 + (spec[band] || 0) * amp), x = b.x + Math.cos(a) * r, y = b.y + Math.sin(a) * r * ky; i ? g.lineTo(x, y) : g.moveTo(x, y) } g.strokeStyle = style; g.lineWidth = lw; g.stroke() };
-    /* the ribs between the stations: few, and they drift towards you slowly, as the ride's do */
-    const drift = calm ? 0 : (t * .05) % 1;
-    for (let i = 0; i < 9; i++) { const z = 3.2 * Math.pow(.62, (i + drift) * .55 + .2), b = F.rib(z), u = (3.2 - z) / 3.2; if (DEPTH.some(D => Math.abs(D - z) < .05)) continue; ring(b, 0, TAU, `rgba(255,255,255,${.035 + .045 * (1 - u)})`, 1, .05 * (1 - u)) }
-    /* the line: from the square out to every station, the rails of the ride */
-    for (const s of F.S) if (s.k !== 'club') { g.beginPath(); g.moveTo(core.x, core.y); g.lineTo(s.x, s.y); g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1; g.stroke() }
-    /* the station ribs: each ring in two halves, one per station, in its colour, with a small gap where they meet */
-    for (const s of F.S) { const on = s.k === here, h = hot && hot.k === s.k, c = col(s.k), gap = s.k === 'club' ? 0 : .05, half = s.k === 'club' ? Math.PI : Math.PI / 2;
-      ring(s.b, s.a - half + gap, s.a + half - gap, rgb(c, on || h ? .85 : .32), on ? 1.8 : 1.2, .07 / s.b.z) }
-    g.textBaseline = 'middle';
-    /* Union Sq: the hours of the world clock, and the tram going round the square on the beat */
-    if (P.club) { const n = P.club.length; for (let j = 0; j < n; j++) { const a = -Math.PI / 2 + j * TAU / n, c1 = Math.cos(a), s1 = Math.sin(a); g.beginPath(); g.moveTo(core.x + c1 * core.r * .9, core.y + s1 * core.r * .9 * ky); g.lineTo(core.x + c1 * core.r * 1.12, core.y + s1 * core.r * 1.12 * ky); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.stroke() }
-      const a = calm ? -Math.PI / 2 : -Math.PI / 2 + t * TAU / 24; g.beginPath(); g.arc(core.x + Math.cos(a) * core.r * 1.22, core.y + Math.sin(a) * core.r * 1.22 * ky, 2.6 + 1.4 * bz, 0, TAU); g.fillStyle = rgb(col('club'), .95); g.fill() }
-    for (const s of F.S) {
-      const on = s.k === here, h = hot && hot.k === s.k, nm = C && C.names ? C.names[s.k] : s.k, out = s.k === 'club' ? -Math.PI / 2 : s.a, ox = Math.cos(out), oy = Math.sin(out);
-      if (s.k !== 'club') { const r = 4 + (on ? 2 : 0) + (h ? 1.5 : 0) + (calm ? 0 : .7 * Math.sin(t * 1.3 + s.a * 3)); g.fillStyle = on || h ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() } }
-      /* the name sits outside the rib, away from the centre; Union Sq's above its small rib */
-      const lx = s.k === 'club' ? s.b.x : s.x + ox * 16, ly = s.k === 'club' ? s.b.y - s.b.r * ky - 26 : s.y + oy * 16 * ky, al = s.k === 'club' || Math.abs(ox) < .3 ? 'center' : ox > 0 ? 'left' : 'right';
-      g.textAlign = al; g.font = `${on || h ? 600 : 500} 12.5px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : 'rgba(255,255,255,.6)'; const ty = ly + (oy < -.3 && s.k !== 'club' ? -4 : 0); g.fillText(nm, lx, ty);
-      if (h) { const m = MOTTO[s.k]; if (m) { g.font = 'italic 11px Inter, system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText(m[ru() ? 1 : 0], lx, ty + (oy < -.3 && s.k !== 'club' ? -15 : 15)) } }
-      /* its places, on its own half-rib */
-      if (h) { s.pl = spots(F, s); for (const p of s.pl) { const o = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = o ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, o ? 3.6 : 2.6, 0, TAU); g.fill();
-          const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${o ? 600 : 400} 11px Inter, system-ui, sans-serif`; g.fillStyle = o ? ink : 'rgba(255,255,255,.62)';
-          const inward = s.k !== 'club' && s.b.z > 1.2, sg = inward ? -1 : 1; g.textAlign = Math.abs(px) < .3 ? 'center' : (px * sg > 0 ? 'left' : 'right'); g.fillText(pn, p.x + px * 9 * sg, p.y + py * 11 * ky * sg) } } else s.pl = null;
+    requestAnimationFrame(draw); if (lv !== 1) return; const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d } const o = cv.getBoundingClientRect(), sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
+    const t = (performance.now() - t0) / 1000, S = where(), { cx, cy, R } = S[0], C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee';
+    g.fillStyle = '#070708'; g.fillRect(o.left, o.top, o.width, o.height);
+    /* the tunnel: rings that come towards you, slowly */
+    g.lineWidth = 1; for (let i = 0; i < 14; i++) { const u = ((i + t * .08) % 14) / 14, r = 20 + Math.pow(u, 2.2) * Math.hypot(W, H) * .7, al = .04 + .05 * (1 - u); g.strokeStyle = `rgba(255,255,255,${al})`; g.beginPath(); g.ellipse(cx, cy, r, r * .82, 0, 0, TAU); g.stroke();
+      /* the dark pole, to the right: ribs like vertebrae of an old machine; the light pole, to the left: small lights over the water */
+      g.strokeStyle = `rgba(255,255,255,${al * 1.6})`; g.beginPath(); for (let j = -5; j <= 5; j++) { const b = j * .26, x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r * .82, l = r * (.025 + .02 * Math.abs(Math.sin(j + i))); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l * .82) } g.stroke();
+      g.fillStyle = `rgba(255,236,190,${al * 2.2})`; for (let j = -4; j <= 4; j++) { const b = Math.PI + j * .3 + .04 * Math.sin(t * .7 + j), x = cx + Math.cos(b) * r, y = cy + Math.sin(b) * r * .82; g.beginPath(); g.arc(x, y, 1 + (1 - u) * 1.2, 0, TAU); g.fill() } }
+    for (let n = 1; n < 4; n++) { g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.ellipse(cx, cy, S[0].rad[n], S[0].rad[n] * .82, 0, 0, TAU); g.stroke() }
+    /* the line between the stations, in the order of the metro */
+    const gr = g.createLinearGradient(S[0].x, 0, S[6].x, 0); gr.addColorStop(0, 'rgba(255,236,190,.4)'); gr.addColorStop(.5, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(180,200,255,.4)'); g.strokeStyle = gr; g.beginPath(); S.forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y)); g.stroke();
+    /* the legend: from what is fresh out of the press to what you have dug up in your own lab */
+    { const y = S[0].fy - 12, f = W < 700 ? 10.5 : 11.5; g.font = `${f}px Inter, system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,236,190,.6)'; g.fillText('← fresh out of the press', 16, y); g.textAlign = 'right'; g.fillStyle = 'rgba(190,205,255,.6)'; g.fillText('dug up in your lab →', W - 16, y) }
+    
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const s of S) {
+      const on = s.k === here, h = hot && hot.k === s.k, been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, r = (been ? 4.5 : 2.6) + (on ? 2 : 0) + (h ? 1.5 : 0) + .8 * Math.sin(t * 1.3 + s.a * 3);
+      g.fillStyle = on || h ? ink : 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() }
+      g.font = `${s.n === 3 ? 11.5 : 12.5}px Inter, system-ui, sans-serif`; g.fillStyle = on || h ? ink : been ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.38)'; g.fillText(C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k, s.x, s.y + (s.n === 0 ? -20 : s.y < cy ? -18 : 20));
+      /* the places of the station float in round it, outwards from the middle */
+      if (h && P[s.k]) { const n = P[s.k].length; s.pl = P[s.k].map((id, j) => { if (!s.n) return { id, x: s.x + (j - (n - 1) / 2) * 92, y: s.y + 22 + (j % 2) * 14 }; const b = s.a + (j - (n - 1) / 2) * (.5 / s.n), x = cx + Math.cos(b) * s.rr, y = cy + Math.sin(b) * s.rr * .82; return { id, x: x + Math.cos(b) * (j % 2 ? 14 : -14), y: y + Math.sin(b) * (j % 2 ? 11 : -11) } });
+        for (const p of s.pl) { const o = over === p.id; g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(p.x, p.y); g.stroke(); g.fillStyle = o ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(p.x, p.y, o ? 3.5 : 2.4, 0, TAU); g.fill();
+          const nm = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id; g.font = '11px Inter, system-ui, sans-serif'; g.fillStyle = o ? ink : 'rgba(255,255,255,.6)'; g.fillText(nm, p.x, p.y + 12) } } else s.pl = null;
     }
-    /* the record in the light at the end: the sleeve is set into the deepest rib */
-    const dd = Math.round(core.r * 2 * .8), k = `${Math.round(core.x)},${Math.round(core.y)},${dd}`; if (k !== last) { last = k; const st = document.documentElement.style; st.setProperty('--lvx', core.x + 'px'); st.setProperty('--lvy', core.y + 'px'); st.setProperty('--lvd', dd + 'px') }
   }
   requestAnimationFrame(draw);
-  const pick = (x, y) => { const F = frame(); for (const s of F.S) if (s.pl) for (const p of s.pl) if (Math.hypot(p.x - x, p.y - y) < 18) return { s, p };
-    const c = F.ribs[0], rr = Math.hypot(x - c.x, (y - c.y) / F.ky); if (rr > c.r * .7 && rr < c.r * 1.45) return { s: F.S[0] };
-    let best = null, bd = 44; for (const s of F.S) { if (s.k === 'club') continue; const dist = Math.hypot(s.x - x, s.y - y); if (dist < bd) { bd = dist; best = s } } return best ? { s: best } : null };
+  const pick = (x, y) => { const S = where(); for (const s of S) if (s.pl) for (const p of s.pl) if (Math.hypot(p.x - x, p.y - y) < 22) return { s, p }; let best = null, bd = 60; for (const s of S) { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s } } return best ? { s: best } : null };
   cv.addEventListener('pointermove', e => { const q = pick(e.clientX, e.clientY); if (q) { if (!hot || hot.k !== q.s.k) hot = q.s; over = q.p ? q.p.id : null } else if (hot && !hot.pl) { hot = null; over = null } else if (!q) over = null; cv.style.cursor = q ? 'pointer' : 'default' });
   cv.addEventListener('click', e => { const q = pick(e.clientX, e.clientY), C = window.CRUISE; if (!q || !C) return; if (q.p) C.go(q.p.id); else if (hot && hot.k === q.s.k && P[q.s.k]) C.go(P[q.s.k][0]); else hot = q.s });
 

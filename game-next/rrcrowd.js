@@ -65,6 +65,8 @@
   }
   /* who wears the colour of the station; the others are in ink */
   const LOUD = { fresh: ['lin'], global: ['aya'], club: ['mira', 'zee'], clock: ['mei'], cellar: ['zee'], tube: ['ines'], taste: ['teo'] };
+  /* fewer people on the platforms (Anton, 26.12): the library, the lake and the works are for being alone, the rest are less full */
+  const FEW = { clock: 2, tube: 2, cellar: 2, taste: 3, fresh: 4, global: 6, club: 6 }; for (const k in FEW) if (LIFE[k]) LIFE[k] = LIFE[k].slice(0, FEW[k]);
   const folk = {}; for (const k in LIFE) folk[k] = LIFE[k].map(q => Array.isArray(q[1]) ? { who: q[0], still: q[1], act: q[2] } : { who: q[0], how: q[1], off: q[2], day: q.slice(3) });
   /* where is p at time t: X, y, z, the way they face (0 = +z), what they do and since when, how much of them you see */
   function where(p, t, C) {
@@ -120,7 +122,7 @@
   };
   /* what somebody does, in the words of rrcast: a dance keeps its own shape and takes the time of the track */
   C.act = function (who, act, ct, t, got, loud, own) {
-    const B = G.RRBand, L = G.RRFolk.look(who, loud), C = this.cast.D.clips, b = own ? own.b : this.beats(t); let o, q; if (act && act.startsWith('play:')) { const id = act.slice(5); o = B.pose(id, ct, 1); q = {} } else { q = B.DO[act] || { clip: act }; const c = C[q.clip]; o = { clip: q.clip, t: ct * (q.slow || 1), with: q.with, just: q.just }; if (q.sync && own) o.t = own.t; else if (q.sync) { const r = (this.bpm || 100) / 60 * c.beat, m = [.25, .5, 1, 2].sort((x, y) => Math.abs(Math.log(r * x)) - Math.abs(Math.log(r * y)))[0]; o.t = b * c.beat * m } if (q.hands) o.hands = q.hands(ct, b); if (q.pin || q.hands) o.pin = q.seat ? 'seat' : 1; if (q.head || q.beat) o.nod = [(q.head || 0) + (q.beat || 0) * Math.cos(b * 6.2832)] }
+    const B = G.RRBand, L = G.RRFolk.look(who, loud), C = this.cast.D.clips, b = own ? own.b : this.beats(t); let o, q; if (act && act.startsWith('play:')) { const id = act.slice(5); o = B.pose(id, ct, 1); q = {} } else { q = B.DO[act] || { clip: act }; const c = C[q.clip]; o = { clip: q.clip, t: ct * (q.slow || 1), with: q.with, just: q.just }; if (q.sync && own) o.t = own.t; else if (q.sync) { const r = (this.bpm || 100) / 60 * c.beat, m = [.25, .5, 1, 2].sort((x, y) => Math.abs(Math.log(r * x)) - Math.abs(Math.log(r * y)))[0]; o.t = b * c.beat * m } if (q.hands) o.hands = q.hands(ct, b); if (q.pin || q.hands) o.pin = q.seat ? 'seat' : 1; if (q.head || q.beat) o.nod = [(q.head || 0) + (q.beat || 0) * Math.cos(b * 6.2832)]; if (q.headf) o.nod = [q.headf(ct, b)]; if (q.lie) o.lie = q.lie }
     if (got && C[act] && C[act].speed) { const g = B.DO[got]; o.with = g.with; o.hands = g.hands(ct); if (g.head) o.nod = [g.head] }
     return Object.assign(o, { who: L ? L.body : 'jonas', look: L });
   };
