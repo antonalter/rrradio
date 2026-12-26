@@ -148,7 +148,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   addEventListener('pointerdown', () => { if (B.classList.contains('lvcover')) { SHUT = performance.now(); cover(false) } }, true);   /* the sleeve in front goes back at the next touch, wherever it is */
   let sv = null; cv.addEventListener('pointerdown', e => { sv = { x: e.clientX, y: e.clientY, t: performance.now() } });
   cv.addEventListener('pointerup', e => { if (!sv) return; const dx = e.clientX - sv.x, dy = e.clientY - sv.y; if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.4) { cover(dy < 0); sv = 'swiped' } else sv = null });
-  document.addEventListener('click', e => { if ((B.classList.contains('lvcover') || performance.now() - SHUT < 500) && e.target.closest && e.target.closest('#sleeve')) { e.preventDefault(); e.stopPropagation(); cover(false) } }, true);
+  document.addEventListener('click', e => { if (!(lv === 1 || lv === 2) || !e.target.closest || !e.target.closest('#sleeve')) return; e.preventDefault(); e.stopPropagation(); if (performance.now() - SHUT > 500) cover(true) }, true);   /* the label is the cover: a tap on it brings the sleeve forward */
   addEventListener('keydown', e => { if (e.code === 'Escape' && B.classList.contains('lvcover')) cover(false) });
   cv.addEventListener('click', e => { if (sv === 'swiped') { sv = null; return } if (performance.now() - SHUT < 500) return; const q = pick(e.clientX, e.clientY), C = window.CRUISE; if (q && q.cover) return cover(); if (!q || !C) return; if (q.p) C.go(q.p.id); else if (hot && hot.k === q.s.k && P[q.s.k]) C.go(P[q.s.k][0]); else hot = q.s });
 
