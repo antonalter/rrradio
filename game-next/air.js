@@ -21,7 +21,11 @@
   const station = k => live && clock() - at < 90 ? live.find(s => s.id === k) : null;
   async function poll() { try { const r = await fetch(API + '/api/stations', { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.json()); if (r && r.stations) { live = r.stations; at = clock(); const g = live.map(s => s.now && s.now.gap).filter(Boolean).map(g => g.at + g.sec - at).filter(v => v > -8 && v < 30); if (g.length) { clearTimeout(soon); soon = setTimeout(poll, Math.max(1000, Math.min(...g) * 1e3 + 400)) } } } catch (e) { } }
   const A = {
-    LINE, API, SLIDE, async start(lists) { /* v28: the longer shelves of more.json go on the air too, so a place does not come round to its first record after eight */ let all = lists; try { const m = await fetch('../game-next/more.json?v=28', { signal: AbortSignal.timeout ? AbortSignal.timeout(2000) : undefined }).then(r => r.json()); all = Object.fromEntries(Object.keys(lists).map(p => { const seen = new Set(lists[p].map(q => q.yt)); return [p, lists[p].concat((m[p] || []).filter(q => q && q.yt && !seen.has(q.yt)))] })) } catch (e) { } lay(all); setInterval(poll, 8000); return poll() },
+    LINE, API, SLIDE, async start(lists) { /* v28: the longer shelves of more.json go on the air too, so a place does not come round to its first record after eight */ let all = lists; try { const m = await fetch('../game-next/more.json?v=28', { signal: AbortSignal.timeout ? AbortSignal.timeout(2000) : undefined }).then(r => r.json()); all = Object.fromEntries(Object.keys(lists).map(p => { const seen = new Set(lists[p].map(q => q.yt)); return [p, lists[p].concat((m[p] || []).filter(q => q && q.yt && !seen.has(q.yt)))] })) } catch (e) { }
+      /* v31 (Anton, 26.12: the queue must not run thin): the digging presets of the extension go on the shelves too, a few hundred records a place
+         instead of twenty-four. Everybody loads the same file, so the air stays one for everybody; a browser that waits for it too long plays the shorter shelves */
+      try { const d = await Promise.race([G.RRDig, new Promise((_, no) => setTimeout(no, 1500))]); all = Object.fromEntries(Object.keys(all).map(p => { const seen = new Set(all[p].map(q => q.yt)); return [p, all[p].concat((d[p] || []).filter(q => q && q.yt && !seen.has(q.yt)))] })) } catch (e) { }
+      lay(all); setInterval(poll, 8000); return poll() },
     now(k) { const s = station(k), n = s && s.now; if (n && !n.none && n.title && !gone.has(n.id) && (!n.dur || (n.gap ? n.gap.at + n.gap.sec + 12 > clock() : n.started + n.dur > clock() - 20))) return core(n); return dig(k) },
     next(k, n) { const s = station(k); return s && s.next && s.next[n - 1] && A.now(k).from === 'core' ? core(s.next[n - 1]) : dig(k, n) },
     feel: (k, n) => ({ bpm: n.bpm || FEEL[k][0], e: n.e == null ? FEEL[k][1] : n.e, dn: n.dn == null ? FEEL[k][2] : n.dn }),
@@ -33,5 +37,6 @@
     main() { const t = clock(), j = Math.floor(t / TURN), here = LINE[j % LINE.length], was = LINE[(j + LINE.length - 1) % LINE.length], n = A.now(was); return n.started < j * TURN && n.started + n.dur > t && t - j * TURN < 900 ? was : here },
     places: k => crate[k].P, place: k => { const P = crate[k].P; return P[Math.floor(clock() / SLIDE) % P.length] }
   };
+  G.RRDig = G.RRDig || fetch('../game-next/dig.json?v=31').then(r => r.json()).catch(() => ({}));   /* asked for as the page opens, so it is there by Go live */
   G.RRAir = A;
 })(window);

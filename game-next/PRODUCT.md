@@ -114,7 +114,7 @@ P platform; T your ticket; W, + and − walk; A, D turn the camera; Esc close.
 
 | File | What it is |
 |---|---|
-| `index.html` | the page; loads `../app/*` with `<base href="../app/">`, game files as `../game-next/*.js?v=` |
+| `index.html` | the page; loads `../app/*` with `<base href="../app/">`, game files as `../game/*.js?v=` |
 | `cruise.js` | the director: state, the ride, the player, the line, panels, keys, settings |
 | `rrstage.js` | the picture between places: platform, doors, the way in |
 | `rrsites.js` | WebGL room engine and the kit; `RRLook` (camera) is read from here |
@@ -130,7 +130,7 @@ P platform; T your ticket; W, + and − walk; A, D turn the camera; Esc close.
 ## 7. How to work on it
 
 1. Branch from the newest version branch (`claude/game-v30` now); edit `game/`.
-2. Build the test copy: copy `game/` to `game-vNN/` on `main`, rewrite `../game-next/` to `../game-vNN/`, bump `?v=`, push `main`;
+2. Build the test copy: copy `game/` to `game-vNN/` on `main`, rewrite `../game/` to `../game-vNN/`, bump `?v=`, push `main`;
    GitHub Pages serves it in about a minute at `https://antonalter.github.io/rrradio/game-vNN/`.
 3. Check it, write `VNN.md`, show Anton. Only on his yes: replace `game/` on `main`, keep the old one on a branch, remove the test copy,
    mirror the source to `antonalter/rrradio-src`.
