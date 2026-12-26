@@ -219,3 +219,14 @@ body.quiet footer,body.quiet header,body.quiet #tools,body.quiet #line,body.quie
 
 /* v32: the frame was taken away by a blocker in the browser: its empty black place goes too (cruise.js gone) */
 #player.gone{visibility:hidden;box-shadow:none;background:none}
+/* v32 (Anton 26.12, 23:30): the buttons stand round Play like a clock face. Focus at 12, the info at 1:30, Next at 3, the X at 4:30,
+   Not the vibe at 6, the heart at 7:30, Previous at 9, the flag at 10:30 */
+#acts{--R:66px;--s:46px;--p:66px;display:block!important;position:relative;width:calc(2*var(--R) + var(--s));height:calc(2*var(--R) + var(--s));margin:0 auto;flex:none}
+#acts::before{content:"";position:absolute;inset:calc(var(--s)/2 - 1px);border-radius:50%;box-shadow:0 0 0 1px #ffffff14;pointer-events:none}
+#acts>button{position:absolute!important;left:50%;top:50%;margin:0!important;width:var(--s)!important;height:var(--s)!important;min-width:0!important;padding:0!important;border-radius:50%!important;transform:translate(-50%,-50%) rotate(var(--a,0deg)) translateY(calc(-1*var(--R))) rotate(calc(-1*var(--a,0deg)))!important}
+#acts>#play{width:var(--p)!important;height:var(--p)!important;transform:translate(-50%,-50%)!important}
+#acts>#focus{--a:0deg}#acts>#about{--a:45deg}#acts>#next{--a:90deg}#acts>#never{--a:135deg}#acts>#vibe{--a:180deg}#acts>#keep{--a:225deg}#acts>#prev{--a:270deg}#acts>#flag{--a:315deg}
+#acts>#flag,#acts>#about{opacity:.7;background:#141416e0;box-shadow:0 0 0 1px #ffffff2b}#acts>#flag:hover,#acts>#about:hover{opacity:1}
+#acts>#focus svg,#acts>#vibe svg,#acts>#flag svg,#acts>#about svg{width:20px;height:20px}
+@media(max-width:699px){#acts{--R:56px;--s:40px;--p:56px}#acts svg{width:19px;height:19px}}
+@media(max-height:560px) and (min-width:700px){#acts{--R:52px;--s:38px;--p:52px}}
