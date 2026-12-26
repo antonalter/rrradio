@@ -32,7 +32,7 @@
   /* the Map button now opens this layer; the map itself is inside it (and on C) */
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#places')) { e.stopPropagation(); e.preventDefault(); lay.hidden ? open() : shut() } }, true);
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.code === 'KeyV' && !e.repeat && started()) { e.preventDefault(); lay.hidden ? open() : shut() } else if (e.code === 'Escape' && !lay.hidden) shut() }, true);
-  setInterval(() => { if (!lay.hidden) { const y = lay.scrollTop; draw(); lay.scrollTop = y } }, 15000);
+  setInterval(() => { if (!lay.hidden && Date.now() - last > 4000) { const y = lay.scrollTop; draw(); lay.scrollTop = y } }, 15000);
 
   /* ---------- 2. quiet and 3. the mirage ---------- */
   let last = Date.now(), mir = null, slides = 0; const B = document.body;
