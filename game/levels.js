@@ -23,10 +23,10 @@
 body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
-body.lvx #lvmap{display:block}body.lv1 #sleeve{transition:opacity .8s ease}body.lv1.lvgo #sleeve{transition:opacity .45s ease;opacity:0!important}body.lv1.lvin #sleeve{transition:none;opacity:0!important}
-body.lv1 #sleeve{left:50%!important;top:40%!important;width:min(26vmin,240px)!important;height:min(26vmin,240px)!important;transform:translate(-50%,-50%)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
+body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve{transition:opacity .8s ease}body.lv1.lvgo #sleeve{transition:opacity .45s ease;opacity:0!important}body.lv1.lvin #sleeve{transition:none;opacity:0!important}
+body.lv1 #sleeve,body.lv2 #sleeve{left:50%!important;top:40%!important;width:min(26vmin,240px)!important;height:min(26vmin,240px)!important;transform:translate(-50%,-50%)!important;opacity:1!important;visibility:visible!important;border-radius:6px;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
-@media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}body.lv1 #sleeve{top:35%!important;width:38vw!important;height:38vw!important}}`;
+@media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}body.lv1 #sleeve,body.lv2 #sleeve{top:35%!important;width:38vw!important;height:38vw!important}}`;
   document.head.append(st);
 
   /* level 1 (v32, after Anton, 26 Dec, 21:33): the Player is the ride's own tunnel, drawn by the same code (RRScene.tunnel) with the same
@@ -39,7 +39,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TS = window.RRScene, STEP = .6, R0 = (TS && TS.R0) || 1.25, sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) }, film = u => u * u * u * (u * (u * 6 - 15) + 10);
   const band = a => { const u = ((a / TAU) % 1 + 1) % 1, m = u < .5 ? u * 2 : (1 - u) * 2; return Math.min(31, Math.floor(m * 32)) };   /* as in rrscene: mirrored round the circle */
-  let T = null, Z1 = 0, M = null, LAST = null;
+  let T = null, Z1 = 0, M = null, LAST = null, AXV = null;
   const tun = () => T || (TS && (T = new TS({ colour: true, col: k => col(k) || '#efebe2', bg: '#070708', fg: '#efebe2' })));
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
@@ -77,19 +77,25 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const mix = (a, b, e) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * e; return o };
   const DBG = /lvdebug/.test(location.hash), SLOW = /lvslow/.test(location.hash) ? 6 : 1;   /* #lvdebug shows a drawing error on the page, #lvslow plays the camera move six times slower */
   function draw() {
-    requestAnimationFrame(draw); if ((lv !== 1 && !M) || !tun()) return; try { paint() } catch (e) { if (DBG) document.title = 'lv1: ' + e.message; else throw e } }
+    requestAnimationFrame(draw); if ((lv !== 1 && lv !== 2 && !M) || !tun()) return; try { paint() } catch (e) { if (DBG) document.title = 'lv1: ' + e.message; else throw e } }
   function paint() { const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1), o = cv.getBoundingClientRect(), cw = Math.round(o.width * d), ch = Math.round(o.height * d); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch }   /* the canvas is as big as its own box, so a circle stays round */ const sx = cv.width / Math.max(1, o.width), sy = cv.height / Math.max(1, o.height); g.setTransform(sx, 0, 0, sy, -o.left * sx, -o.top * sy); /* draw in page coordinates, wherever the stage puts the canvas */
     const now = performance.now(), t = (now - t0) / 1000, S = where(), F = S[0], dev = /lvhot=(\w+)/.exec(location.hash); if (dev && !hot) hot = S.find(s => s.k === dev[1]) || null; /* #lvhot=tube shows a station's places, for checking without a mouse */
     const C = window.CRUISE, here = C && C.ch, ink = getComputedStyle(B).color || '#eee', Q = window.RRPulse || {}, spec = Q.spec || [], bz = Q.bass || 0, SC = C && C.G && C.G.SC;
     /* where the camera is: on the axis in the Player; on the way to or from the Ride it goes over to the stage's own camera */
-    let A = 1, u = 1, pose = mine(F, t); if (M) { u = Math.max(0, Math.min(1, (now - M.t0) / M.dur)); const e = film(u), live = stage() || M.from || pose; if (M.dir === 'out') { pose = mix(pose, live, e); A = 1 - sm(0, .3, u) } else { pose = mix(M.from || pose, pose, e); A = sm(.55, 1, u) } }
+    /* where the camera is: on the axis in the Player; in the Ride the stage's own camera looks down the same axis (RRLevels.axis), so the
+       stations stay where they are and the platform comes into the picture from the right */
+    AXV = { vx: F.cx, vy: F.cy, f: F.f };
+    const ride = lv === 2 || (M && /^(rin|rout|gone|come)$/.test(M.dir)); let A = 1, u = 1, TA = 1, pose = mine(F, t); if (M) u = Math.max(0, Math.min(1, (now - M.t0) / M.dur));
+    if (M && M.dir === 'out') { pose = mix(pose, stage() || pose, film(u)); A = 1 - sm(0, .3, u) } else if (M && M.dir === 'in') { pose = mix(M.from || pose, pose, film(u)); A = sm(.55, 1, u) }
+    else if (M && M.dir === 'rin') TA = 1 - sm(.25, .85, u); else if (M && M.dir === 'rout') TA = sm(0, .4, u);
+    else if (ride) { pose = stage() || pose; TA = 0; if (M && M.dir === 'gone') A = 1 - sm(0, 1, u); else if (M && M.dir === 'come') A = sm(.4, 1, u) }
     const bg = (SC && SC.o.bg) || '#070708', fg = (SC && SC.o.fg) || '#efebe2'; T.o.bg = bg; T.o.fg = fg; T.tone = (SC && SC.tone) || 'dark'; T.BL = T.tone === 'light' ? 'multiply' : 'screen';
-    g.fillStyle = bg; g.fillRect(o.left, o.top, o.width, o.height);
+    g.clearRect(o.left, o.top, o.width, o.height);
     T.cam(pose, pose.vx, pose.vy, pose.f); T.C.D = d; T.C.W = o.left + o.width; T.C.H = o.top + o.height; T.feed(spec, bz);
-    const glow = .3 * (!M ? 1 : M.dir === 'out' ? 1 - film(u) : film(u));
-    g.save(); g.lineCap = 'round'; T.tunnel(g, { fg, acc: col(here) || fg, zs: [{ z: 0, k: here || 'club', a: 0, b: 0 }], gain: 1, layers: glow > .01 ? { glow } : {}, bz, vel: 0 }); g.restore();
+    if (TA > .002) { const glow = .3 * (!M ? 1 : M.dir === 'out' ? 1 - film(u) : M.dir === 'in' ? film(u) : TA); g.save(); g.globalAlpha = TA; g.fillStyle = bg; g.fillRect(o.left, o.top, o.width, o.height);
+      g.lineCap = 'round'; T.tunnel(g, { fg, acc: col(here) || fg, zs: [{ z: 0, k: here || 'club', a: 0, b: 0 }], gain: 1, layers: glow > .01 ? { glow } : {}, bz, vel: 0 }); g.restore() }
     /* a point on a rib, kinked by the spectrum exactly as the tunnel's own ring there (64 points round, the same bands) */
-    const Cz = T.C.z, rib = dd => { const z = Z1 + dd, p = TS.off(z), ad = Math.abs(z - Cz), Hh = T.hist[Math.min(T.hist.length - 1, Math.floor(ad * 1.6))], kk = .24 * Math.min(1, .35 + ad / 12), at = i => { const an = i * TAU / 64, e = Hh ? Hh[band(an)] : 0, rr = R0 * (1 - kk * e); return [p[0] + Math.cos(an) * rr, p[1] + Math.sin(an) * rr, z] };
+    const Cz = T.C.z, rib = dd => { const z = Math.round((pose.z + dd) / STEP) * STEP,   /* always a rib of the tunnel itself */ p = TS.off(z), ad = Math.abs(z - Cz), Hh = T.hist[Math.min(T.hist.length - 1, Math.floor(ad * 1.6))], kk = .24 * Math.min(1, .35 + ad / 12), at = i => { const an = i * TAU / 64, e = Hh ? Hh[band(an)] : 0, rr = R0 * (1 - kk * e); return [p[0] + Math.cos(an) * rr, p[1] + Math.sin(an) * rr, z] };
       return Object.assign(q => { const i0 = Math.floor(q), fr = q - i0, P0 = at(i0), P1 = at(i0 + 1); return [P0[0] + (P1[0] - P0[0]) * fr, P0[1] + (P1[1] - P0[1]) * fr, z] }, { c: [p[0], p[1], z] }) };
     const scr = w => { const v = T.v(w[0], w[1], w[2]); return v[2] > .12 ? T.s(v) : null };
     const arc = (dd, a0, a1, style, lw) => { const q = rib(dd), k0 = a0 * 64 / TAU, k1 = a1 * 64 / TAU, pts = [q(k0)]; for (let i = Math.floor(k0) + 1; i < k1; i++) pts.push(q(i)); pts.push(q(k1)); T.line(g, pts, style, lw) };
@@ -110,6 +116,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     g.textBaseline = 'middle';
     for (const s of S) {
       if (s.n) { const p = dot(s.d, s.a); if (!p) continue; s.x = p[0]; s.y = p[1] }
+      if (ride) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 58); hz.addColorStop(0, rgb(bg, .5)); hz.addColorStop(1, rgb(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 58, s.y - 58, 116, 116) }   /* in the Ride the stations stay over the platform and darken it a little round them */
       const on = s.k === here, h = hot && hot.k === s.k, been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
       if (s.n) { const r = (been ? 4.5 : 2.6) + (on ? 2 : 0) + (h ? 1.5 : 0) + (calm ? 0 : .7 * Math.sin(t * 1.3 + s.a * 3)); g.fillStyle = on || h ? ink : 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fill(); if (on) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(s.x, s.y, r + 6, 0, TAU); g.stroke() } }
       /* the name sits outside its rib, away from the middle */
@@ -138,11 +145,25 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const plat = n => { const C = window.CRUISE; if (C && C.platform) try { C.platform(n === 2) } catch (e) { } };
   /* the switch to and from the Player is one move of the camera: out of the axis to the side, the ride's picture coming up under it
      at the end; or back the same way, the stations coming out on the ribs once the camera looks down the tunnel again */
+  /* the Ride starts on the platform at once, not on the way out of a place */
+  const toPlat = () => { const C = window.CRUISE; plat(2); try { if (C && C.G && C.G.out) C.G.out() } catch (e) { } };
+  const SCN = () => $('#scn'), slide = (on, ms) => { const c = SCN(); if (!c) return; c.style.webkitMaskImage = c.style.maskImage = 'linear-gradient(90deg,transparent,#000 18%)'; c.style.transition = 'none'; c.style.transform = on ? 'translateX(' + Math.round(innerWidth * .6) + 'px)' : 'none';
+    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'transform ' + ms + 'ms cubic-bezier(.2,.7,.2,1)'; c.style.transform = on ? 'none' : 'translateX(' + Math.round(innerWidth * .6) + 'px)' })) };
+  const unslide = () => { const c = SCN(); if (c) c.style.transition = c.style.transform = c.style.webkitMaskImage = c.style.maskImage = '' };
   function set(n, quiet) {
     const C = window.CRUISE; if (n === 4) { const d = $('#mydepot'); if (d) d.click(); return }
-    if (M) return; const was = lv, from0 = stage(), from = !quiet && !calm && was !== n && (was === 1 || n === 1) && B.classList.contains('lv' + was) ? from0 : null; if (DBG) document.title = 'lv ' + was + '>' + n + (from ? ' move' : from0 ? ' cut' : ' no camera');
+    if (M) return; const was = lv, from0 = stage(), move = !quiet && !calm && was !== n && B.classList.contains('lv' + was) && from0, from = move && (was === 1 || n === 1) ? from0 : null; if (DBG) document.title = 'lv ' + was + '>' + n + (move ? ' move' : from0 ? ' cut' : ' no camera');
     lv = n; put('rr-level', String(n)); for (const b of nav.children) b.setAttribute('aria-pressed', +b.dataset.lv === n);
-    if (from && was === 1) {
+    const end = (ms, f) => setTimeout(() => { f && f(); B.classList.remove('lvx'); M = null }, ms);
+    if (move && was === 1 && n === 2) {   /* Player to Ride: the camera stays, the platform comes in from the right */
+      M = { dir: 'rin', t0: performance.now(), dur: 1400 * SLOW }; toPlat(); apply(2); slide(true, 1300 * SLOW); end(1400 * SLOW, unslide);
+    } else if (move && was === 2 && n === 1) {   /* and away again to the right */
+      Z1 = Math.round(from0.z / STEP) * STEP; M = { dir: 'rout', t0: performance.now(), dur: 1100 * SLOW }; B.classList.add('lvx'); slide(false, 1000 * SLOW); end(1100 * SLOW, () => { apply(1); plat(1); unslide() });
+    } else if (move && was === 2 && n === 3) {   /* Ride to City: the stage's camera turns to the side by itself (rrstage), the stations go */
+      M = { dir: 'gone', t0: performance.now(), dur: 700 * SLOW }; B.classList.add('lvx'); apply(3); plat(3); end(700 * SLOW);
+    } else if (move && was === 3 && n === 2) {
+      M = { dir: 'come', t0: performance.now(), dur: 1200 * SLOW }; apply(2); plat(2); end(1200 * SLOW);
+    } else if (from && was === 1) {
       Z1 = Math.round((from.z - 3.6) / STEP) * STEP; M = { dir: 'out', t0: performance.now(), dur: 1700 * SLOW }; B.classList.add('lvgo'); plat(n);
       setTimeout(() => { apply(n); B.classList.remove('lvgo'); B.classList.add('lvx'); cv.style.transition = 'opacity .6s'; cv.style.opacity = '0';
         setTimeout(() => { B.classList.remove('lvx'); cv.style.transition = cv.style.opacity = ''; M = null }, 650) }, 1700 * SLOW);
@@ -151,8 +172,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'opacity .45s'; cv.style.opacity = '1' }));
       setTimeout(() => { B.classList.add('lvin'); apply(1); plat(1); requestAnimationFrame(() => requestAnimationFrame(() => B.classList.remove('lvin'))) }, 450);
       setTimeout(() => { B.classList.remove('lvx'); cv.style.transition = cv.style.opacity = ''; M = null }, 450 + 1530 * SLOW);
-    } else { apply(n); plat(n) }
-    if (!quiet && C && C.ch) { const h = $('#hint'); if (h) { h.textContent = n === 1 ? 'Player: the music and the map. Point at a station to see its places' : n === 2 ? 'Ride: swipe the records to move through the queue' : 'City: the whole ride'; h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 4000) } }
+    } else { apply(n); if (n === 2) toPlat(); else plat(n) }
+    if (!quiet && C && C.ch) { const h = $('#hint'); if (h) { h.textContent = n === 1 ? 'Player: the music and the map. Point at a station to see its places' : n === 2 ? 'Ride: the platform, and the map over it' : 'City: the whole ride'; h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 4000) } }
   }
   addEventListener('keydown', e => { if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const n = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 }[e.code]; if (n) { e.preventDefault(); e.stopImmediatePropagation(); set(n) } }, true);
   /* the level is set once the ride has begun (the platform needs a started game) */
@@ -172,5 +193,5 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       w.querySelector('.go').onclick = () => { i++; show() }; w.querySelector('.skip').onclick = () => { i = STEPS.length; show() } };
     setTimeout(show, 1200);
   }
-  window.RRLevels = { set, welcome, get level() { return lv } };
+  window.RRLevels = { set, welcome, get level() { return lv }, axis: () => (lv === 2 || (M && M.dir === 'rout')) && AXV ? AXV : null };
 })();

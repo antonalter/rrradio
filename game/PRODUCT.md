@@ -69,6 +69,15 @@ as listening rooms inside it.
   (never) at 4:30, Not the vibe at 6, the heart at 7:30, Previous at 9, the flag at 10:30. The four depths (Core, Orbit, Drift, Void)
   fold into one button that slides them out (depth.js), to save room on small screens.
 
+
+### Keys on a computer (v32, Anton 26 Dec: tracks change from the keyboard by themselves)
+- Space or K: play or pause. The play key of the keyboard does the same.
+- → and ←, or N and H, or the next and back media keys: the next record, the one before.
+- Shift with → and ←, or comma and dot: ten seconds on or back. Home: from the start. ↑ ↓: volume. U: sound off and on.
+- L: love it. X or B: not here. F: Focus. M: not the vibe. G: I know this. [ and ]: the depth of search.
+- Shift with 1, 2, 3: Player, Ride, City. 1 to 7: the stations. C: the map. O: all places. Y: your Deepot. T: your ticket.
+- I and Q: about the record, the queue. R: about this place. S: settings. ?: this list. P: platform. W, A, D, + and −: walk and turn. Esc: close.
+
 ## 4. The four levels of the interface (target design, 26 Dec; being built in v30 and later)
 
 One engine, four levels; each grows out of the one before. Minimal everywhere; every control hides when you do nothing, on every
