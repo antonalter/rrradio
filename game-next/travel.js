@@ -53,5 +53,12 @@
 
 (function () { const st = document.createElement('style'); st.textContent = `#mirage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(#0000,#000000a6 45%,#000000e0);pointer-events:none}
 #mirage.mine .mpic{filter:none;opacity:1}#mirage.mine.turn .mpic{animation:mine 2.4s ease-out both}@keyframes mine{from{opacity:0;transform:scale(1.03)}}
-#mirage .mcap{max-width:min(720px,calc(100vw - 48px))}#mirage .mcap small{opacity:.92;font-size:13px}#mirage .mcap span{opacity:.95;font-size:16px}#mirage .mcap b{text-wrap:balance}
+#mirage .mcap{max-width:min(860px,calc(100vw - 48px));gap:6px;bottom:calc(36px + env(safe-area-inset-bottom))}
+#mirage .mcap small{font:400 12px/1.2 'Martian Mono',ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.95;color:color-mix(in srgb,var(--ring,#eab54e) 70%,#fff)}
+#mirage .mcap b{font:680 clamp(30px,5.6vw,76px)/.98 'Roboto Flex',Geologica,sans-serif;font-stretch:140%;letter-spacing:-.035em;text-wrap:balance}
+#mirage .mcap span{font:300 clamp(15px,1.6vw,19px)/1.3 Geologica,system-ui,sans-serif;opacity:.95}
+/* the interface melts: it goes soft and sinks before it is gone, and comes back sharp at once */
+body.quiet footer,body.quiet header,body.quiet #tools,body.quiet #line,body.quiet #lv{filter:blur(6px)}footer,header,#tools,#line,#lv{transition:opacity .45s,transform .45s,filter .3s}
+body.quiet footer,body.quiet header,body.quiet #tools,body.quiet #line,body.quiet #lv{transition:opacity 1.8s ease,transform 1.8s ease,filter 1.4s ease}
+@media(prefers-reduced-motion:reduce){body.quiet footer,body.quiet header,body.quiet #tools,body.quiet #line,body.quiet #lv{filter:none;transform:none}}
 @media(prefers-reduced-motion:reduce){#mirage.mine.turn .mpic{animation:none}}`; document.head.append(st) })();
