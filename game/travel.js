@@ -36,7 +36,7 @@
 
   /* ---------- 2. quiet and 3. the mirage ---------- */
   let last = Date.now(), mir = null, slides = 0; const B = document.body;
-  const quietOk = () => started() && $('#info') && $('#info').hidden && lay.hidden && !(window.RRAtlas && RRAtlas.on) && !($('#place') && !$('#place').hidden);
+  const quietOk = () => !document.getElementById('hello') && started() && $('#info') && $('#info').hidden && lay.hidden && !(window.RRAtlas && RRAtlas.on) && !($('#place') && !$('#place').hidden);
   function wake() { last = Date.now(); if (B.classList.contains('quiet')) B.classList.remove('quiet'); if (mir) gone() }
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, wake, { passive: true, capture: true });
   const veil = el('div', 'mirage'); veil.id = 'mirage'; veil.hidden = true; veil.setAttribute('aria-hidden', 'true'); const pic = el('div', 'mpic'), cap = el('p', 'mcap'); veil.append(pic, cap); document.body.append(veil);

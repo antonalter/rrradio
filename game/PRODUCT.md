@@ -138,8 +138,9 @@ P platform; T your ticket; W, + and − walk; A, D turn the camera; Esc close.
 ## 8. State of v30 (test copy, not live)
 
 Done: weather and sky by local time; feature posters; things and screens placed per shot and checked with stills (21 rooms have an
-arrival). Next, in stages, each reported to Anton: the control layout and idle hiding; Silvercity red and other glitches; the four
-levels and the minimal landing; the first visit in Arrivals.
+arrival); the control cross and idle hiding; Silvercity without the red; the four levels, first cut (`levels.js`: Player with the
+constellation map, Ride with the swipe strip, City, Lab opening Your Deepot); the first visit in Arrivals. Next: the minimal landing,
+the Diggers' lab itself, other glitches from the board.
 
 ## 9. Elsewhere
 
