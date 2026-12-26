@@ -23,7 +23,7 @@
 body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none;transition:opacity 1.6s}
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
-body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:1!important;visibility:visible!important;border-radius:50%!important;box-shadow:0 0 0 1px #ffffff26,0 0 40px #000c!important;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1)!important}body.lv1 #sleeve::after,body.lv2 #sleeve::after{content:'';position:absolute;left:50%;top:50%;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:#070708;box-shadow:0 0 0 1px #ffffff30;transition:opacity .4s}body.lv2.quiet:not(.lvcover) #sleeve{opacity:0!important;transition:opacity 1.6s!important}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{transform:translate(-50%,-50%) scale(1.7)!important;border-radius:6px!important;z-index:6}body.lvcover #sleeve::after{opacity:0}
+body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:1!important;visibility:visible!important;border-radius:50%!important;box-shadow:0 0 0 1px #ffffff26,0 0 40px #000c!important;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1)!important}body.lv1 #sleeve::after,body.lv2 #sleeve::after{content:'';position:absolute;left:50%;top:50%;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:#070708;box-shadow:0 0 0 1px #ffffff30;transition:opacity .4s}body.lv1.lvidle:not(.lvcover) #sleeve,body.lv2.lvidle:not(.lvcover) #sleeve{opacity:0!important;transition:opacity 1.6s!important}body.lv1.lvcover #sleeve,body.lv2.lvcover #sleeve{transform:translate(-50%,-50%) scale(1.7)!important;border-radius:6px!important;z-index:6}body.lvcover #sleeve::after{opacity:0}
 body.lv1 #sleeve,body.lv2 #sleeve{position:fixed!important;margin:0!important;left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%)!important;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
 @media(max-width:699px){#lv{top:calc(96px + env(safe-area-inset-top))}#lv button{padding:0 8px}}`;
@@ -39,7 +39,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TS = window.RRScene, STEP = .6, R0 = (TS && TS.R0) || 1.25, sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) }, film = u => u * u * u * (u * (u * 6 - 15) + 10);
   const band = a => { const u = ((a / TAU) % 1 + 1) % 1, m = u < .5 ? u * 2 : (1 - u) * 2; return Math.min(31, Math.floor(m * 32)) };   /* as in rrscene: mirrored round the circle */
-  let QF = 1, QT = 0, T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
+  let QF = 1, QT = 0, ACT = performance.now(), SHUT = 0, T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
   const tun = () => T || (TS && (T = new TS({ colour: true, col: k => col(k) || '#efebe2', bg: '#070708', fg: '#efebe2' })));
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
   const box = () => { let l = 1e9, t = 1e9, r = -1e9, b = -1e9; const sv = $('#sleeve'), sc = sv && sv.getBoundingClientRect(); for (const q of ['#sleeve', '#player']) { const e = $(q), c = e && e.getBoundingClientRect(); if (!c || c.width < 40 || (q === '#player' && sc && (c.left > sc.right || c.right < sc.left || c.top > sc.bottom || c.bottom < sc.top)) || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') continue; l = Math.min(l, c.left); t = Math.min(t, c.top); r = Math.max(r, c.right); b = Math.max(b, c.bottom) } return r > l ? { l, t, r, b } : null };
@@ -102,7 +102,9 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const dot = (dd, a) => scr(rib(dd)(a * 64 / TAU)), mid = dd => scr(rib(dd).c);
     /* v32 (Anton, 26 Dec, 22:34): in the Ride only the station you are at is on the map, with its six places on its own rib; and when
        nobody touches anything the map goes altogether and the platform is alone. A hand brings it back */
-    const only = ride && lv === 2 ? (here || null) : null, fdt = Math.min(.1, (now - (QT || now)) / 1000); QT = now; QF += ((only && B.classList.contains('quiet') ? 0 : 1) - QF) * Math.min(1, fdt * 1.6); A *= QF;
+    const only = ride && lv === 2 ? (here || null) : null, fdt = Math.min(.1, (now - (QT || now)) / 1000), idle = now - ACT; QT = now;
+    /* v32 (Anton, 22:40): when nobody touches anything the map goes at once (in two seconds), the label five seconds later */
+    QF += ((idle > 2000 && !M ? 0 : 1) - QF) * Math.min(1, fdt * (idle > 2000 ? 2.6 : 6)); A *= QF; B.classList.toggle('lvidle', idle > 5000 && !M);
     if (A < .01) { LAST = null; return }
     g.save(); g.globalAlpha = A; g.lineCap = 'round';
     /* the station ribs: each ring in two halves, one per station, in its colour, a small gap where they meet */
@@ -142,11 +144,13 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   cv.addEventListener('pointermove', e => { const q = pick(e.clientX, e.clientY); if (q && q.cover) { cv.style.cursor = 'pointer'; return } if (q) { if (!hot || hot.k !== q.s.k) hot = q.s; over = q.p ? q.p.id : null } else if (hot && !hot.pl) { hot = null; over = null } else if (!q) over = null; cv.style.cursor = q ? 'pointer' : 'default' });
     /* the cover comes forward over Union Sq: a tap in the middle, or a swipe up on the map; a tap on the cover, a swipe down or Esc puts it back */
   const cover = on => { B.classList.toggle('lvcover', on == null ? !B.classList.contains('lvcover') : on) };
+  for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { ACT = performance.now() }, { capture: true, passive: true });
+  addEventListener('pointerdown', () => { if (B.classList.contains('lvcover')) { SHUT = performance.now(); cover(false) } }, true);   /* the sleeve in front goes back at the next touch, wherever it is */
   let sv = null; cv.addEventListener('pointerdown', e => { sv = { x: e.clientX, y: e.clientY, t: performance.now() } });
   cv.addEventListener('pointerup', e => { if (!sv) return; const dx = e.clientX - sv.x, dy = e.clientY - sv.y; if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.4) { cover(dy < 0); sv = 'swiped' } else sv = null });
-  document.addEventListener('click', e => { if (B.classList.contains('lvcover') && e.target.closest && e.target.closest('#sleeve')) { e.preventDefault(); e.stopPropagation(); cover(false) } }, true);
+  document.addEventListener('click', e => { if ((B.classList.contains('lvcover') || performance.now() - SHUT < 500) && e.target.closest && e.target.closest('#sleeve')) { e.preventDefault(); e.stopPropagation(); cover(false) } }, true);
   addEventListener('keydown', e => { if (e.code === 'Escape' && B.classList.contains('lvcover')) cover(false) });
-  cv.addEventListener('click', e => { if (sv === 'swiped') { sv = null; return } const q = pick(e.clientX, e.clientY), C = window.CRUISE; if (q && q.cover) return cover(); if (!q || !C) return; if (q.p) C.go(q.p.id); else if (hot && hot.k === q.s.k && P[q.s.k]) C.go(P[q.s.k][0]); else hot = q.s });
+  cv.addEventListener('click', e => { if (sv === 'swiped') { sv = null; return } if (performance.now() - SHUT < 500) return; const q = pick(e.clientX, e.clientY), C = window.CRUISE; if (q && q.cover) return cover(); if (!q || !C) return; if (q.p) C.go(q.p.id); else if (hot && hot.k === q.s.k && P[q.s.k]) C.go(P[q.s.k][0]); else hot = q.s });
 
   /* level 2: a swipe along the strip of records */
   let sw = null; addEventListener('pointerdown', e => { sw = lv === 2 && e.target.closest && e.target.closest('#strip') ? { x: e.clientX, y: e.clientY } : null }, true);
