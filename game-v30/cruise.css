@@ -216,3 +216,6 @@ body.quiet footer{transform:translateY(14px)}body.quiet header{transform:transla
 body.quiet footer,body.quiet header,body.quiet #tools,body.quiet #line,body.quiet #lv{transition:opacity 1.6s ease,transform 1.6s ease}
 @media(max-width:699px){#acts #focus,#acts #vibe{width:41px;height:41px}#acts #focus svg,#acts #vibe svg{width:20px;height:20px}}
 @media(max-height:480px) and (min-width:700px){#acts #focus,#acts #vibe{width:42px;height:42px}}
+
+/* v32: the frame was taken away by a blocker in the browser: its empty black place goes too (cruise.js gone) */
+#player.gone{visibility:hidden;box-shadow:none;background:none}
