@@ -162,14 +162,17 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   /* v32 (Anton, 27 Dec, 00:52): for the curious, quietly under the record's name: the digital release on Bandcamp, where the
      artist is paid, and the record on Discogs (vinyl, CD, every pressing). Only the exact pages that MusicBrainz' open data names
      (RRSupport), never a guess; no prices, no pictures of theirs. Nothing shows when neither is known */
-  const wh = document.createElement('p'); wh.id = 'lvbuy'; const wst = document.createElement('style'); wst.textContent = '#lvbuy{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--soft,#9a9a9a);opacity:.85}#lvbuy:empty{display:none}#lvbuy a{color:inherit;text-decoration:underline;text-underline-offset:2px}#lvbuy a+a::before{content:"·";display:inline-block;margin:0 7px;text-decoration:none}'; document.head.append(wst);
+  const wh = document.createElement('p'); wh.id = 'lvbuy'; const wst = document.createElement('style'); wst.textContent = '#lvbuy{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--soft,#9a9a9a);opacity:.85}#lvbuy:empty{display:none}#lvbuy a{color:inherit;text-decoration:underline;text-underline-offset:2px}#lvbuy a+a::before,#lvbuy .svc+a::before{content:"·";display:inline-block;margin:0 7px;text-decoration:none}#lvbuy .svc{display:block;margin-top:2px}#lvbuy .svc+a::before{content:"";margin:0 4px 0 0}'; document.head.append(wst);
   let WK = '';
   setInterval(() => { const C = window.CRUISE, n = C && C.rec, t = document.getElementById('track'); if (!t) return; if (!wh.isConnected) t.append(wh); const k = n ? n.a + '|' + n.t : ''; if (k === WK) return; WK = k; wh.textContent = ''; if (!n || typeof RRSupport !== 'object' || !RRSupport.get) return;
     const put = D => { if (WK !== k || !D) return; const bc = (D.buy || []).find(l => /bandcamp\.com\/(album|track)\//.test(l.url || '')) || (D.buy || []).find(l => /\.bandcamp\.com/.test(l.url || '') && l.direct), dg = (D.look || []).find(l => /discogs\.com\/(\w\w\/)?(release|master)\//.test(l.url || '')); wh.textContent = '';
       const a = (u, txt) => { const x = document.createElement('a'); x.href = u; x.target = '_blank'; x.rel = 'noopener'; x.textContent = txt; wh.append(x) };
       const dga = !dg && (D.look || []).find(l => /discogs\.com\/(\w\w\/)?artist\//.test(l.url || ''));
       if (bc) a(bc.url, /\/(album|track)\//.test(bc.url) ? 'Buy the digital release on Bandcamp' : bc.label ? 'The label on Bandcamp' : 'The artist on Bandcamp');
-      if (dg) a(dg.url, 'This release on Discogs, vinyl and other pressings'); else if (dga) a(dga.url, 'Every record on Discogs') };
+      if (dg) a(dg.url, 'This release on Discogs, vinyl and other pressings'); else if (dga) a(dga.url, 'Every record on Discogs');
+      /* Anton, 27 Dec, 01:09: and the exact page of this very track on every streaming service that has it (RRSupport's add: open
+         data from MusicBrainz and ListenBrainz' id tables; a search is never called this track's page) */
+      const st = (D.add || []).filter(l => /^https:\/\//.test(l.url || '') && l.name); if (/^[\w-]{11}$/.test(n.yt || '')) st.push({ name: 'YouTube Music', url: 'https://music.youtube.com/watch?v=' + n.yt }); if (st.length) { const ln = document.createElement('span'); ln.className = 'svc'; ln.textContent = 'This track on'; wh.append(ln); const seen = new Set(); for (const l of st) { if (seen.has(l.name)) continue; seen.add(l.name); a(l.url, l.name) } } };
     try { RRSupport.get({ a: n.a, t: n.t }, put).then(put).catch(() => { }) } catch (e) { } }, 1000);
   const cover = on => { on = on == null ? !B.classList.contains('lvcover') : on; B.classList.toggle('lvcover', on);
     if (on) { fill(); sheet.hidden = false; sheet.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('on'))) } else { sheet.classList.remove('on'); setTimeout(() => { if (!B.classList.contains('lvcover')) sheet.hidden = true }, 420) } };
