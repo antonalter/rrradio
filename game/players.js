@@ -29,16 +29,18 @@
    RRPlay.airKey = () => key        the page gives the owner's key; the player trades it for a two-day pass (airReady() does it early)
    RRPlay.energy(now)               { bass, flux, spec[32] } — the services give no audio data, so the visuals get a soft pulse
 
-   To switch Apple Music on: put the MusicKit key into the worker (radio/tunnel/worker.js, /api/musickit-token), then set
+   To switch Apple Music on: deploy musickit/worker.js with the MusicKit key (musickit/README.md), then set
    CFG.apple to true below. */
 'use strict';
 (function () {
   const API = 'https://rrradio-radio.rrradio.workers.dev';
   const CFG = Object.assign({
     apple: false,                                          /* true once the worker has the MusicKit key */
-    appleTokenUrl: API + '/api/musickit-token',
+    appleApi: 'https://rrradio-musickit.rrradio.workers.dev',   /* musickit/worker.js: the token and the ISRC lookup */
     appName: 'rrradio'
   }, window.RR_PLAY_CFG || {});
+  CFG.appleTokenUrl = CFG.appleTokenUrl || CFG.appleApi + '/api/musickit-token';
+  CFG.isrcUrl = CFG.isrcUrl || CFG.appleApi + '/api/isrc';
   const K = 'rr-play-';
   const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
   const set = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)) } catch (e) { } };
@@ -124,6 +126,22 @@
     stop() { clearTimeout(this.lockT); this.unlock(false); this.want = null; this.p && this.p.stopVideo && this.p.stopVideo() }
   };
 
+  /* ---------- which Apple Music song is our record (27.12.2026) ----------
+     byIsrc: every song came for the record's ISRC, so the first one with the same artist wins (or, failing that, the same title).
+     By name: the artist and the title have to agree; with a length (t.d, seconds) the closest one wins. */
+  const M = {
+    artistOk: (have, want) => { const h = nm(have), w = nm(first(want)); return !!w && (h === w || h.includes(w) || (w.includes(h) && h.length > 2)) },
+    titleOk: (have, want) => { const h = nm(have), w = nm(want); return !!w && (h === w || h.startsWith(w + ' ') || w.startsWith(h + ' ')) },
+    pick(list, t, byIsrc) {
+      const A = x => (x && x.attributes) || {}, off = x => t.d > 0 && A(x).durationInMillis ? Math.abs(A(x).durationInMillis / 1000 - t.d) : 0;
+      const same = list.filter(x => x && x.id && M.artistOk(A(x).artistName, t.a));
+      if (byIsrc) { const s = same[0] || list.find(x => x && x.id && M.titleOk(A(x).name, t.t)); return s ? s.id : null }
+      const ok = same.filter(x => M.titleOk(A(x).name, t.t) && !(t.d > 0 && A(x).durationInMillis && off(x) > Math.max(30, t.d * .15)));
+      ok.sort((x, y) => off(x) - off(y));
+      return ok[0] ? ok[0].id : null;
+    }
+  };
+
   /* ---------- Apple Music (MusicKit JS v3) ---------- */
   const AM = {
     mk: null, ready: null, seq: 0, over: true,
@@ -144,11 +162,31 @@
       return this.ready;
     },
     async login() { await this.boot(); await this.mk.authorize(); if (!this.mk.isAuthorized) throw new Error('apple-login'); set('apple-ok', 1) },
+    /* 27.12.2026: by ISRC first (MusicBrainz knows it, Apple's catalog finds a song by it surely), then by name.
+       A name match needs the artist and the title, and with a length the closest one wins (M.pick below). */
     async find(t) {
       const k = known(t, 'am'); if (k) return k;
-      const r = await this.mk.api.music('/v1/catalog/{{storefrontId}}/search', { term: first(t.a) + ' ' + t.t, types: 'songs', limit: 5 });
-      const L = (r && r.data && r.data.results && r.data.results.songs && r.data.results.songs.data) || [], a = nm(first(t.a));
-      const s = L.find(x => nm(x.attributes && x.attributes.artistName).includes(a)); const v = s && s.id; if (v) remember(t, 'am', v); return v;
+      let v = null;
+      const isrc = await this.isrc(t);
+      if (isrc) {
+        try { const r = await this.mk.api.music('/v1/catalog/{{storefrontId}}/songs', { 'filter[isrc]': isrc }); v = M.pick((r && r.data && r.data.data) || [], t, true) } catch (e) { }
+      }
+      if (!v) {
+        const r = await this.mk.api.music('/v1/catalog/{{storefrontId}}/search', { term: first(t.a) + ' ' + t.t, types: 'songs', limit: 10 });
+        v = M.pick((r && r.data && r.data.results && r.data.results.songs && r.data.results.songs.data) || [], t, false);
+      }
+      if (v) remember(t, 'am', v); return v;
+    },
+    /* the record's ISRC: on the record itself, kept on the device, or asked from the worker ('' = asked, it has none) */
+    async isrc(t) {
+      if (t.isrc) return t.isrc;
+      const kept = (ids[keyOf(t)] || {}).isrc; if (kept != null) return kept || null;
+      try {
+        const q = new URLSearchParams({ a: first(t.a), t: t.t }); if (t.d) q.set('d', Math.round(t.d));
+        const j = await fetch(CFG.isrcUrl + '?' + q, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(r => r.ok ? r.json() : null);
+        if (j && 'isrc' in j) { remember(t, 'isrc', j.isrc || ''); return j.isrc || null }
+      } catch (e) { }
+      return null;   /* the worker did not answer: nothing is kept, the next play asks again */
     },
     async load(t, at, play) {
       const my = ++this.seq; this.over = true;
@@ -268,5 +306,6 @@
   };
   RR.kind = CFG.apple && get('kind', 'yt') === 'apple' && !RR.embedded() ? 'apple' : 'yt';
   try { localStorage.removeItem(K + 'sp-tok') } catch (e) { }   /* the Spotify sign-in is gone: leave no old token behind */
+  RR.match = M;   /* for musickit/test */
   window.RRPlay = RR;
 })();

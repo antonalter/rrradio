@@ -1,0 +1,9 @@
+# Draft, not deployed. Deploy from this folder with `npx wrangler deploy` (see README.md).
+name = "rrradio-musickit"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGINS = "https://antonalter.github.io"
+CONTACT = "https://antonalter.github.io/rrradio/"
+# secrets (npx wrangler secret put ...): MUSICKIT_TEAM_ID, MUSICKIT_KEY_ID, MUSICKIT_PRIVATE_KEY
