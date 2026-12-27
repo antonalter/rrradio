@@ -23,8 +23,8 @@
   const save = () => { try { localStorage.setItem(K, JSON.stringify(P)) } catch (e) { } };
   const css = document.createElement('style'); css.textContent = `
 #rrvisl{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:none;mix-blend-mode:screen}body.lv3.rrvis #rrvisl{display:block}
-#rrvisb{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(96px + env(safe-area-inset-top));flex-direction:row-reverse;z-index:9;display:none;gap:8px;align-items:center;padding:6px 8px;border-radius:20px;background:#0b0b0cb3;box-shadow:0 0 0 1px #ffffff1c;color:var(--ink,#eee);font-size:13px}
-#rrvisb.on{display:flex}#rrvisb button{font:inherit;border:0;border-radius:14px;padding:6px 12px;background:#ffffff14;color:inherit;cursor:pointer}#rrvisb button[aria-pressed="true"]{background:#f3e6d6;color:#111}#rrvisb input{width:90px}
+#rrvisb{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(236px + env(safe-area-inset-bottom));z-index:9;display:none;gap:8px;align-items:center;padding:6px 8px;border-radius:20px;background:#0b0b0cb3;box-shadow:0 0 0 1px #ffffff1c;color:var(--ink,#eee);font-size:13px}
+#rrvisb.on{display:flex}@media(max-width:699px){#rrvisb{bottom:auto;top:calc(150px + env(safe-area-inset-top));flex-wrap:wrap;max-width:calc(100vw - 32px)}}#rrvisb button{font:inherit;border:0;border-radius:14px;padding:6px 12px;background:#ffffff14;color:inherit;cursor:pointer}#rrvisb button[aria-pressed="true"]{background:#f3e6d6;color:#111}#rrvisb input{width:90px}
 #rrvisb .more{display:none;gap:8px;align-items:center}body.rrvis #rrvisb .more{display:flex}
 #rrdive{position:fixed;inset:0;z-index:65;display:none;background:#060607;color:#f3e6d6}#rrdive.on{display:block}#rrdive canvas{position:absolute;inset:0;width:100%;height:100%}
 #rrdive .warn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));background:#0b0a09f2;padding:22px 22px 18px;border-radius:16px;box-shadow:0 0 0 1px #ffffff26;font-size:15px;line-height:1.55}
