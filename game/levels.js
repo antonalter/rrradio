@@ -187,6 +187,9 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     if (on) { fill(); sheet.hidden = false; sheet.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('on'))) } else { sheet.classList.remove('on'); setTimeout(() => { if (!B.classList.contains('lvcover')) sheet.hidden = true }, 420) } };
   document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('#place.hand'); if (!c || !(B.classList.contains('lv1') || B.classList.contains('lv2')) || e.target.closest('a,button')) return; const x = c.querySelector('button.x'); if (x) x.click() });
   addEventListener('keydown', e => { if (e.code === 'Escape') { const c = document.querySelector('#place.hand:not([hidden]) button.x'); if (c) c.click() } });
+  /* the record's name opens its page on every level (the info button is gone) */
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#track') && !e.target.closest('a,button')) cover(true) });
+  const tst = document.createElement('style'); tst.textContent = '#track{cursor:pointer}'; document.head.append(tst);
   sheet.addEventListener('click', e => { if (e.target.closest('a,button')) return; SHUT = performance.now(); cover(false) });
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { ACT = performance.now() }, { capture: true, passive: true });
    /* the sleeve in front goes back at the next touch, wherever it is */
