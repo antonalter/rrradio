@@ -150,6 +150,8 @@ body.staying #stay{background:var(--ring);color:#070708}
 
 /* v28: nothing lies on the YouTube player: it is above every layer of the page */
 #player{z-index:9}
+/* v32 (Anton, 27 Dec, 00:59): the YouTube player itself lies over its black box, never under it, so the video, the ads and YouTube's own Skip are seen and pressed. Nothing of ours lies on it */
+.rrplay{z-index:10!important}
 /* v28: where to go (travel.js) */
 #travel{position:fixed;inset:0;z-index:6;overflow:auto;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 24px calc(16px + env(safe-area-inset-left));background:#070708f8;opacity:0;transition:opacity .25s;padding-bottom:250px}
 #travel.on{opacity:1}
