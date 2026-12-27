@@ -16,19 +16,23 @@
   const prog = () => { const m = document.documentElement.scrollHeight - innerHeight; p = m > 0 ? Math.max(0, Math.min(1, scrollY / m)) : 0 };
   function draw(now) {
     const t = still ? 0 : (now - t0) / 1000, ph = W < 760; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-    const cx = ph ? W / 2 : W * .64, cy = ph ? H * .36 : H * .5, R = Math.min(W, H) * (ph ? .34 : .36);
+    const cx = ph ? W / 2 : W * .73, cy = ph ? H * .3 : H * .5, R = Math.min(W, H) * .3;
     const A = 1 - sm(.05, .2, p), B = sm(.07, .22, p) * (1 - .45 * sm(.9, 1, p)), S = sm(.26, .38, p) * (1 - sm(.62, .74, p)), C = sm(.44, .58, p) * (1 - sm(.82, .95, p)), F = sm(.72, 1, p);
     g.lineCap = 'round';
     /* 0: the record, its grooves, the label and the tonearm */
+    /* the record lies on its platter, seen from the side at first; the scroll lifts it to face you as the camera dives in */
+    const k = .42 + .58 * sm(0, .14, p); if (A > .003) { g.setTransform(d, 0, 0, d * k, 0, cy * d * (1 - k)); g.globalAlpha = ph ? .55 : 1 }
     if (A > .003) { const spin = t * TAU * 33.333 / 60;
       for (let i = 0; i < 30; i++) { const r = R * (.36 + .64 * i / 29); g.strokeStyle = `rgba(255,255,255,${(.07 + .06 * hash(i)) * A})`; g.lineWidth = .8; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke() }
       g.save(); g.translate(cx, cy); g.rotate(spin); const lb = g.createRadialGradient(0, 0, 0, 0, 0, R * .32); lb.addColorStop(0, `rgba(232,101,63,${.9 * A})`); lb.addColorStop(1, `rgba(233,180,76,${.75 * A})`); g.fillStyle = lb; g.beginPath(); g.arc(0, 0, R * .32, 0, TAU); g.fill();
       g.fillStyle = `rgba(8,9,11,${A})`; g.font = `600 ${Math.round(R * .07)}px Geologica, system-ui`; g.textAlign = 'center'; g.fillText('rrradio', 0, -R * .1); g.beginPath(); g.arc(0, 0, R * .025, 0, TAU); g.fill(); g.restore();
-      const px = cx + R * 1.12, py = cy - R * .92, na = Math.atan2(cy + R * .55 - py, cx + R * .38 - px), L = Math.hypot(R * .74, R * 1.47) * (1 - .06 * Math.sin(t * .3));
+      const px = cx + R * 1.18, py = cy - R * .78, tx = cx + R * .62, ty = cy + R * .58, na = Math.atan2(ty - py, tx - px), L = Math.hypot(tx - px, ty - py) * (1 - .015 * Math.sin(t * .4));
       const nx = px + Math.cos(na) * L, ny = py + Math.sin(na) * L; g.strokeStyle = `rgba(255,255,255,${.75 * A})`; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
       g.lineWidth = 1.2; g.beginPath(); g.arc(px, py, R * .09, 0, TAU); g.stroke(); g.beginPath(); g.arc(px, py, R * .03, 0, TAU); g.stroke();
       const bx = px - Math.cos(na) * R * .2, by = py - Math.sin(na) * R * .2; g.beginPath(); g.arc(bx, by, R * .05, 0, TAU); g.stroke();
-      g.save(); g.translate(nx, ny); g.rotate(na + .5); g.strokeRect(-R * .05, -R * .025, R * .12, R * .05); g.restore() }
+      g.save(); g.translate(nx, ny); g.rotate(na + .5); g.strokeRect(-R * .05, -R * .025, R * .12, R * .05); g.restore();
+      g.strokeStyle = `rgba(255,255,255,${.1 * A})`; g.lineWidth = 1; g.strokeRect(cx - R * 1.32, cy - R * 1.12, R * 2.78, R * 2.24) }
+    g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1;
     /* 1: the tunnel. Its rings come towards you as you scroll, and the scene breathes */
     const dz = p * 9 + (still ? 0 : t * .04), K = R * 1.1, ring = [];
     if (B > .003) for (let i = 0; i < 26; i++) { const z = (i - (dz % 1)) * .6 + .5; if (z < .25) continue; const r = K / z * (1 - .7 * F), a = Math.min(1, 2.2 / z) * B; ring.push([r, z]); g.strokeStyle = `rgba(255,255,255,${.22 * a})`; g.lineWidth = Math.min(1.6, .5 + 1 / z); g.beginPath(); g.ellipse(cx, cy, r, r * (ph ? .9 : .96), 0, 0, TAU); g.stroke() }
