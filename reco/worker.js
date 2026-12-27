@@ -12,14 +12,21 @@
    POST /v1/next      {pid, n?, layer?}            -> {tracks}
    POST /v1/feedback  {pid, track, kind}           -> {summary}
    GET  /v1/profile?pid=...                        -> {summary, profile}
+   GET  /v1/artist?mbid=...                        -> where from, since, scenes, labels, with sources (MusicBrainz, Wikidata, Discogs)
+   GET  /v1/record?mbid=...                        -> year, label, credits and lore lines, each with its "Data provided by Discogs." link
+   POST /v1/neighbours {seed, cands, k?}           -> the closest candidates and why (layers/neighbours.js)
+   POST /v1/parity {items}                         -> items laid out one region at a time (Baggage Claim)
+   Data layers and their licences: DATA-LAYERS.md. Secret DISCOGS_TOKEN (optional, Anton's personal token) lifts the Discogs limit.
 
    Bindings: PROFILES (KV), CACHE (KV). Secrets: LEMON_STORE_ID, CONTACT (for the User-Agent). */
 import { next, learn, summary, LAYERS } from './core.js';
 import { brainzSource } from './sources.js';
 import { onboard, fromPicks, fromPaste, fromListenBrainz, fromSpotify } from './onboard.js';
+import { dataLayers, neighbours, parity, DISCOGS_NOTICE } from './layers/index.js';
 
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } });
-const kvStore = kv => ({ get: k => kv.get(k, 'json'), put: (k, v) => kv.put(k, JSON.stringify(v), { expirationTtl: 60 * 864e2 }) });
+const kvStore = (kv, ttl = 60 * 864e2) => ({ get: k => kv.get(k, 'json'), put: (k, v) => kv.put(k, JSON.stringify(v), { expirationTtl: ttl }) });
+const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function fetcher(env) {
   const ua = `rrradio-reco/0.1 ( ${env.CONTACT || 'https://rrrad.io'} )`; /* MusicBrainz asks for a contact in the User-Agent */
@@ -70,6 +77,15 @@ export default {
       await save(body.pid, p);
       return J({ summary: summary(p) });
     }
+    if (url.pathname === '/v1/artist' || url.pathname === '/v1/record') {
+      const mbid = url.searchParams.get('mbid') || ''; if (!MBID.test(mbid)) return J({ error: 'mbid' }, 400);
+      /* Discogs answers live at most six hours (its terms); everything else 60 days */
+      const L = dataLayers({ fetchJson, store: kvStore(env.CACHE), shortStore: kvStore(env.CACHE, 6 * 3600), env, src });
+      const v = url.pathname === '/v1/artist' ? await L.artist(mbid) : await L.record(mbid);
+      return v ? J({ ...v, notice: DISCOGS_NOTICE }) : J({ error: 'not found' }, 404);
+    }
+    if (url.pathname === '/v1/neighbours') return J({ list: neighbours(body.seed || {}, (body.cands || []).slice(0, 500), Math.min(50, body.k || 10)) });
+    if (url.pathname === '/v1/parity') return J({ items: parity((body.items || []).slice(0, 1000)) });
     if (url.pathname === '/v1/profile') {
       const pid = url.searchParams.get('pid'), p = await load(pid); if (!p) return J({ error: 'no profile' }, 404);
       return J({ summary: summary(p), profile: p });

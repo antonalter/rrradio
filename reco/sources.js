@@ -101,5 +101,6 @@ export function brainzSource({ fetchJson, store = mapStore(), lbGap = 250, mbGap
     return Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]).map(name => ({ name }));
   }).catch(() => null)) || [];
 
-  return { similar, artistTags, topTracks, tagArtists, id };
+  /* raw clients, shared so every layer keeps to the same MusicBrainz and ListenBrainz spacing (layers/) */
+  return { similar, artistTags, topTracks, tagArtists, id, mb, lb };
 }
