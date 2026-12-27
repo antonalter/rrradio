@@ -229,23 +229,34 @@
     list: {}, got: false, st: null, on: false,
     async boot() { if (this.got) return; this.got = true; try { const r = await fetch('../game-bc/bandcamp.json?v=' + Date.now().toString(36).slice(0, 5)); if (r.ok) Object.assign(this.list, (await r.json()).records || {}) } catch (e) { } Object.assign(this.list, get('bc-mine', {})) },
     of(t) { const x = t && (this.list[t.yt] || this.list[t.id]); return x && BCOK.test(x.src) ? x : null },
-    src(x) { return x.src.replace(/\/(size|bgcol|linkcol|artwork|tracklist|transparent)=[^/]*/g, '').replace(/\/?$/, '/') + 'size=large/bgcol=0a0a0a/linkcol=e8b45a/artwork=small/tracklist=false/transparent=true/' },
+    src(x) { const one = /\/track=\d+/.test(x.src); return x.src.replace(/\/(size|bgcol|linkcol|artwork|tracklist|transparent)=[^/]*/g, '').replace(/\/?$/, '/') + `size=large/bgcol=0a0a0a/linkcol=e8b45a/artwork=small/tracklist=${one ? 'false' : 'true'}/transparent=true/` },
+    /* the record's page on Bandcamp, from MusicBrainz (its links of releases to Bandcamp, open data): for Buy, and to find the embed code.
+       Nothing is read from bandcamp.com itself: its rules forbid scripts that collect from the site */
+    async page(t) { if (!t || !t.a || !t.t) return ''; const k = 'bcpage-' + (t.yt || t.id), had = get(k, null); if (had != null) return had; let u = '';
+      try { const q = `artist:"${t.a.replace(/"/g, '')}" AND recording:"${t.t.replace(/"/g, '')}"`, r = await fetch(`https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(q)}&fmt=json&limit=3`).then(r => r.json());
+        const rels = [...new Set((r.recordings || []).flatMap(x => (x.releases || []).map(y => y.id)))].slice(0, 3);
+        for (const id of rels) { await new Promise(z => setTimeout(z, 1100)); const R = await fetch(`https://musicbrainz.org/ws/2/release/${id}?inc=url-rels&fmt=json`).then(r => r.json()); const b = (R.relations || []).map(x => x.url && x.url.resource).find(x => /^https:\/\/[a-z0-9-]+\.bandcamp\.com\/(album|track)\//i.test(x || '')); if (b) { u = b; break } }
+      } catch (e) { return '' } set(k, u); return u },
     host() { let h = document.getElementById('bcplay'); if (h) return h; h = document.createElement('div'); h.id = 'bcplay'; h.innerHTML = '<iframe title="Bandcamp player" allow="autoplay" loading="eager"></iframe><a class="buy" target="_blank" rel="noopener">Buy on Bandcamp</a>'; document.body.append(h);
-      const st = document.createElement('style'); st.textContent = 'body.bcon #frame,body.bcon #ad,body.bcon #player{visibility:hidden!important}#bcplay{position:fixed;right:16px;top:64px;z-index:7;width:min(360px,calc(100vw - 32px));display:none;flex-direction:column;gap:6px}#bcplay.on{display:flex}#bcplay iframe{border:0;width:100%;height:120px;border-radius:6px;background:#0a0a0a;box-shadow:0 0 0 1px #ffffff26}#bcplay .buy{align-self:flex-end;font:600 13px/1 inherit;color:#111;background:#e8b45a;border-radius:16px;padding:8px 14px;text-decoration:none}@media (max-width:620px){#bcplay{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));right:12px;width:calc(100vw - 24px)}}'; document.head.append(st); return h },
+      const st = document.createElement('style'); st.textContent = 'body.bcon #frame,body.bcon #ad,body.bcon #player{visibility:hidden!important}#bcplay{position:fixed;right:16px;top:64px;z-index:7;width:min(360px,calc(100vw - 32px));display:none;flex-direction:column;gap:6px}#bcplay.on{display:flex}#bcplay iframe{border:0;width:100%;height:var(--bch,120px);border-radius:6px;background:#0a0a0a;box-shadow:0 0 0 1px #ffffff26}#bcplay .buy{align-self:flex-end;font:600 13px/1 inherit;color:#111;background:#e8b45a;border-radius:16px;padding:8px 14px;text-decoration:none}@media (max-width:620px){#bcplay{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));right:12px;width:calc(100vw - 24px)}}'; document.head.append(st); return h },
     async load(t) { await this.boot(); const x = this.of(t); if (!x) throw new Error('no bandcamp player for this record'); const h = this.host(), f = h.querySelector('iframe'), a = h.querySelector('.buy');
-      this.st = t; const u = this.src(x); if (f.src !== u) f.src = u; a.href = /^https:\/\/[a-z0-9-]+\.bandcamp\.com\//i.test(x.url || '') ? x.url : 'https://bandcamp.com/search?q=' + encodeURIComponent([t.a, t.t].filter(Boolean).join(' '));
+      this.st = t; const u = this.src(x); if (f.src !== u) f.src = u; h.style.setProperty('--bch', /tracklist=true/.test(u) ? '300px' : '120px'); a.href = /^https:\/\/[a-z0-9-]+\.bandcamp\.com\//i.test(x.url || '') ? x.url : 'https://bandcamp.com/search?q=' + encodeURIComponent([t.a, t.t].filter(Boolean).join(' '));
       h.classList.add('on'); this.on = true; document.body.classList.add('bcon'); this.sit(); emit('state', 'playing'); return true },
     /* it sits where the YouTube screen sits (#player), over its frame, which goes away meanwhile */
     sit() { if (this.loop) return; const go = () => { this.loop = this.on ? requestAnimationFrame(go) : 0; const h = document.getElementById('bcplay'), p = document.getElementById('player'); if (!h || !p) return; const r = p.getBoundingClientRect(); if (r.width > 150 && r.height > 80) { h.style.left = r.left + 'px'; h.style.top = r.top + 'px'; h.style.right = 'auto'; h.style.width = Math.max(300, r.width) + 'px' } else { h.style.left = ''; h.style.top = ''; h.style.right = ''; h.style.width = '' } }; go() },
     play() { if (this.st) return this.load(this.st) }, pause() { const h = document.getElementById('bcplay'); if (h) { h.querySelector('iframe').src = 'about:blank'; h.classList.remove('on') } this.on = false; document.body.classList.remove('bcon'); emit('state', 'paused') },
-    stop() { this.pause(); this.st = null }, seek() { }, time: () => 0, dur: () => 0, paused() { return !this.on }, volume() { }
+    stop() { this.pause(); this.st = null },
+    /* while YouTube plays a record that is on Bandcamp: its page, under the screen */
+    tag(u) { let a = document.getElementById('bclink'); if (!a) { a = document.createElement('a'); a.id = 'bclink'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'On Bandcamp: listen and buy'; document.body.append(a); const st = document.createElement('style'); st.textContent = '#bclink{position:fixed;z-index:7;font:600 13px/1 inherit;color:#111;background:#e8b45a;border-radius:16px;padding:8px 14px;text-decoration:none;display:none}#bclink.on{display:block}body.bcon #bclink{display:none}'; document.head.append(st);
+        const go = () => { requestAnimationFrame(go); if (!a.classList.contains('on')) return; const p = document.getElementById('player'), r = p && p.getBoundingClientRect(); if (r && r.width > 150) { a.style.left = (r.right - a.offsetWidth) + 'px'; a.style.top = (r.bottom + 8) + 'px'; a.style.right = 'auto' } else { a.style.left = 'auto'; a.style.right = '16px'; a.style.top = '64px' } }; go() }
+      if (u) a.href = u; a.classList.toggle('on', !!u) }, seek() { }, time: () => 0, dur: () => 0, paused() { return !this.on }, volume() { }
   };
   const B = { yt: YTP, apple: AM, air: AIR, bc: BC };
   const RR = {
     kind: 'yt', cfg: CFG, touch: false,
     names: { yt: 'YouTube', apple: 'Apple Music', bc: 'Bandcamp' },
     get pref() { return get('pref', 'yt') }, set pref(k) { set('pref', k === 'bc' ? 'bc' : 'yt') },
-    bc: { has: t => (BC.boot(), !!BC.of(t)), add(t, code) { const m = String(code || '').match(/https:\/\/bandcamp\.com\/EmbeddedPlayer\/[^"'\s>]+/i), u = m && m[0].replace(/&amp;/g, '&'), h = String(code || '').match(/href="(https:\/\/[a-z0-9-]+\.bandcamp\.com\/[^"]+)"/i); if (!u || !BCOK.test(u) || !t || !t.yt) return false; const mine = get('bc-mine', {}); mine[t.yt] = { src: u, url: h ? h[1] : '', a: t.a, t: t.t }; set('bc-mine', mine); BC.list[t.yt] = mine[t.yt]; return true }, mine: () => get('bc-mine', {}) },
+    bc: { page: t => BC.page(t), known: t => t ? get('bcpage-' + (t.yt || t.id), '') : '', has: t => (BC.boot(), !!BC.of(t)), add(t, code) { const m = String(code || '').match(/https:\/\/bandcamp\.com\/EmbeddedPlayer\/[^"'\s>]+/i), u = m && m[0].replace(/&amp;/g, '&'), h = String(code || '').match(/href="(https:\/\/[a-z0-9-]+\.bandcamp\.com\/[^"]+)"/i); if (!u || !BCOK.test(u) || !t || !t.yt) return false; const mine = get('bc-mine', {}); mine[t.yt] = { src: u, url: h ? h[1] : '', a: t.a, t: t.t }; set('bc-mine', mine); BC.list[t.yt] = mine[t.yt]; return true }, mine: () => get('bc-mine', {}) },
     services: () => CFG.apple ? ['yt', 'apple'] : ['yt'],
     /* Telegram's and the Android app's built-in browsers have no pop-up windows, and Apple's sign-in is one */
     embedded: () => !!window.TelegramWebviewProxy || /; wv\)/.test(navigator.userAgent),
@@ -270,7 +281,7 @@
     on(n, f) { (ev[n] = ev[n] || []).push(f) },
     async load(t, at, play) {
       if (RR.kind === 'air') { AIR.stop(); RR.kind = 'yt' }
-      if (RR.pref === 'bc' && RR.kind !== 'apple') { await BC.boot(); const k = BC.of(t) ? 'bc' : 'yt'; if (k !== RR.kind) { try { B[RR.kind].stop() } catch (e) { } RR.kind = k } if (k === 'bc') return BC.load(t, at, play) }
+      if (RR.pref === 'bc' && RR.kind !== 'apple') { await BC.boot(); const k = BC.of(t) ? 'bc' : 'yt'; if (k !== RR.kind) { try { B[RR.kind].stop() } catch (e) { } RR.kind = k } if (k === 'bc') { BC.tag(''); return BC.load(t, at, play) } BC.tag(''); BC.page(t).then(u => { if (RR.kind === 'yt' && RR.pref === 'bc') BC.tag(u) }) } else BC.tag('')
       try { return await B[RR.kind].load(t, at, play) }
       catch (e) {
         console.warn('rrplay', RR.kind, e);
