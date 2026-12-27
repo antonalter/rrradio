@@ -16,7 +16,7 @@ import argparse, gzip, json, re, sys, time, unicodedata, urllib.request
 import xml.etree.ElementTree as ET
 
 UA = 'rrradio-cc0/1.0 ( https://antonalter.github.io/rrradio/ )'
-DUMP = 'https://discogs-data-dumps.s3-us-west-2.amazonaws.com/data/{y}/discogs_{y}{m}01_releases.xml.gz'
+DUMP = 'https://data.discogs.com/?download=data%2F{y}%2Fdiscogs_{y}{m}01_releases.xml.gz'
 GAME = 'https://raw.githubusercontent.com/antonalter/rrradio/main/game/'
 
 def norm(s):
@@ -26,10 +26,13 @@ def norm(s):
     return re.sub(r'[^a-z0-9]+', ' ', s).strip()
 
 def game_artists():
-    names = set()
+    import os
+    names, here = set(), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game')
     for f in ('tracks.json', 'more.json'):
         try:
-            with urllib.request.urlopen(urllib.request.Request(GAME + f, headers={'User-Agent': UA}), timeout=60) as r:
+            local = os.path.join(here, f)                    # the clone's own game folder first, GitHub only without it
+            src = open(local, 'rb') if os.path.exists(local) else urllib.request.urlopen(urllib.request.Request(GAME + f, headers={'User-Agent': UA}), timeout=60)
+            with src as r:
                 for lst in json.load(r).values():
                     for t in lst if isinstance(lst, list) else []:
                         if t.get('a'): names.add(t['a'])
