@@ -74,6 +74,7 @@ as listening rooms inside it.
 ### The record (Anton, 26 Dec, 22:30)
 - In the Player and the Ride the cover is always there, round, as the label of a record: it fills the innermost ring, the ring of Union Sq, exactly, with a small hole in the middle. The station ribs round it are the grooves. Many releases are photographed as a record, so the picture reads naturally.
 - A tap on the label or a swipe up opens the record as a page of its own over everything: the cover big, and under it what is known of the record and its artist, scrolled as one page on every device. A tap anywhere on it (not on a link) or Esc puts the record back.
+- For the curious, quietly under the record's name and on the record's page: the digital release on Bandcamp and the release on Discogs (vinyl, other pressings), only the exact pages MusicBrainz' open data names; the artist's or label's page when that is all there is. No prices, no store (Anton, 27 Dec, 00:52).
 - Union Sq's six places sit on the rib just outside the label, all round it, their names outside, never under the cover.
 - In the Ride only the station you are at stays on the map, its rib and its six places.
 - In the Player and the Ride, when nobody touches anything, the map goes after two seconds and the label five seconds later; any touch, move or key brings them back. The sleeve in front goes back at the next touch anywhere.
