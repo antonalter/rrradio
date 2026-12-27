@@ -78,9 +78,11 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const spots = (s, F) => { const L = P[s.k] || [], n = L.length; if (!n) return []; const b = s.b;
     if (!s.n) return L.map((id, j) => ({ id, a: -Math.PI / 2 + j * TAU / n }));
     const ok = a => { const x = b.x + Math.cos(a) * b.r, y = b.y + Math.sin(a) * b.r * F.ky; return x > 24 && x < F.W - 24 && y > 108 && y < F.fy - 26 }, lo0 = s.side < 0 ? Math.PI / 2 + .1 : -Math.PI / 2 + .1, hi0 = lo0 + Math.PI - .2;
-    let lo = s.a, hi = s.a; while (lo - .02 > lo0 && ok(lo - .02)) lo -= .02; while (hi + .02 < hi0 && ok(hi + .02)) hi += .02;
-    const step = n > 1 ? Math.min(F.ph ? .2 : .24, (hi - lo) / (n - 1)) : 0; let a0 = s.a - step * (n - 1) / 2; a0 = Math.max(lo, Math.min(hi - step * (n - 1), a0));
-    return L.map((id, j) => ({ id, a: a0 + j * step })) };
+    /* v37 (Anton, 27 Dec, 01:51): the six fill the station's whole half-ring, evenly, so the two stations that share a ring make one
+       figure of twelve, mirrored; where the screen cuts the ring, both halves close in by the same amount */
+    const c = s.side < 0 ? Math.PI : 0; let h = Math.PI / 2 - Math.PI / (2 * n);
+    const fits = h => ok(c - h) && ok(c + h); while (h > .3 && !fits(h)) h -= .03;
+    const step = n > 1 ? 2 * h / (n - 1) : 0; return L.map((id, j) => ({ id, a: c - h + j * step })) };
   /* the camera: the stage's, or the Player's own on the axis, breathing a little so the ribs move against each other like film */
   const stage = () => { const C = window.CRUISE, S = C && C.G && C.G.SC, c = S && S.C, el = $('#stage'); if (!c || !c.f || !el) return null; const r = el.getBoundingClientRect(); return { x: c.x, y: c.y, z: c.z, yaw: Math.atan2(c.si, c.co), vx: r.left + c.vpx, vy: r.top + c.vpy, f: c.f } };
   const mine = (F, t) => ({ x: calm ? 0 : .045 * Math.sin(t * .21), y: calm ? 0 : .03 * Math.sin(t * .17 + 1), z: Z1, yaw: 0, vx: F.cx, vy: F.cy, f: F.f });
@@ -143,19 +145,21 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       { const w = g.measureText(nm).width, al = g.textAlign; if ((al === 'right' && lx - w < 8) || (al === 'left' && lx + w > W - 8)) { g.textAlign = 'center'; g.fillText(nm, Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, s.x)), s.y - 16) } else g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly) }
       /* its places, on its own half-rib */
       if (h) { if (!s.ap) s.ap = performance.now(); s.pl = spots(s, F).map(p => { const q = dot(s.n ? s.d : s.d - STEP, p.a, true);   /* Union Sq's places on the rib just outside the label, their names outside it */ return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
-          const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 400} 11px ${FONT}`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.66)';
-          const sg = s.n === 3 || !s.n ? 1 : -1, tx = p.x + px * 10 * sg, ty = p.y + py * 10 * sg; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right');
+          const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 500} ${F.ph ? 13 : 15}px ${FONT}`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.9)';
+          const sg = 1, tx = p.x + px * 12, ty = p.y + py * 12; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right');
           /* v37 (Anton, 27 Dec, 01:44): the six slide out along their rib, each with its tags under the name, in the page's type */
           const k = Math.min(1, (performance.now() - (s.ap || 0)) / 520), e = 1 - Math.pow(1 - k, 3), X = Math.max(8, Math.min(W - 8, tx - px * 14 * sg * (1 - e))), Y = ty + (Math.abs(px) < .35 ? py * 6 * sg : 0) - py * 14 * sg * (1 - e);
-          g.globalAlpha = e; g.fillText(pn, X, Y); const tg = PJ[p.id] && PJ[p.id].tags; if (tg && tg.length) { g.font = `400 10px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.42)'; g.fillText(tg.slice(0, 3).join(' · '), X, Y + 13) } g.globalAlpha = 1 } } else { s.pl = null; s.ap = 0 }
+          g.globalAlpha = e; g.fillText(pn, X, Y); const tg = PJ[p.id] && PJ[p.id].tags; if (tg && tg.length) { g.font = `400 ${F.ph ? 10 : 11}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText(tg.slice(0, 3).join(' · '), X, Y + (F.ph ? 14 : 16)) } g.globalAlpha = 1 } } else { s.pl = null; s.ap = 0 }
     }
     g.restore(); LAST = M ? null : S;
   }
   requestAnimationFrame(draw);
+  /* which half-ring the pointer is on: near a station's own ring, on that station's side of it; Union Sq's ring is its own, whole */
+  const ring = (x, y) => { const S = LAST; if (!S) return null; const F = S[0]; let best = null, bd = 40; for (const s of S) { const b = s.b; if (!b || !b.r) continue; const dy = (y - b.y) / (F.ky || 1), d = Math.abs(Math.hypot(x - b.x, dy) - b.r); if (d >= bd) continue; if (s.n && s.side && Math.sign(x - b.x) !== Math.sign(s.side)) continue; best = s; bd = d } return best };
   const pick = (x, y) => { const S = LAST; if (!S) return null; const F = S[0]; for (const s of S) if (s.pl) for (const p of s.pl) if (Math.hypot(p.x - x, p.y - y) < 18) return { s, p };
     const c = F.ribs[0], rr = Math.hypot(x - c.x, (y - c.y) / F.ky); if (rr <= c.r * .8) return { cover: true }; if (rr > c.r * .8 && rr < c.r + 22) return { s: S.find(s => !s.n) };
     let best = null, bd = 44; for (const s of S) { if (!s.n) { const dm = Math.hypot(s.x - x, s.y - y); if (dm < 30 && dm < bd) { bd = dm; best = s } continue } const dm = Math.hypot(s.x - x, s.y - y); if (dm < bd) { bd = dm; best = s } } return best ? { s: best } : null };
-  cv.addEventListener('pointermove', e => { const q = pick(e.clientX, e.clientY); if (q && q.cover) { cv.style.cursor = 'pointer'; return } if (q) { if (!hot || hot.k !== q.s.k) hot = q.s; over = q.p ? q.p.id : null } else if (hot && !hot.pl) { hot = null; over = null } else if (!q) over = null; cv.style.cursor = q ? 'pointer' : 'default' });
+  cv.addEventListener('pointermove', e => { const q = pick(e.clientX, e.clientY); if (q && q.cover) { cv.style.cursor = 'pointer'; return } if (q) { if (!hot || hot.k !== q.s.k) hot = q.s; over = q.p ? q.p.id : null } else { const R = ring(e.clientX, e.clientY); if (R) { if (!hot || hot.k !== R.k) hot = R; over = null } else if (hot && !hot.pl) { hot = null; over = null } else over = null } cv.style.cursor = q ? 'pointer' : 'default' });
     /* the cover comes forward over Union Sq: a tap in the middle, or a swipe up on the map; a tap on the cover, a swipe down or Esc puts it back */
   /* v32 (Anton, 22:58): the whole cover is a page of its own over everything: the cover big, and under it what is known of the record and
      its artist (story.js, the same as About this record), scrolled as one page on every device. A tap on it (not on a link) closes it */
