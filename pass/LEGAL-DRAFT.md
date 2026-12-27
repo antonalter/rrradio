@@ -14,7 +14,8 @@ Decided by Anton 25.12.2026: Polar as merchant of record, supporter €49 for 12
     receipt or [Provider]'s customer page; the pass stays open to the end of the month you paid for.
   - *Döner (in the game: "Donate your Döner"):* a single payment of €6 for 3 months of the pass. It does not renew. Another
     Döner from the same browser adds 3 more months. Despite the name, it is a purchase of access, not a donation.
-  - *Supporter:* a single payment of €49 for 12 months of the pass, plus a code for one item from [Shop]. It does not renew.
+  - *Year packs:* a single payment for 12 months of the pass plus a code for one item from [Shop]: €39 with a sticker sheet,
+    €49 with a tee, €79 with a hoodie. They do not renew. Code ALREADYPAYING takes 20% off a year pack; nobody checks it.
   - *Supporter for life:* a single payment of €99 for the pass for as long as rrradio runs, plus codes for two items from [Shop].
     If rrradio ever stops, the game's last version is left open for everyone. "For life" covers rrradio's own features; it
     cannot promise that any record stays on YouTube or another service. [Lawyer: wording of "for life".]

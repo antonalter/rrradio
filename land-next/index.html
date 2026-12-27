@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rrradio · music you don’t know yet</title>
+<meta name="description" content="A city of radio stations that digs for records you’ve never heard. Free in your browser, no sign-up. Your first week: everything open.">
+<meta name="robots" content="noindex">
+<!-- DRAFT 27.12.2026 of the new landing (branch claude/pass-architecture). One path: play now → install → a free week of everything →
+     keep it with a Döner, the monthly or as a supporter. Nothing is on sale: buy buttons read IRR.pass.buy and say "opens soon" while empty.
+     Links are absolute so the same file works as a preview anywhere. -->
+<link rel="icon" href="https://antonalter.github.io/rrradio/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&family=Roboto+Flex:wdth,wght@100..151,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08090b;--ink:#f2f0ea;--mut:#a09f9b;--st:#a9cfdc;--line:#1f2226;--panel:#0f1114;--warm:#e6b93a;--d:"Roboto Flex",Geologica,system-ui,sans-serif;--g:max(20px,4vw)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Geologica,system-ui,sans-serif}
+a{color:inherit}h1,h2,h3{font-family:var(--d);font-weight:700;letter-spacing:-.01em;line-height:1.08;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 var(--g)}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px var(--g);position:sticky;top:0;background:#08090be6;backdrop-filter:blur(8px);z-index:5}
+header b{font-family:var(--d);font-size:22px;letter-spacing:.02em}header nav a{margin-left:18px;color:var(--mut);text-decoration:none;font-size:15px}
+.btn{display:inline-block;padding:14px 22px;border-radius:99px;background:var(--st);color:#08090b;font-weight:600;text-decoration:none;border:0;cursor:pointer;font-size:17px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid #3a3d42}.btn.warm{background:var(--warm)}.btn.soon{background:none;border:1px solid #333;color:var(--mut);cursor:default}
+section{padding:72px 0;border-top:1px solid var(--line)}
+.hero{padding:96px 0 72px;border:0;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(44px,8vw,96px);font-variation-settings:"wdth" 120;max-width:12ch}
+.hero p.lead{font-size:clamp(18px,2.2vw,22px);color:#cfcdc6;max-width:34em;margin:22px 0 30px}
+.hero .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.hero small{display:block;color:var(--mut);margin-top:16px}
+.rings{position:absolute;right:-12vw;top:-6vw;width:56vw;max-width:720px;aspect-ratio:1;opacity:.35;pointer-events:none}
+.rings i{position:absolute;inset:0;border:1px solid var(--st);border-radius:50%;animation:pulse 9s ease-in-out infinite}.rings i:nth-child(2){inset:16%;animation-delay:-3s}.rings i:nth-child(3){inset:32%;animation-delay:-6s}
+@keyframes pulse{50%{transform:scale(1.04);opacity:.5}}
+h2{font-size:clamp(30px,4.4vw,48px);margin-bottom:12px}.sub{color:var(--mut);max-width:40em;margin:0 0 34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.card h3{font-size:20px;margin:6px 0 8px}.card p{margin:0;color:#c7c5be}
+.n{font-family:var(--d);font-size:14px;color:var(--st);letter-spacing:.12em}
+.steps .card{position:relative}.steps .card .btn{margin-top:16px;padding:10px 16px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:left;padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:500}
+td.y{color:var(--st)}td.d{color:var(--mut)}
+.shop{background:radial-gradient(90% 70% at 20% 0,#2a1e14 0,transparent 70%)}
+.sign{font-family:var(--d);font-weight:800;font-size:clamp(34px,6vw,64px);color:var(--warm);text-shadow:0 0 20px #e6b93a66}
+.menu{margin-top:26px;display:grid;gap:12px}
+.item{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.item.hot{border-color:#6b5520;background:linear-gradient(90deg,#e6b93a14,var(--panel))}
+.item b{font-size:19px}.item .p{font-family:var(--d);font-weight:700;font-size:20px;color:var(--warm);text-align:right}.item small{color:var(--mut)}
+.item .btn{padding:10px 16px;font-size:15px;justify-self:end}
+.fine{color:var(--mut);font-size:14px;margin-top:18px;max-width:52em}
+.yt{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:start}@media(max-width:780px){.yt{grid-template-columns:1fr}}
+.vow li{margin:8px 0}.faq details{border-bottom:1px solid var(--line);padding:14px 0}.faq summary{cursor:pointer;font-weight:500}.faq p{color:#c7c5be;margin:10px 0 0}
+footer{padding:40px var(--g) 60px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{margin-right:16px}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border:1px solid #2e3237;border-radius:99px;color:var(--mut);margin-right:6px}
+</style>
+</head>
+<body>
+<header><b>rrradio</b><nav><a href="#how">How it works</a><a href="#week">Free week</a><a href="#doner">Prices</a></nav></header>
+
+<main>
+<section class="hero"><div class="rings" aria-hidden="true"><i></i><i></i><i></i></div><div class="wrap">
+  <h1>Music you don’t know yet</h1>
+  <p class="lead">A city of radio stations that digs for records you’ve never heard, and learns from every heart and every skip. Tracks your Shazam can’t find.</p>
+  <div class="row"><a class="btn" data-go="app" href="https://antonalter.github.io/rrradio/game/">Play now, free</a><a class="btn ghost" data-go="get" href="#install">Install</a></div>
+  <small>In your browser, in seconds. No account, no card. Your first week: everything open.</small>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>Three moves, and it knows you</h2>
+  <p class="sub">Pick a station, then just react. rrradio goes deeper around what you love and away from what you skip.</p>
+  <div class="grid">
+    <div class="card"><span class="n">01</span><h3>Pick a station</h3><p>Six lines run through the city: new releases, guitars by the water, the whole world, the dance floor, a quiet library, the dark powerhouse.</p></div>
+    <div class="card"><span class="n">02</span><h3>Heart, skip, not the vibe</h3><p>A heart digs around that artist. A fast skip is a clear no. “Not the vibe” changes the mood without touching your taste.</p></div>
+    <div class="card"><span class="n">03</span><h3>It goes deeper</h3><p>Each station has small places behind it, each with its own sound. Stay in one, or let the line carry you on.</p></div>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap steps">
+  <h2>Try it, keep it, make it yours</h2>
+  <p class="sub">The whole path, one step at a time. You never need an account.</p>
+  <div class="grid">
+    <div class="card"><span class="n">STEP 1</span><h3>Play now</h3><p>Open rrradio in this browser and press play. That’s the whole sign-up.</p><a class="btn" data-go="app" href="https://antonalter.github.io/rrradio/game/">Open rrradio</a></div>
+    <div class="card"><span class="n">STEP 2</span><h3>Install</h3><p id="getp">Add it to your home screen or dock, or get the Chrome extension that plays on the YouTube page itself.</p><a class="btn ghost" id="getb" href="https://antonalter.github.io/rrradio/game-v37/ext/rrradio-extension.zip">Get the extension</a></div>
+    <div class="card"><span class="n">STEP 3</span><h3>A week of everything</h3><p>For seven days every station, Depot and your own branches are open. You see what the full city is like before you pay anything.</p></div>
+    <div class="card"><span class="n">STEP 4</span><h3>Keep it</h3><p>After the week the six main stations stay free for good. Keep the rest with a Döner, the monthly, or as a supporter.</p><a class="btn ghost" href="#doner">See the menu</a></div>
+  </div>
+</div></section>
+
+<section id="week"><div class="wrap">
+  <h2>What stays free, what the week opens</h2>
+  <p class="sub">Free means free: no trial that turns into a bill. The week is counted in your browser and nowhere else.</p>
+  <table>
+    <tr><th></th><th>Free, always</th><th>Full city (free the first week)</th></tr>
+    <tr><td>The six main stations and the live air</td><td class="y">yes</td><td class="y">yes</td></tr>
+    <tr><td>Heart, skip, Not the vibe, Focus, Remove</td><td class="y">yes</td><td class="y">yes</td></tr>
+    <tr><td>36 small stations, each with its own sound</td><td class="d">—</td><td class="y">yes</td></tr>
+    <tr><td>Depot: everything you loved, and new records found from it</td><td class="d">—</td><td class="y">yes</td></tr>
+    <tr><td>Drill your own branch by tags, genres or artists</td><td class="d">—</td><td class="y">yes</td></tr>
+    <tr><td>Tune your recommendations by hand</td><td class="d">—</td><td class="y">yes</td></tr>
+  </table>
+</div></section>
+
+<section id="doner" class="shop"><div class="wrap">
+  <div class="sign">Donate your Döner</div>
+  <p class="sub" style="margin-top:12px">The developer hasn’t eaten since the last release. Buy him a Döner, become a Döner Donor, and the whole city is yours for three months.</p>
+  <div class="menu">
+    <div class="item hot"><div><b>Döner for the dev</b><br><small>3 months of the full city. Once, nothing renews. Another Döner adds 3 more months.</small></div><div><div class="p">€6</div><a class="btn warm" data-buy="doner">Become a Döner Donor</a></div></div>
+    <div class="item"><div><b>The monthly</b><br><small>First month €1, then €3 a month. Cancel in one click.</small></div><div><div class="p">€1 → €3</div><a class="btn ghost" data-buy="month">Start for €1</a></div></div>
+    <div class="item"><div><b>Year pack · Stickers</b><br><small>A year of the full city and a sticker sheet from the rrradio shop.</small></div><div><div class="p">€39</div><a class="btn ghost" data-buy="yearS">Take the year</a></div></div>
+    <div class="item"><div><b>Year pack · Tee</b><br><small>A year of the full city and an rrradio tee.</small></div><div><div class="p">€49</div><a class="btn ghost" data-buy="supporter">Take the year</a></div></div>
+    <div class="item"><div><b>Year pack · Hoodie</b><br><small>A year of the full city and an rrradio hoodie.</small></div><div><div class="p">€79</div><a class="btn ghost" data-buy="yearL">Take the year</a></div></div>
+    <div class="item"><div><b>For life</b><br><small>For as long as rrradio runs, a tee and a tote.</small></div><div><div class="p">€99</div><a class="btn ghost" data-buy="life">Support for life</a></div></div>
+    <div class="item"><div><b>Just ayran</b><br><small>A tip for the cook. Nothing in return, nothing unlocked.</small></div><div><div class="p">any</div><a class="btn ghost" data-buy="tip">Leave a tip</a></div></div>
+  </div>
+  <p class="fine">The Döner, the monthly, the year packs and For life are purchases of access to rrradio’s own features, sold by our reseller and merchant of record, Polar. Prices include VAT where it applies, and every purchase can be refunded within 14 days. You get a personal link instead of an account. The merch is made and shipped by the rrradio shop under its own terms. The tip goes through Ko-fi and buys nothing.</p>
+</div></section>
+
+<section id="youtube"><div class="wrap yt">
+  <div>
+    <h2>It plays in YouTube’s own player</h2>
+    <p class="sub">rrradio picks the records; YouTube plays them, in its own player, with its own ads. We don’t sell music and we don’t touch the player. Whatever your YouTube account gives you in an embedded player, it gives you here too.</p>
+    <p class="sub">So paying rrradio pays for the city, the digging and the tools, never for a song. Every record also plays free on its main station, and each one comes with links to buy it or play it on your streaming service.</p>
+    <div class="card" style="margin-top:8px"><span class="n">ALREADY PAYING FOR MUSIC?</span><h3>20% off every year pack</h3><p>If you pay for YouTube Premium or any other music service, you already pay for the songs. Use the code <b>ALREADYPAYING</b> at checkout and pay us less for the city. We don’t check, we trust you.</p>
+      <p style="margin-top:12px"><small style="color:var(--mut)">YouTube Premium is YouTube’s own plan, sold by YouTube and not part of rrradio: <a href="https://youtube.com/premium/inapp" target="_blank" rel="noopener">see it on YouTube</a>. What it covers in embedded players is up to YouTube.</small></p></div>
+  </div>
+  <div class="card"><h3>Our promises</h3><ul class="vow">
+    <li>No ads from us, anywhere.</li><li>No account, no tracking. Your taste stays in your browser.</li><li>What is free stays free.</li><li>Leaving takes one step.</li></ul></div>
+</div></section>
+
+<section class="faq"><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Do I need an account?</summary><p>No. The free week is counted in your browser. If you pay, you get a personal link that opens the full city in up to three of your browsers.</p></details>
+  <details><summary>What happens when the week ends?</summary><p>Nothing breaks. The six main stations, the live air and all the buttons stay free. The small stations, Depot and your own branches wait for a Döner, the monthly or a supporter pass.</p></details>
+  <details><summary>Is the Döner a donation?</summary><p>It’s a joke with a receipt. You buy three months of the full city for the price of a Döner. If you only want to say thanks, leave a tip instead: it opens nothing.</p></details>
+  <details><summary>Where does the music come from?</summary><p>From YouTube, through YouTube’s own player. rrradio chooses what to play; it doesn’t host, sell or download music.</p></details>
+  <details><summary>Can I get my money back?</summary><p>Yes, within 14 days, no questions. If a merch code from a year pack has been used, we refund the price minus the item.</p></details>
+  <details><summary>Can I buy YouTube Premium through you?</summary><p>No. YouTube sells it, on YouTube. rrradio isn’t connected to YouTube; we just make the music you find there easier to find.</p></details>
+</div></section>
+</main>
+
+<footer><a href="https://antonalter.github.io/rrradio/terms.html">Terms</a><a href="https://antonalter.github.io/rrradio/privacy.html">Privacy</a><a href="https://antonalter.github.io/rrradio/imprint.html">Legal notice</a><br><br>An independent project, not affiliated with YouTube, Spotify or Apple.</footer>
+
+<script>
+(function () {
+  'use strict';
+  /* buy links come from IRR.pass.buy (config.js) when this page runs on the site; empty = "Opens soon" */
+  const B = ((window.IRR && IRR.pass) || {}).buy || {};
+  document.querySelectorAll('[data-buy]').forEach(a => { const u = B[a.dataset.buy];
+    if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener' } else { a.removeAttribute('href'); a.className = 'btn soon'; a.textContent = 'Opens soon' } });
+  /* step 2 fits the device: home screen on phones, the extension on desktop Chrome, the app install elsewhere */
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/i.test(ua);
+  const chrome = /Chrome\//.test(ua) && !/Edg\/|OPR\//.test(ua), p = document.getElementById('getp'), b = document.getElementById('getb');
+  if (ios) { p.textContent = 'In Safari, press Share, then Add to Home Screen. It opens like an app.'; b.href = 'https://antonalter.github.io/rrradio/game/'; b.textContent = 'Open in Safari' }
+  else if (and) { p.textContent = 'In the browser menu, choose Install app or Add to Home screen.'; b.href = 'https://antonalter.github.io/rrradio/game/'; b.textContent = 'Open to install' }
+  else if (!chrome) { p.textContent = 'Use the install icon in the address bar, or open it in Chrome for the extension that plays on the YouTube page itself.'; b.href = 'https://antonalter.github.io/rrradio/game/'; b.textContent = 'Open to install' }
+})();
+</script>
+<script src="../config.js" onerror="this.remove()"></script>
+</body>
+</html>
