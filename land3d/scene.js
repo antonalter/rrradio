@@ -11,7 +11,7 @@
   const ST = [['Arrivals', '#9d9cf2', 1, -1], ['Lakefield', '#5fb6b4', 2, -1], ['Global Groove', '#e9b44c', 1, -1], ['Union Sq', '#e8653f', 0, 0], ['State Library', '#d9ad55', 1, 1], ['Haunted Powerhouse', '#69c3b1', 2, 1], ['Deepot', '#9490f0', 3, 1]];
   const sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) };
   const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) };
-  let p = 0, t0 = performance.now(), W = 0, H = 0, d = 1;
+  let p = 0, t0 = performance.now(), W = 0, H = 0, d = 1, LS = 0, PU = 0;
   const size = () => { d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d) };
   const prog = () => { const m = document.documentElement.scrollHeight - innerHeight; p = m > 0 ? Math.max(0, Math.min(1, scrollY / m)) : 0 };
   function draw(now) {
@@ -45,11 +45,16 @@
     /* 3: the city: its outlines rise along the rings, thin, like scaffolding */
     if (C > .003) for (const [r, z] of ring) { if (z > 6) continue; const n = 36, a0 = (z * .7) % TAU; g.strokeStyle = `rgba(169,207,220,${.28 * C * Math.min(1, 2 / z)})`; g.lineWidth = .8; g.beginPath();
       for (let k = 0; k < n; k++) { const a = a0 + k * TAU / n, h = (6 + 26 * hash(k + Math.round(z * 10))) / z * C, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * .96; g.moveTo(x, y); g.lineTo(x - Math.cos(a) * h, y - Math.sin(a) * h) } g.stroke() }
+    /* the tunnel's pupil: its empty middle looks back. It widens a little when you stop and stay on something, and at the end, in the warm
+       light, it is the way in: the Void looking at you (Anton, 02:48–02:50, said through the picture, never in words) */
+    if (B > .003) { const dw = still ? 0 : Math.min(1, Math.max(0, (now - LS - 900) / 2600)); PU += ((.35 * dw + .65 * F) - PU) * .05; const pr = R * (.07 + .012 * Math.sin(t * .8) + .07 * PU) * (1 + .6 * F);
+      const gp = g.createRadialGradient(cx, cy, pr * .5, cx, cy, pr * 2.2); gp.addColorStop(0, `rgba(0,0,0,${.95 * B})`); gp.addColorStop(.45, `rgba(0,0,0,${.7 * B})`); gp.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gp; g.beginPath(); g.arc(cx, cy, pr * 2.2, 0, TAU); g.fill();
+      g.strokeStyle = `rgba(242,239,232,${.3 * B})`; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, pr, 0, TAU); g.stroke() }
     /* 4: the way narrows to one warm point */
-    if (F > .003) { const gl = g.createRadialGradient(cx, cy, 0, cx, cy, R * (.2 + .5 * F)); gl.addColorStop(0, `rgba(233,180,76,${.55 * F})`); gl.addColorStop(1, 'rgba(233,180,76,0)'); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R * (.2 + .5 * F), 0, TAU); g.fill() }
+    if (F > .003) { const gl = g.createRadialGradient(cx, cy, 0, cx, cy, R * (.2 + .5 * F)); gl.addColorStop(0, 'rgba(233,180,76,0)'); gl.addColorStop(.35, `rgba(233,180,76,${.55 * F})`); gl.addColorStop(1, 'rgba(233,180,76,0)'); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R * (.2 + .5 * F), 0, TAU); g.fill() }
   }
   let req = 0; const frame = () => { req = 0; draw(performance.now()) }, ask = () => { if (!req) req = requestAnimationFrame(frame) };
-  addEventListener('scroll', () => { prog(); ask() }, { passive: true }); addEventListener('resize', () => { size(); prog(); ask() });
+  addEventListener('scroll', () => { LS = performance.now(); prog(); ask() }, { passive: true }); addEventListener('resize', () => { size(); prog(); ask() });
   size(); prog(); ask();
   const io = 'IntersectionObserver' in window && new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target) } }, { threshold: .12 });
   document.querySelectorAll('main>section:not(.hero)>.wrap').forEach(w => { if (io) { w.classList.add('l3in'); io.observe(w) } });
