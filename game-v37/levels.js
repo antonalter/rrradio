@@ -96,7 +96,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     /* where the camera is: on the axis in the Player; on the way to or from the Ride it goes over to the stage's own camera */
     /* where the camera is: on the axis in the Player; in the Ride the stage's own camera looks down the same axis (RRLevels.axis), so the
        stations stay where they are and the platform comes into the picture from the right */
-    AXV = { vx: F.cx, vy: F.cy, f: F.f }; { const k = Math.round(F.cx) + ',' + Math.round(F.cy) + ',' + Math.round(F.ribs[0].r); if (k !== VK) { VK = k; B.style.setProperty('--lvx', Math.round(F.cx) + 'px'); B.style.setProperty('--lvy', Math.round(F.cy) + 'px'); B.style.setProperty('--lvs', Math.round(F.ribs[0].r * 2 - 8) + 'px') } }   /* where the cover comes forward: over Union Sq */
+    AXV = { vx: F.cx, vy: F.cy, f: F.f }; { const k = Math.round(F.cx) + ',' + Math.round(F.cy) + ',' + Math.round(F.ribs[0].r); if (k !== VK) { VK = k; B.style.setProperty('--lvx', Math.round(F.cx) + 'px'); B.style.setProperty('--lvy', Math.round(F.cy) + 'px'); B.style.setProperty('--lvs', Math.round(F.ribs[0].r * 2 * .7) + 'px')   /* v37 (Anton, 01:54): the cover sits well inside Union Sq's ring, the ring and its names clear of it */ } }   /* where the cover comes forward: over Union Sq */
     const ride = lv === 2 || (M && /^(rin|rout|gone|come)$/.test(M.dir)); let A = 1, u = 1, TA = 1, pose = mine(F, t); if (M) u = Math.max(0, Math.min(1, (now - M.t0) / M.dur));
     if (M && M.dir === 'out') { pose = mix(pose, stage() || pose, film(u)); A = 1 - sm(0, .3, u) } else if (M && M.dir === 'in') { pose = mix(M.from || pose, pose, film(u)); A = sm(.55, 1, u) }
     else if (M && M.dir === 'rin') TA = 1 - sm(.25, .85, u); else if (M && M.dir === 'rout') TA = sm(0, .4, u);
@@ -117,7 +117,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
        nobody touches anything the map goes altogether and the platform is alone. A hand brings it back */
     const only = ride && lv === 2 ? (here || null) : null, fdt = Math.min(.1, (now - (QT || now)) / 1000), idle = now - ACT; QT = now;
     /* v32 (Anton, 22:40): when nobody touches anything the map goes at once (in two seconds), the label five seconds later */
-    QF += ((idle > 2000 && !M ? 0 : 1) - QF) * Math.min(1, fdt * (idle > 2000 ? 2.6 : 6)); A *= QF; B.classList.toggle('lvidle', idle > 5000 && !M);
+    QF += ((idle > 2000 && !M ? 0 : 1) - QF) * Math.min(1, fdt * (idle > 2000 ? 2.6 : 6)); A *= QF; B.classList.toggle('lvidle', idle > 5000 && !M); if (idle > 2000 && !/lvhot=/.test(location.hash)) { hot = null; over = null }   /* a half-ring lights only while the buttons are out */
     if (A < .01) { LAST = null; return }
     g.save(); g.globalAlpha = A; g.lineCap = 'round';
     /* the station ribs: each ring in two halves, one per station, in its colour, a small gap where they meet */
@@ -144,7 +144,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h ? 600 : 400} 13px ${FONT}`; { const cs = col(s.k) || '#ffffff'; g.fillStyle = on || h ? ink : TS.rgba(cs, !s.n ? .95 : been ? .8 : .5) }   /* the names in the station's colour, as on the line at the top */
       { const w = g.measureText(nm).width, al = g.textAlign; if ((al === 'right' && lx - w < 8) || (al === 'left' && lx + w > W - 8)) { g.textAlign = 'center'; g.fillText(nm, Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, s.x)), s.y - 16) } else g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly) }
       /* its places, on its own half-rib */
-      if (h) { if (!s.ap) s.ap = performance.now(); s.pl = spots(s, F).map(p => { const q = dot(s.n ? s.d : s.d - STEP, p.a, true);   /* Union Sq's places on the rib just outside the label, their names outside it */ return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
+      if (h) { if (!s.ap) s.ap = performance.now(); s.pl = spots(s, F).map(p => { const q = dot(s.d, p.a, true);   /* Union Sq's places on the rib just outside the label, their names outside it */ return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
           const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 500} ${F.ph ? 13 : 15}px ${FONT}`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.9)';
           const sg = 1, tx = p.x + px * 12, ty = p.y + py * 12; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right');
           /* v37 (Anton, 27 Dec, 01:44): the six slide out along their rib, each with its tags under the name, in the page's type */
