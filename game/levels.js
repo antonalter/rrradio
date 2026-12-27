@@ -7,6 +7,7 @@
    The choice is kept in this browser (rr-level) and nothing else. Keys: Shift+1 … Shift+4. */
 (function () {
   'use strict';
+  const PJ = {}; fetch('../game/places.json').then(r => r.json()).then(j => Object.assign(PJ, j)).catch(() => { });   /* tags of the places, for the lists */
   const $ = s => document.querySelector(s), B = document.body, TAU = Math.PI * 2, get = k => { try { return localStorage.getItem(k) } catch (e) { return null } }, put = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { } };
   const SIX = ['fresh', 'tube', 'global', 'club', 'clock', 'cellar'], HERE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
   let lv = +get('rr-level') || 3, P = {}, hot = null, over = null, cv, g, t0 = performance.now();
@@ -24,6 +25,11 @@ body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
 body.lv1 #mirage,body.lv1 #place,body.lv1 #stay,body.lv1 #more,body.lv1 #shelf,body.lv1 #doors,body.lv1 #steps,body.lv1 #df{display:none!important}   /* v32 (Anton, 22:46): nothing of the City in the Player */
+body.lv1 #line,body.lv2 #line{display:none!important}button[aria-label="About this record"]{display:none!important}
+body.lv1 #place:not(.hand),body.lv2 #place:not(.hand){display:none!important}
+body.lv1 #place.hand,body.lv2 #place.hand{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:auto!important;max-height:none!important;height:100%!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:#070708f2!important;z-index:60!important;overflow-y:auto!important;padding:calc(48px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))!important;animation:lvfade .45s both;cursor:default}
+body.lv1 #place.hand>*,body.lv2 #place.hand>*{max-width:620px;margin-left:auto!important;margin-right:auto!important}body.lv1 #place.hand h2,body.lv2 #place.hand h2{font-size:clamp(24px,4.4vw,34px)!important}body.lv1 #place.hand p,body.lv2 #place.hand p{font-size:15px;line-height:1.6}
+@keyframes lvfade{from{opacity:0}to{opacity:1}}
 html body.lv2 #sleeve,html body.lv3 #sleeve{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .45s,visibility 0s .45s!important}body.lvx #lvmap,body.lv2 #lvmap{display:block}body.lv2 #lvmap{background:none}body.lv1 #sleeve,body.lv2 #sleeve{opacity:1!important;visibility:visible!important;border-radius:50%!important;box-shadow:0 0 0 1px #ffffff26,0 0 14px #0009!important;transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1)!important}body.lv1 #sleeve::after,body.lv2 #sleeve::after{content:'';position:absolute;left:50%;top:50%;width:7%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:#070708;box-shadow:0 0 0 1px #ffffff30;transition:opacity .4s}body.lv1.lvidle:not(.lvcover) #sleeve,body.lv2.lvidle:not(.lvcover) #sleeve{opacity:0!important;transition:opacity 1.6s!important}
 body.lv1 #sleeve,body.lv2 #sleeve{position:fixed!important;margin:0!important;left:var(--lvx,50%)!important;top:var(--lvy,40%)!important;width:var(--lvs,min(26vmin,240px))!important;height:var(--lvs,min(26vmin,240px))!important;transform:translate(-50%,-50%)!important;overflow:hidden;z-index:3}
 body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{touch-action:pan-y}
@@ -134,9 +140,12 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
       g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h ? 600 : 400} 13px ${FONT}`; { const cs = col(s.k) || '#ffffff'; g.fillStyle = on || h ? ink : TS.rgba(cs, !s.n ? .95 : been ? .8 : .5) }   /* the names in the station's colour, as on the line at the top */
       { const w = g.measureText(nm).width, al = g.textAlign; if ((al === 'right' && lx - w < 8) || (al === 'left' && lx + w > W - 8)) { g.textAlign = 'center'; g.fillText(nm, Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, s.x)), s.y - 16) } else g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly) }
       /* its places, on its own half-rib */
-      if (h) { s.pl = spots(s, F).map(p => { const q = dot(s.n ? s.d : s.d - STEP, p.a, true);   /* Union Sq's places on the rib just outside the label, their names outside it */ return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
+      if (h) { if (!s.ap) s.ap = performance.now(); s.pl = spots(s, F).map(p => { const q = dot(s.n ? s.d : s.d - STEP, p.a, true);   /* Union Sq's places on the rib just outside the label, their names outside it */ return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
           const pn = (window.RRGrow && RRGrow.place(p.id) || {}).name || p.id.split('/')[1]; g.font = `${ov ? 600 : 400} 11px ${FONT}`; g.fillStyle = ov ? ink : 'rgba(255,255,255,.66)';
-          const sg = s.n === 3 || !s.n ? 1 : -1, tx = p.x + px * 10 * sg, ty = p.y + py * 10 * sg; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right'); g.fillText(pn, Math.max(8, Math.min(W - 8, tx)), ty + (Math.abs(px) < .35 ? py * 6 * sg : 0)) } } else s.pl = null;
+          const sg = s.n === 3 || !s.n ? 1 : -1, tx = p.x + px * 10 * sg, ty = p.y + py * 10 * sg; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right');
+          /* v37 (Anton, 27 Dec, 01:44): the six slide out along their rib, each with its tags under the name, in the page's type */
+          const k = Math.min(1, (performance.now() - (s.ap || 0)) / 520), e = 1 - Math.pow(1 - k, 3), X = Math.max(8, Math.min(W - 8, tx - px * 14 * sg * (1 - e))), Y = ty + (Math.abs(px) < .35 ? py * 6 * sg : 0) - py * 14 * sg * (1 - e);
+          g.globalAlpha = e; g.fillText(pn, X, Y); const tg = PJ[p.id] && PJ[p.id].tags; if (tg && tg.length) { g.font = `400 10px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.42)'; g.fillText(tg.slice(0, 3).join(' · '), X, Y + 13) } g.globalAlpha = 1 } } else { s.pl = null; s.ap = 0 }
     }
     g.restore(); LAST = M ? null : S;
   }
@@ -176,6 +185,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     try { RRSupport.get({ a: n.a, t: n.t }, put).then(put).catch(() => { }) } catch (e) { } }, 1000);
   const cover = on => { on = on == null ? !B.classList.contains('lvcover') : on; B.classList.toggle('lvcover', on);
     if (on) { fill(); sheet.hidden = false; sheet.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('on'))) } else { sheet.classList.remove('on'); setTimeout(() => { if (!B.classList.contains('lvcover')) sheet.hidden = true }, 420) } };
+  document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('#place.hand'); if (!c || !(B.classList.contains('lv1') || B.classList.contains('lv2')) || e.target.closest('a,button')) return; const x = c.querySelector('button.x'); if (x) x.click() });
+  addEventListener('keydown', e => { if (e.code === 'Escape') { const c = document.querySelector('#place.hand:not([hidden]) button.x'); if (c) c.click() } });
   sheet.addEventListener('click', e => { if (e.target.closest('a,button')) return; SHUT = performance.now(); cover(false) });
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { ACT = performance.now() }, { capture: true, passive: true });
    /* the sleeve in front goes back at the next touch, wherever it is */
