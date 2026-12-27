@@ -167,7 +167,9 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   setInterval(() => { const C = window.CRUISE, n = C && C.rec, t = document.getElementById('track'); if (!t) return; if (!wh.isConnected) t.append(wh); const k = n ? n.a + '|' + n.t : ''; if (k === WK) return; WK = k; wh.textContent = ''; if (!n || typeof RRSupport !== 'object' || !RRSupport.get) return;
     const put = D => { if (WK !== k || !D) return; const bc = (D.buy || []).find(l => /bandcamp\.com\/(album|track)\//.test(l.url || '')) || (D.buy || []).find(l => /\.bandcamp\.com/.test(l.url || '') && l.direct), dg = (D.look || []).find(l => /discogs\.com\/(\w\w\/)?(release|master)\//.test(l.url || '')); wh.textContent = '';
       const a = (u, txt) => { const x = document.createElement('a'); x.href = u; x.target = '_blank'; x.rel = 'noopener'; x.textContent = txt; wh.append(x) };
-      if (bc) a(bc.url, 'Buy the digital release on Bandcamp'); if (dg) a(dg.url, 'Vinyl and other pressings on Discogs') };
+      const dga = !dg && (D.look || []).find(l => /discogs\.com\/(\w\w\/)?artist\//.test(l.url || ''));
+      if (bc) a(bc.url, /\/(album|track)\//.test(bc.url) ? 'Buy the digital release on Bandcamp' : bc.label ? 'The label on Bandcamp' : 'The artist on Bandcamp');
+      if (dg) a(dg.url, 'This release on Discogs, vinyl and other pressings'); else if (dga) a(dga.url, 'Every record on Discogs') };
     try { RRSupport.get({ a: n.a, t: n.t }, put).then(put).catch(() => { }) } catch (e) { } }, 1000);
   const cover = on => { on = on == null ? !B.classList.contains('lvcover') : on; B.classList.toggle('lvcover', on);
     if (on) { fill(); sheet.hidden = false; sheet.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('on'))) } else { sheet.classList.remove('on'); setTimeout(() => { if (!B.classList.contains('lvcover')) sheet.hidden = true }, 420) } };
