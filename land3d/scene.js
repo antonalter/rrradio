@@ -51,5 +51,7 @@
   let req = 0; const frame = () => { req = 0; draw(performance.now()) }, ask = () => { if (!req) req = requestAnimationFrame(frame) };
   addEventListener('scroll', () => { prog(); ask() }, { passive: true }); addEventListener('resize', () => { size(); prog(); ask() });
   size(); prog(); ask();
+  const io = 'IntersectionObserver' in window && new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target) } }, { threshold: .12 });
+  document.querySelectorAll('main>section:not(.hero)>.wrap').forEach(w => { if (io) { w.classList.add('l3in'); io.observe(w) } });
   if (!still) { const loop = () => { if (!document.hidden) ask(); setTimeout(loop, 42) }; loop() }
 })();
