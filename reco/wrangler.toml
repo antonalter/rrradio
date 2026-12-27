@@ -1,10 +1,25 @@
-# Draft, not deployed. Create the two KV namespaces and paste their ids before `wrangler deploy`.
+# rrradio-reco. KV namespaces have no ids here on purpose: Wrangler 4.45+ creates them on the first deploy and writes the ids back.
+# Test copy:  npx --yes wrangler@4 deploy --env test   ->  https://rrradio-reco-test.<account>.workers.dev
+# Nothing in the game calls this worker yet, so a deploy changes nothing for listeners.
 name = "rrradio-reco"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
 kv_namespaces = [
-  { binding = "PROFILES", id = "TODO" },
-  { binding = "CACHE", id = "TODO" },
+  { binding = "PROFILES" },
+  { binding = "CACHE" },
 ]
-# secrets (wrangler secret put ...): LEMON_STORE_ID, CONTACT, DISCOGS_TOKEN (optional, see DATA-LAYERS.md)
+
+[vars]
+CONTACT = "https://antonalter.github.io/rrradio/"
+
+[env.test]
+name = "rrradio-reco-test"
+kv_namespaces = [
+  { binding = "PROFILES" },
+  { binding = "CACHE" },
+]
+[env.test.vars]
+CONTACT = "https://antonalter.github.io/rrradio/"
+
+# secrets (npx wrangler@4 secret put NAME --env test): DISCOGS_TOKEN (optional), LEMON_STORE_ID (only for the paid check)

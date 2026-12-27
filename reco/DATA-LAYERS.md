@@ -31,7 +31,8 @@ Not connected, and why:
 
 ## Anton's steps (accounts are his)
 
-1. Discogs token, optional, for 60 requests a minute and search: discogs.com → Settings → Developers → "Generate new token". Then `wrangler secret put DISCOGS_TOKEN` in `reco/`. Without it everything works slower and without search.
+1. Discogs token, optional, for 60 requests a minute and search: discogs.com → Settings → Developers → "Generate new token". Then `npx --yes wrangler@4 secret put DISCOGS_TOKEN --env test` in `reco/` (the token is typed at the prompt, never into a chat). Without it everything works slower and without search.
+   Deploy of the test copy: `npx --yes wrangler@4 login`, then `npx --yes wrangler@4 deploy --env test` in `reco/`.
 2. MetaBrainz account: metabrainz.org/supporters → sign up → Stealth Start-Up (or Non-profit if the project stays donation-only and open). Before the public paid launch, look at Bronze.
 3. Terms page of the site and the app: add the Discogs notice (`NOTICE` in `layers/discogs.js`).
 4. Last.fm only if wanted: a mail to partners@last.fm asking for commercial use.
