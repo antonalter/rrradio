@@ -27,7 +27,7 @@ body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
 body.lv1 #mirage,body.lv1 #place,body.lv1 #stay,body.lv1 #more,body.lv1 #shelf,body.lv1 #doors,body.lv1 #steps,body.lv1 #df{display:none!important}   /* v32 (Anton, 22:46): nothing of the City in the Player */
-body.lv1 #line,body.lv2 #line{display:none!important}body.lv1 #hint,body.lv2 #hint{top:calc(108px + env(safe-area-inset-top))!important}
+body.lv1 #line,body.lv2 #line{display:none!important}body.lv1 #mark2,body.lv2 #mark2{display:none!important}body.lv1 #hint,body.lv2 #hint{top:calc(108px + env(safe-area-inset-top))!important}
 body.lv1 #place:not(.hand),body.lv2 #place:not(.hand){display:none!important}
 body.lv1 #place.hand,body.lv2 #place.hand{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:auto!important;max-height:none!important;height:100%!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:#070708f2!important;z-index:60!important;overflow-y:auto!important;padding:max(calc(48px + env(safe-area-inset-top)),var(--lvtop,0px)) 20px calc(40px + env(safe-area-inset-bottom))!important;animation:lvfade .45s both;cursor:default}
 body.lv1 #place.hand>*,body.lv2 #place.hand>*{max-width:620px;margin-left:auto!important;margin-right:auto!important}body.lv1 #place.hand h2,body.lv2 #place.hand h2{font-size:clamp(24px,4.4vw,34px)!important}body.lv1 #place.hand p,body.lv2 #place.hand p{font-size:15px;line-height:1.6}
@@ -80,7 +80,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const rgb = (c, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return `rgba(255,255,255,${a})`; const v = parseInt(m[1], 16); return `rgba(${v >> 16},${v >> 8 & 255},${v & 255},${a})` };
   /* the places of a station: along its own half-rib; Union Sq's round its small rib, as the hours of the clock */
   const spots = (s, F) => { const L = P[s.k] || [], n = L.length; if (!n) return []; const b = s.b;
-    if (!s.n) return L.map((id, j) => ({ id, a: -Math.PI / 2 + j * TAU / n }));
+    if (!s.n) return L.map((id, j) => ({ id, a: -Math.PI / 2 + (j + .5) * TAU / n }));   /* half a step round (Anton, 02:42): none at the top, none on Union Sq's own name at the bottom */
     const ok = a => { const x = b.x + Math.cos(a) * b.r, y = b.y + Math.sin(a) * b.r * F.ky; return x > 24 && x < F.W - 24 && y > 108 && y < F.fy - 26 }, lo0 = s.side < 0 ? Math.PI / 2 + .1 : -Math.PI / 2 + .1, hi0 = lo0 + Math.PI - .2;
     /* v37 (Anton, 27 Dec, 01:51): the six fill the station's whole half-ring, evenly, so the two stations that share a ring make one
        figure of twelve, mirrored; where the screen cuts the ring, both halves close in by the same amount */
@@ -161,7 +161,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
           const sg = 1, tx = p.x + px * 12, ty = p.y + py * 12; g.textAlign = Math.abs(px) < .35 ? 'center' : (px * sg > 0 ? 'left' : 'right');
           /* v37 (Anton, 27 Dec, 01:44): the six slide out along their rib, each with its tags under the name, in the page's type */
           const k = Math.min(1, (performance.now() - (s.ap || 0)) / 520), e = 1 - Math.pow(1 - k, 3), X = Math.max(8, Math.min(W - 8, tx - px * 14 * sg * (1 - e))), Y = ty + (Math.abs(px) < .35 ? py * 6 * sg : 0) - py * 14 * sg * (1 - e);
-          g.globalAlpha = e; g.fillText(pn, X, Y); const tg = PJ[p.id] && PJ[p.id].tags; if (tg && tg.length) { g.font = `400 ${F.ph ? 10 : 11}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText(tg.slice(0, 3).join(' · '), X, Y + (F.ph ? 14 : 16)) } g.globalAlpha = 1 } } else { s.pl = null; AP[s.k] = 0 }
+          const lh = F.ph ? 14 : 16, up = py < -.2 ? lh : 0;   /* above the rib the name and its tags go up together, so the tags never cross the dot */ g.globalAlpha = e; g.fillText(pn, X, Y - up); const tg = PJ[p.id] && PJ[p.id].tags; if (tg && tg.length) { g.font = `400 ${F.ph ? 10 : 11}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillText(tg.slice(0, 3).join(' · '), X, Y - up + lh) } g.globalAlpha = 1 } } else { s.pl = null; AP[s.k] = 0 }
     }
     g.restore(); LAST = M ? null : S;
   }
