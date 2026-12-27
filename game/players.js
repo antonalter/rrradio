@@ -219,10 +219,31 @@
   };
 
   /* ---------- the one interface ---------- */
-  const B = { yt: YTP, apple: AM, air: AIR };
+  /* game-bc (Anton, 27 Dec): Bandcamp as a second player, for the listener to choose. Only Bandcamp's own embedded player, as the
+     artist shares it (Share / Embed on the record's page), in a frame of ours; its sound is never taken out of it. It has no controls
+     from outside: it starts with a press on its own Play, our Pause takes it away, the next record comes with Next or with the clock
+     (Live), and it never says when a record ends. A record with no Bandcamp player here plays from YouTube, as before.
+     The list of players: bandcamp.json (by YouTube id), and the ones added in this browser (rr-play-bc-mine) */
+  const BCOK = /^https:\/\/bandcamp\.com\/EmbeddedPlayer\/[a-z0-9=\/_.-]+$/i;
+  const BC = {
+    list: {}, got: false, st: null, on: false,
+    async boot() { if (this.got) return; this.got = true; try { const r = await fetch('../game/bandcamp.json?v=' + Date.now().toString(36).slice(0, 5)); if (r.ok) Object.assign(this.list, (await r.json()).records || {}) } catch (e) { } Object.assign(this.list, get('bc-mine', {})) },
+    of(t) { const x = t && (this.list[t.yt] || this.list[t.id]); return x && BCOK.test(x.src) ? x : null },
+    src(x) { return x.src.replace(/\/(size|bgcol|linkcol|artwork|tracklist|transparent)=[^/]*/g, '').replace(/\/?$/, '/') + 'size=large/bgcol=0a0a0a/linkcol=e8b45a/artwork=small/tracklist=false/transparent=true/' },
+    host() { let h = document.getElementById('bcplay'); if (h) return h; h = document.createElement('div'); h.id = 'bcplay'; h.innerHTML = '<iframe title="Bandcamp player" allow="autoplay" loading="eager"></iframe><a class="buy" target="_blank" rel="noopener">Buy on Bandcamp</a>'; document.body.append(h);
+      const st = document.createElement('style'); st.textContent = '#bcplay{position:fixed;right:16px;top:64px;z-index:40;width:min(360px,calc(100vw - 32px));display:none;flex-direction:column;gap:6px}#bcplay.on{display:flex}#bcplay iframe{border:0;width:100%;height:120px;border-radius:6px;background:#0a0a0a;box-shadow:0 0 0 1px #ffffff26}#bcplay .buy{align-self:flex-end;font:600 13px/1 inherit;color:#111;background:#e8b45a;border-radius:16px;padding:8px 14px;text-decoration:none}@media (max-width:620px){#bcplay{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));right:12px;width:calc(100vw - 24px)}}'; document.head.append(st); return h },
+    async load(t) { await this.boot(); const x = this.of(t); if (!x) throw new Error('no bandcamp player for this record'); const h = this.host(), f = h.querySelector('iframe'), a = h.querySelector('.buy');
+      this.st = t; const u = this.src(x); if (f.src !== u) f.src = u; a.href = /^https:\/\/[a-z0-9-]+\.bandcamp\.com\//i.test(x.url || '') ? x.url : 'https://bandcamp.com/search?q=' + encodeURIComponent([t.a, t.t].filter(Boolean).join(' '));
+      h.classList.add('on'); this.on = true; emit('state', 'playing'); return true },
+    play() { if (this.st) return this.load(this.st) }, pause() { const h = document.getElementById('bcplay'); if (h) { h.querySelector('iframe').src = 'about:blank'; h.classList.remove('on') } this.on = false; emit('state', 'paused') },
+    stop() { this.pause(); this.st = null }, seek() { }, time: () => 0, dur: () => 0, paused() { return !this.on }, volume() { }
+  };
+  const B = { yt: YTP, apple: AM, air: AIR, bc: BC };
   const RR = {
     kind: 'yt', cfg: CFG, touch: false,
-    names: { yt: 'YouTube', apple: 'Apple Music' },
+    names: { yt: 'YouTube', apple: 'Apple Music', bc: 'Bandcamp' },
+    get pref() { return get('pref', 'yt') }, set pref(k) { set('pref', k === 'bc' ? 'bc' : 'yt') },
+    bc: { has: t => (BC.boot(), !!BC.of(t)), add(t, code) { const m = String(code || '').match(/https:\/\/bandcamp\.com\/EmbeddedPlayer\/[^"'\s>]+/i), u = m && m[0].replace(/&amp;/g, '&'), h = String(code || '').match(/href="(https:\/\/[a-z0-9-]+\.bandcamp\.com\/[^"]+)"/i); if (!u || !BCOK.test(u) || !t || !t.yt) return false; const mine = get('bc-mine', {}); mine[t.yt] = { src: u, url: h ? h[1] : '', a: t.a, t: t.t }; set('bc-mine', mine); BC.list[t.yt] = mine[t.yt]; return true }, mine: () => get('bc-mine', {}) },
     services: () => CFG.apple ? ['yt', 'apple'] : ['yt'],
     /* Telegram's and the Android app's built-in browsers have no pop-up windows, and Apple's sign-in is one */
     embedded: () => !!window.TelegramWebviewProxy || /; wv\)/.test(navigator.userAgent),
@@ -242,11 +263,12 @@
     airMeta: now => AIR.meta(now),
     airKey: () => '',                                      /* the page sets it: where the owner's key is kept */
     airReady: () => AIR.pass() || AIR.fetchPass(),         /* get the pass before Play is pressed (iPhones want sound right after the tap) */
-    showing: () => RR.kind === 'yt' && !!YTP.want && !!YTP.p,
+    showing: () => RR.kind === 'bc' || (RR.kind === 'yt' && !!YTP.want && !!YTP.p),
     follow(el) { YTP.el = el; YTP.place() },
     on(n, f) { (ev[n] = ev[n] || []).push(f) },
     async load(t, at, play) {
       if (RR.kind === 'air') { AIR.stop(); RR.kind = 'yt' }
+      if (RR.pref === 'bc' && RR.kind !== 'apple') { await BC.boot(); const k = BC.of(t) ? 'bc' : 'yt'; if (k !== RR.kind) { try { B[RR.kind].stop() } catch (e) { } RR.kind = k } if (k === 'bc') return BC.load(t, at, play) }
       try { return await B[RR.kind].load(t, at, play) }
       catch (e) {
         console.warn('rrplay', RR.kind, e);
