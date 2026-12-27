@@ -157,8 +157,18 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const fill = () => { const C = window.CRUISE, n = C && C.rec; sheet.textContent = ''; const col = document.createElement('div'); col.className = 'col'; sheet.append(col);
     const src = document.querySelector('#sleeve canvas'), pic = document.createElement('canvas'); pic.width = pic.height = 1024; try { if (src && src.width) pic.getContext('2d').drawImage(src, 0, 0, 1024, 1024) } catch (e) { } col.append(pic);
     if (!n) return; const h = document.createElement('h2'); h.textContent = n.t || ''; const sub = document.createElement('p'); sub.className = 'sub'; sub.textContent = [n.a, n.y].filter(Boolean).join(', '); col.append(h, sub);
-    const body = document.createElement('div'); col.append(body); try { if (window.RRStory) RRStory.draw(body, n, null, link) } catch (e) { }
+    const body = document.createElement('div'); col.append(body); const tell = D => { if (!sheet.contains(body)) return; body.textContent = ''; try { if (window.RRStory) RRStory.draw(body, n, D, link) } catch (e) { } }; tell(null); try { if (window.RRSupport && RRSupport.get) RRSupport.get({ a: n.a, t: n.t }, D => tell(D)).then(D => D && tell(D)).catch(() => { }) } catch (e) { }
     const hi = document.createElement('p'); hi.className = 'hint'; hi.textContent = 'Tap anywhere to put the record back'; col.append(hi) };
+  /* v32 (Anton, 27 Dec, 00:52): for the curious, quietly under the record's name: the digital release on Bandcamp, where the
+     artist is paid, and the record on Discogs (vinyl, CD, every pressing). Only the exact pages that MusicBrainz' open data names
+     (RRSupport), never a guess; no prices, no pictures of theirs. Nothing shows when neither is known */
+  const wh = document.createElement('p'); wh.id = 'lvbuy'; const wst = document.createElement('style'); wst.textContent = '#lvbuy{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--soft,#9a9a9a);opacity:.85}#lvbuy:empty{display:none}#lvbuy a{color:inherit;text-decoration:underline;text-underline-offset:2px}#lvbuy a+a::before{content:"·";display:inline-block;margin:0 7px;text-decoration:none}'; document.head.append(wst);
+  let WK = '';
+  setInterval(() => { const C = window.CRUISE, n = C && C.rec, t = document.getElementById('track'); if (!t) return; if (!wh.isConnected) t.append(wh); const k = n ? n.a + '|' + n.t : ''; if (k === WK) return; WK = k; wh.textContent = ''; if (!n || !window.RRSupport || !RRSupport.get) return;
+    const put = D => { if (WK !== k || !D) return; const bc = (D.buy || []).find(l => /bandcamp\.com\/(album|track)\//.test(l.url || '')) || (D.buy || []).find(l => /\.bandcamp\.com/.test(l.url || '') && l.direct), dg = (D.look || []).find(l => /discogs\.com\/(\w\w\/)?(release|master)\//.test(l.url || '')); wh.textContent = '';
+      const a = (u, txt) => { const x = document.createElement('a'); x.href = u; x.target = '_blank'; x.rel = 'noopener'; x.textContent = txt; wh.append(x) };
+      if (bc) a(bc.url, 'Buy the digital release on Bandcamp'); if (dg) a(dg.url, 'Vinyl and other pressings on Discogs') };
+    try { RRSupport.get({ a: n.a, t: n.t }, put).then(put).catch(() => { }) } catch (e) { } }, 1000);
   const cover = on => { on = on == null ? !B.classList.contains('lvcover') : on; B.classList.toggle('lvcover', on);
     if (on) { fill(); sheet.hidden = false; sheet.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('on'))) } else { sheet.classList.remove('on'); setTimeout(() => { if (!B.classList.contains('lvcover')) sheet.hidden = true }, 420) } };
   sheet.addEventListener('click', e => { if (e.target.closest('a,button')) return; SHUT = performance.now(); cover(false) });
