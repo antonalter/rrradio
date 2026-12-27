@@ -31,12 +31,20 @@
   const stop = () => { on = false; cancelAnimationFrame(raf); box.classList.remove('on'); ctl.hidden = true; warn.hidden = false };
   const draw = now => { if (!on) return; raf = requestAnimationFrame(draw); const t = (now - t0) / 1000; if (now - t0 > MAX) return stop();
     const d = devicePixelRatio || 1, w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d) }
-    const A = CAP * +li.value, Y = Y0 + A * (.5 + .5 * Math.sin(2 * Math.PI * +sp.value * t)); g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = col(Y); g.fillRect(0, 0, w, h);
-    /* the turntable and the slotted cylinder on it, faint, turning at 78 rpm */
-    const cx = w / 2, cy = h * .56, R = Math.min(w, h) * .26, a = t * 78 / 60 * 2 * Math.PI; g.strokeStyle = 'rgba(40,20,0,.10)'; g.lineWidth = 1.5;
-    g.beginPath(); g.ellipse(cx, cy + R * .9, R * 1.25, R * .34, 0, 0, 2 * Math.PI); g.stroke(); g.beginPath(); g.ellipse(cx, cy - R * .9, R * .8, R * .2, 0, 0, 2 * Math.PI); g.stroke();
-    g.beginPath(); g.moveTo(cx - R * .8, cy - R * .9); g.lineTo(cx - R * .8, cy + R * .9); g.moveTo(cx + R * .8, cy - R * .9); g.lineTo(cx + R * .8, cy + R * .9); g.stroke();
-    for (let k = 0; k < 12; k++) { const b = a + k * Math.PI / 6, x = Math.sin(b); if (Math.cos(b) < 0) continue; const X = cx + x * R * .8; g.beginPath(); g.moveTo(X, cy - R * .6); g.lineTo(X, cy + R * .6); g.stroke() } };
+    /* the machine: a bulb inside a slotted cylinder on the turntable. Its N slots throw N soft beams that sweep the room; a place on the
+       screen gets a beam f times a second. Shadow and beam differ by under CAP in brightness, and the beams' edges are soft */
+    const N = 8, f = +sp.value, A = CAP * +li.value, om = 2 * Math.PI * f / N, a0 = om * t, cx = w / 2, cy = h * .58, Rr = Math.hypot(w, h);
+    g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = col(Y0); g.fillRect(0, 0, w, h);
+    const beam = col(Y0 + A), half = Math.PI / N * .55;
+    for (const [k, al] of [[1, .35], [.7, .35], [.4, .3]]) { g.globalAlpha = al; g.fillStyle = beam; g.beginPath(); for (let n = 0; n < N; n++) { const c = a0 + n * 2 * Math.PI / N, hw = half * k; g.moveTo(cx, cy); g.arc(cx, cy, Rr, c - hw, c + hw); g.closePath() } g.fill() }
+    g.globalAlpha = 1;
+    /* the bulb's glow, steady, and the cylinder on the platter, faint, its slots going round */
+    const gl = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * .22); gl.addColorStop(0, col(Y0 + A)); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+    const R = Math.min(w, h) * .12; g.strokeStyle = 'rgba(40,20,0,.12)'; g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(cx, cy + R * 1.5, R * 2.1, R * .5, 0, 0, 2 * Math.PI); g.stroke();
+    g.beginPath(); g.ellipse(cx, cy - R * 1.3, R * .9, R * .22, 0, 0, 2 * Math.PI); g.stroke(); g.beginPath(); g.ellipse(cx, cy + R * 1.3, R * .9, R * .22, 0, 0, 2 * Math.PI); g.stroke();
+    g.beginPath(); g.moveTo(cx - R * .9, cy - R * 1.3); g.lineTo(cx - R * .9, cy + R * 1.3); g.moveTo(cx + R * .9, cy - R * 1.3); g.lineTo(cx + R * .9, cy + R * 1.3); g.stroke();
+    for (let n = 0; n < N; n++) { const b = a0 + n * 2 * Math.PI / N; if (Math.cos(b) < 0) continue; const X = cx + Math.sin(b) * R * .9; g.beginPath(); g.moveTo(X, cy - R * 1.1); g.lineTo(X, cy + R * 1.1); g.stroke() } };
   const start = () => { warn.hidden = true; ctl.hidden = false; on = true; t0 = performance.now(); raf = requestAnimationFrame(draw) };
   box.querySelector('.go').onclick = e => { e.stopPropagation(); start() }; box.querySelector('.no').onclick = e => { e.stopPropagation(); stop() };
   box.querySelector('.stop').onclick = e => { e.stopPropagation(); stop() };
