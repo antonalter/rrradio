@@ -71,6 +71,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const q = R / r0, d3 = Math.max(2, Math.ceil(3 / (q - 1) - 1e-6)) * STEP, fl = R * d3 / R0, dep = [];
     dep[3] = d3; dep[0] = Math.max(d3 + 3 * STEP, Math.floor(d3 * q / STEP + 1e-6) * STEP);
     dep[2] = Math.min(dep[0] - 2 * STEP, Math.max(d3 + STEP, Math.round(d3 * Math.pow(q, 1 / 3) / STEP) * STEP)); dep[1] = Math.min(dep[0] - STEP, Math.max(dep[2] + STEP, Math.round(d3 * Math.pow(q, 2 / 3) / STEP) * STEP));
+    /* Anton, 27 Dec, 02:39: Global Groove and State Library one rib further out, on the rib that stood empty between them and the next pair, for the frame */
+    dep[1] = Math.max(dep[2] + STEP, dep[1] - STEP);
     const ribs = dep.map(d => ({ x: cx, y: cy, r: fl * R0 / d, d })), mid = { x: cx, y: cy + ribs[0].r + 18 };
     return [...SIX, 'taste'].map(key => { const [n, side] = RING[key], d = TILT[n] * Math.PI / 180, a = n ? (side < 0 ? Math.PI - d : d) : -Math.PI / 2, b = ribs[n];
       const x = n ? b.x + Math.cos(a) * b.r : mid.x, y = n ? b.y + Math.sin(a) * b.r * ky : mid.y; return { k: key, n, side, rr: b.r, b, x, y, a, d: b.d } }).map(o => Object.assign(o, { cx, cy, R, r0, ribs, fy, ky, W, H, ph, f: fl })) };
