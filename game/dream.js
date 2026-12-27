@@ -1,5 +1,5 @@
-/* dream.js, v37 · 27.12.2026 (Anton: «эффект дрим машины… надетый как в оригинале на виниловый проигрыватель»). In the Planetarium of
-   State Library, a Dreamachine after Brion Gysin and Ian Sommerville: a slotted cylinder on the turntable, turning, and a warm light behind
+/* dream.js, v37 · 27.12.2026 (Anton: «эффект дрим машины… надетый как в оригинале на виниловый проигрыватель»). At the six places of
+   Lakefield (Anton, 02:01), a Dreamachine after Brion Gysin and Ian Sommerville: a slotted cylinder on the turntable, turning, and a warm light behind
    it that rises and falls about ten times a second, to be watched with the eyes closed.
    Flicker in this band can bring on a seizure in people with photosensitive epilepsy. So, always:
    - it is never started by itself, by a recommendation or by idling: only by its button, and only after the warning is confirmed, every time;
@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const HERE = 'clock/dome', MAX = 12 * 60e3, CAP = .085, Y0 = .12, BASE = [1, .402, .045], YB = .2126 * BASE[0] + .7152 * BASE[1] + .0722 * BASE[2];
+  const HERE = new Set(['tube/pier', 'tube/lido', 'tube/boathouse', 'tube/fog', 'tube/weir', 'tube/croft']), MAX = 12 * 60e3, CAP = .085, Y0 = .12, BASE = [1, .402, .045], YB = .2126 * BASE[0] + .7152 * BASE[1] + .0722 * BASE[2];
   const enc = v => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055));
   const col = Y => { const k = Y / YB; return `rgb(${BASE.map(c => enc(Math.min(1, c * k))).join(',')})` };
   const st = document.createElement('style'); st.textContent = `
@@ -25,7 +25,7 @@
 #rrdream .ctl .stop{margin:0;background:#f3e6d6;color:#111;font-weight:700;padding:10px 22px}#rrdream .ctl input{width:120px}`; document.head.append(st);
   const btn = document.createElement('button'); btn.id = 'rrdreamb'; btn.type = 'button'; btn.textContent = 'Dreamachine';
   const box = document.createElement('div'); box.id = 'rrdream'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Dreamachine');
-  box.innerHTML = `<canvas></canvas><div class="warn"><h2>Dreamachine</h2><p><b>Flickering light.</b> Do not use it if you or anyone in your family has epilepsy, or if flashing light has ever made you unwell. Stop at once if you feel dizzy, sick or strange.</p><p>Sit about 30 cm from the screen, close your eyes and face it. The light here stays soft and low, and it stops by itself after 12 minutes. Any key or a tap stops it.</p><button class="go" type="button">I understand, start</button><button class="no" type="button">Not now</button></div><div class="ctl" hidden><button class="stop" type="button">Stop</button><label>Light <input type="range" min="0.1" max="1" step="0.05" value="0.3" aria-label="Light"></label><label>Speed <input type="range" min="8" max="13" step="0.5" value="10" aria-label="Flickers a second"></label></div>`;
+  box.innerHTML = `<canvas></canvas><div class="warn"><h2>Dreamachine</h2><p><b>Flickering light.</b> Do not use it if you or anyone in your family has epilepsy, or if flashing light has ever made you unwell. Stop at once if you feel dizzy, sick or strange.</p><p>Brion Gysin and Ian Sommerville made the first one in Paris around 1960, at the Beat Hotel: a slotted cylinder turning on a record player around a light bulb, watched with closed eyes. This one is its soft copy on the screen.</p><p>Sit about 30 cm from the screen, close your eyes and face it. The light here stays soft and low, and it stops by itself after 12 minutes. Any key or a tap stops it.</p><button class="go" type="button">I understand, start</button><button class="no" type="button">Not now</button></div><div class="ctl" hidden><button class="stop" type="button">Stop</button><label>Light <input type="range" min="0.1" max="1" step="0.05" value="0.3" aria-label="Light"></label><label>Speed <input type="range" min="8" max="13" step="0.5" value="10" aria-label="Flickers a second"></label></div>`;
   let on = false, t0 = 0, raf = 0;
   const cv = box.querySelector('canvas'), g = cv.getContext('2d'), warn = box.querySelector('.warn'), ctl = box.querySelector('.ctl'), [li, sp] = box.querySelectorAll('input');
   const stop = () => { on = false; cancelAnimationFrame(raf); box.classList.remove('on'); ctl.hidden = true; warn.hidden = false };
@@ -46,5 +46,5 @@
   btn.onclick = () => { box.classList.add('on'); warn.hidden = false; ctl.hidden = true };
   addEventListener('DOMContentLoaded', () => { document.body.append(btn, box) });
   if (document.readyState !== 'loading') document.body.append(btn, box);
-  setInterval(() => { const C = window.CRUISE; btn.classList.toggle('on', !!(C && C.now === HERE) && !document.body.classList.contains('rrmini')) }, 1500);
+  setInterval(() => { const C = window.CRUISE; btn.classList.toggle('on', !!(C && HERE.has(C.now)) && !document.body.classList.contains('rrmini')) }, 1500);
 })();
