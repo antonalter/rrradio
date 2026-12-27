@@ -49,7 +49,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   const RING = { club: [0, 0], global: [1, -1], clock: [1, 1], tube: [2, -1], cellar: [2, 1], fresh: [3, -1], taste: [3, 1] }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TS = window.RRScene, STEP = .6, R0 = (TS && TS.R0) || 1.25, sm = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u) }, film = u => u * u * u * (u * (u * 6 - 15) + 10);
   const band = a => { const u = ((a / TAU) % 1 + 1) % 1, m = u < .5 ? u * 2 : (1 - u) * 2; return Math.min(31, Math.floor(m * 32)) };   /* as in rrscene: mirrored round the circle */
-  let QF = 1, QT = 0, ACT = performance.now(), SHUT = 0, T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
+  let TM = 0, TAm = 0, QF = 1, QT = 0, ACT = performance.now(), SHUT = 0, T = null, Z1 = 0, M = null, LAST = null, AXV = null, VK = '', FONT = 'Geologica, system-ui, sans-serif';
   let STILLZ = null; const hush = S => { if (!S || S._hush) return; S._hush = true; const f = S.tunnel; S.tunnel = function (x, o) { const C = this.C, H = this.hist; if (STILLZ == null || !C || !H || !H.length) return f.call(this, x, o); const i = Math.min(H.length - 1, Math.floor(Math.abs(STILLZ - C.z) * 1.6)), keep = H[i]; H[i] = new Float32Array(32); try { return f.call(this, x, o) } finally { H[i] = keep } } };   /* the open station's rib stands still in the tunnel itself, in the Player and under the Ride */
   const tun = () => T || (TS && (T = new TS({ colour: true, col: k => col(k) || '#efebe2', bg: '#070708', fg: '#efebe2' })));
   /* the middle of the tunnel is where the player and the cover sit; the rings go round them, so no station hides behind the player */
@@ -120,7 +120,13 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     /* v32 (Anton, 22:40): when nobody touches anything the map goes at once (in two seconds), the label five seconds later */
     QF += ((idle > 2000 && !M ? 0 : 1) - QF) * Math.min(1, fdt * (idle > 2000 ? 2.6 : 6)); A *= QF; B.classList.toggle('lvidle', idle > 5000 && !M); if (idle > 2000 && !/lvhot=/.test(location.hash)) { hot = null; over = null } { const PLY = window.RRPlay; B.classList.toggle('lvspin', !!(PLY && PLY.paused && !PLY.paused() && !document.hidden)) }   /* the label turns at 33⅓ while the record plays */   /* a half-ring lights only while the buttons are out */
     if (A < .01) { LAST = null; return }
+    TAm += (TM - TAm) * Math.min(1, fdt * 1.7); if (Math.abs(TM - TAm) < .002) TAm = TM; const TE = TAm * TAm * (3 - 2 * TAm); if (TE > .2) { hot = null; over = null }
+    /* v37 (Anton, 27 Dec, 02:03): the tonearm. All stations close up from their rings into one line, from Deepot at its pivot to Arrivals at
+       the needle on the record, their names stepping down its right side like stairs; T or a double tap, and back */
+    const ARM = ['taste', 'cellar', 'clock', 'club', 'global', 'tube', 'fresh'], AP0 = [W * (F.ph ? .8 : .78), Math.max(130, F.cy - F.ribs[0].r * 2.1)], AP1 = [F.cx + F.ribs[0].r * .55, F.cy - F.ribs[0].r * .35];
     g.save(); g.globalAlpha = A; g.lineCap = 'round';
+    if (TE > .001) { g.save(); g.globalAlpha = A * TE; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(AP0[0], AP0[1]); g.lineTo(AP1[0], AP1[1]); g.stroke(); g.beginPath(); g.arc(AP0[0], AP0[1], 9, 0, TAU); g.stroke(); g.beginPath(); g.arc(AP0[0], AP0[1], 3, 0, TAU); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill(); g.restore() }
+    g.globalAlpha = A * (1 - TE);
     /* the station ribs: each ring in two halves, one per station, in its colour, a small gap where they meet */
     for (const s of S) { if (only && s.k !== only) continue; const on = s.k === here, h = hot && hot.k === s.k, c = col(s.k);
       const still = !!h || (only && s.k === only); if (!s.n) { arc(s.d, 0, TAU, TS.rgba(c || '#ffffff', on || h ? .9 : .55), on ? 1.6 : 1, still); continue }
@@ -130,19 +136,21 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     if (P.club && core && cc && (!only || only === 'club')) { const n = P.club.length, out = (p, l) => { const dx = p[0] - cc[0], dy = p[1] - cc[1], m = Math.hypot(dx, dy) || 1; return [p[0] + dx / m * l, p[1] + dy / m * l] }; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.beginPath();
       for (let j = 0; j < n; j++) { const p = dot(core.d, -Math.PI / 2 + j * TAU / n); if (!p) continue; const q = out(p, 9); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]) } g.stroke();
       const a = calm ? -Math.PI / 2 : -Math.PI / 2 + t * TAU / 30, p = dot(core.d, a); if (p) { const q = out(p, 5); g.beginPath(); g.arc(q[0], q[1], 2.4 + 1.6 * bz, 0, TAU); g.fillStyle = rgb(col('club'), .95); g.fill() } }
+    g.globalAlpha = A;
     /* the legend: from what is fresh out of the press to what you have dug up in your own lab */
     if (!only) { const y = F.fy - 12, fz = W < 700 ? 10.5 : 11.5; g.font = `${fz}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,236,190,.6)'; g.fillText('\u2190 fresh out of the press', 16, y); g.textAlign = 'right'; g.fillStyle = 'rgba(190,205,255,.6)'; g.fillText('dug up in your lab \u2192', W - 16, y) }
     g.textBaseline = 'middle';
     for (const s of S) {
       if (only && s.k !== only) { s.pl = null; continue }
       if (s.n) { const p = dot(s.d, s.a, (hot && hot.k === s.k) || (only && s.k === only)); if (!p) continue; s.x = p[0]; s.y = p[1] }
+      if (TE > .001) { const i = ARM.indexOf(s.k), u = i < 0 ? 0 : i / (ARM.length - 1), lx0 = AP0[0] + (AP1[0] - AP0[0]) * u, ly0 = AP0[1] + (AP1[1] - AP0[1]) * u; s.x += (lx0 - s.x) * TE; s.y += (ly0 - s.y) * TE }
       if (!s.n) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 46); hz.addColorStop(0, TS.rgba(bg, .75)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 46, s.y - 46, 92, 92) }
       if (ride) { const hz = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 58); hz.addColorStop(0, TS.rgba(bg, .5)); hz.addColorStop(1, TS.rgba(bg, 0)); g.fillStyle = hz; g.fillRect(s.x - 58, s.y - 58, 116, 116) }   /* in the Ride the stations stay over the platform and darken it a little round them */
       const on = s.k === here, h = (hot && hot.k === s.k) || (only && s.k === only), been = !window.RRTicket || !RRTicket.m || (RRTicket.m.been || []).includes(s.k) || on, nm = C && C.names ? C.names[s.k] || (s.k === 'taste' ? 'Deepot' : s.k) : s.k;
-      if (s.n) { const cs = col(s.k) || '#ffffff', r = 5.5 + (h ? 1 : 0); g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fillStyle = on || h ? cs : '#111'; g.fill(); g.strokeStyle = TS.rgba(cs, been || on ? 1 : .5); g.lineWidth = 1; g.stroke() }   /* the dot of the line at the top: dark, ringed in the station's colour, filled where you are */
+      if (s.n || TE > .5) { const cs = col(s.k) || '#ffffff', r = 5.5 + (h ? 1 : 0); g.beginPath(); g.arc(s.x, s.y, r, 0, TAU); g.fillStyle = on || h ? cs : '#111'; g.fill(); g.strokeStyle = TS.rgba(cs, been || on ? 1 : .5); g.lineWidth = 1; g.stroke() }   /* the dot of the line at the top: dark, ringed in the station's colour, filled where you are */
       /* the name sits outside its rib, away from the middle */
-      const ox = Math.cos(s.a), oy = Math.sin(s.a), lx = s.n ? s.x + ox * 14 : s.x; let ly = s.n ? s.y + oy * 14 + (Math.abs(oy) < .3 ? -14 : 0) : s.y; if (ly > F.fy - 22) ly = s.y - 16; /* never on the controls */
-      g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; g.font = `${on || h ? 600 : 400} 13px ${FONT}`; { const cs = col(s.k) || '#ffffff'; g.fillStyle = on || h ? ink : TS.rgba(cs, !s.n ? .95 : been ? .8 : .5) }   /* the names in the station's colour, as on the line at the top */
+      const ox = Math.cos(s.a), oy = Math.sin(s.a); let lx = s.n ? s.x + ox * 14 : s.x; let ly = s.n ? s.y + oy * 14 + (Math.abs(oy) < .3 ? -14 : 0) : s.y; if (ly > F.fy - 22) ly = s.y - 16; /* never on the controls */
+      g.textAlign = !s.n ? 'center' : ox > 0 ? 'left' : 'right'; if (TE > .5) { g.textAlign = 'left'; lx = s.x + 16; ly = s.y } g.font = `${on || h ? 600 : 400} 13px ${FONT}`; { const cs = col(s.k) || '#ffffff'; g.fillStyle = on || h ? ink : TS.rgba(cs, !s.n ? .95 : been ? .8 : .5) }   /* the names in the station's colour, as on the line at the top */
       { const w = g.measureText(nm).width, al = g.textAlign; if ((al === 'right' && lx - w < 8) || (al === 'left' && lx + w > W - 8)) { g.textAlign = 'center'; g.fillText(nm, Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, s.x)), s.y - 16) } else g.fillText(nm, Math.max(10, Math.min(W - 10, lx)), ly) }
       /* its places, on its own half-rib */
       if (h) { if (!s.ap) s.ap = performance.now(); s.pl = spots(s, F).map(p => { const q = dot(s.d, p.a, true);   /* Union Sq's places on the rib just outside the label, their names outside it */ return q ? Object.assign(p, { x: q[0], y: q[1] }) : null }).filter(Boolean); for (const p of s.pl) { const ov = over === p.id, px = Math.cos(p.a), py = Math.sin(p.a); g.fillStyle = ov ? ink : 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, ov ? 3.6 : 2.6, 0, TAU); g.fill();
@@ -156,6 +164,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   }
   requestAnimationFrame(draw);
   /* which half-ring the pointer is on: near a station's own ring, on that station's side of it; Union Sq's ring is its own, whole */
+  addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey && !e.altKey && (lv === 1 || lv === 2) && !/input|textarea/i.test(e.target.tagName)) { TM = TM ? 0 : 1; ACT = performance.now() } });
+  addEventListener('DOMContentLoaded', () => { }); setTimeout(() => { if (cv) cv.addEventListener('dblclick', e => { if (lv === 1 || lv === 2) { e.preventDefault(); TM = TM ? 0 : 1 } }) }, 0);
   const ring = (x, y) => { const S = LAST; if (!S) return null; const F = S[0]; let best = null, bd = 40; for (const s of S) { const b = s.b; if (!b || !b.r) continue; const dy = (y - b.y) / (F.ky || 1), d = Math.abs(Math.hypot(x - b.x, dy) - b.r); if (d >= bd) continue; if (s.n && s.side && Math.sign(x - b.x) !== Math.sign(s.side)) continue; best = s; bd = d } return best };
   const pick = (x, y) => { const S = LAST; if (!S) return null; const F = S[0]; for (const s of S) if (s.pl) for (const p of s.pl) if (Math.hypot(p.x - x, p.y - y) < 18) return { s, p };
     const c = F.ribs[0], rr = Math.hypot(x - c.x, (y - c.y) / F.ky); if (rr <= c.r * .8) return { cover: true }; if (rr > c.r * .8 && rr < c.r + 22) return { s: S.find(s => !s.n) };

@@ -35,5 +35,8 @@ body.rrmini{background:#050506}`; document.head.append(st);
     const g = document.getElementById('gear'); if (!g || /-extension:$/.test(location.protocol)) return;
     const b = document.createElement('button'); b.id = 'rrmini'; b.title = 'Small window: only the YouTube player, saves the battery (M)'; b.setAttribute('aria-label', 'Small window'); b.setAttribute('aria-pressed', 'false');
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 2v10h14V7zm6 4h6v4h-6z"/></svg>'; b.onclick = () => toggle(); g.after(b) });
+  /* keys (Anton, 27 Dec, 02:02): a click on YouTube's screen puts the keyboard inside its frame, and then the page hears no key. The page
+     takes the keyboard back a moment after, so the arrows, N, H and Space keep working; YouTube's own buttons still take the click */
+  addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME' && /youtube/.test(a.src || '')) { a.blur(); const c = document.getElementById('scn'); try { window.focus(); if (c) c.focus({ preventScroll: true }) } catch (e) { } } }, 250));
   window.RRMini = { toggle, get on() { return mini } };
 })();
