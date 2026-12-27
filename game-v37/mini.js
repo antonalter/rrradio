@@ -2,7 +2,7 @@
    1. Battery: every animation of the page goes through requestAnimationFrame. It runs at full speed while the listener is busy with the
       page, at about 30 frames a second after 15 s with no touch, and at about 2 a second in the small window. A hidden page draws nothing
       (browsers stop it themselves). Nothing is polled for this.
-   2. The small window: one press (the button by Settings, or M) leaves only YouTube's own player, at least 200×200 as YouTube wants,
+   2. The small window: one press (the button by Settings, or Z) leaves only YouTube's own player, at least 200×200 as YouTube wants,
       with the name of the record and Play, Next and Open under it; the city, the tunnel and the effects stop being drawn. YouTube's player
       stays the real one, seen and whole: the music does not go on with the player hidden. On a phone, a browser stops the sound when the
       page is put away; the small window is for keeping it open on the screen (or the browser's own picture in picture, where it offers it). */
@@ -29,11 +29,11 @@ body.rrmini{background:#050506}`; document.head.append(st);
   const name = () => { const t = document.getElementById('title'), b = document.getElementById('by'); bar.firstChild.textContent = [t && t.textContent, b && b.textContent].filter(Boolean).join(', ') };
   bar.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.k; if (k === 'open') toggle(false); else if (k === 'play') { const p = document.getElementById('play'); if (p) p.click() } else if (k === 'next') { const x = document.querySelector('footer button[aria-label="Next"]'); if (x) x.click() } setTimeout(name, 600) });
   function toggle(on) { mini = on == null ? !mini : on; B().classList.toggle('rrmini', mini); const b = document.getElementById('rrmini'); if (b) b.setAttribute('aria-pressed', mini); name(); set() }
-  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName)) toggle() });
+  addEventListener('keydown', e => { if (e.code === 'KeyZ' && !e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName)) toggle() });
   addEventListener('DOMContentLoaded', () => {
     document.body.append(bar); setInterval(() => { if (mini) name() }, 4000);
     const g = document.getElementById('gear'); if (!g || /-extension:$/.test(location.protocol)) return;
-    const b = document.createElement('button'); b.id = 'rrmini'; b.title = 'Small window: only the YouTube player, saves the battery (M)'; b.setAttribute('aria-label', 'Small window'); b.setAttribute('aria-pressed', 'false');
+    const b = document.createElement('button'); b.id = 'rrmini'; b.title = 'Small window: only the YouTube player, saves the battery (Z)'; b.setAttribute('aria-label', 'Small window'); b.setAttribute('aria-pressed', 'false');
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zm2 2v10h14V7zm6 4h6v4h-6z"/></svg>'; b.onclick = () => toggle(); g.after(b) });
   /* keys (Anton, 27 Dec, 02:02): a click on YouTube's screen puts the keyboard inside its frame, and then the page hears no key. The page
      takes the keyboard back a moment after, so the arrows, N, H and Space keep working; YouTube's own buttons still take the click */
