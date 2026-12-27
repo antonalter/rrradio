@@ -165,7 +165,7 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   }
   requestAnimationFrame(draw);
   /* which half-ring the pointer is on: near a station's own ring, on that station's side of it; Union Sq's ring is its own, whole */
-  addEventListener('keydown', e => { if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey && !e.altKey && (lv === 1 || lv === 2) && !/input|textarea/i.test(e.target.tagName)) { TM = TM ? 0 : 1; ACT = performance.now() } });
+  addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.metaKey && !e.ctrlKey && !e.altKey && (lv === 1 || lv === 2) && !/input|textarea/i.test(e.target.tagName)) { TM = TM ? 0 : 1; ACT = performance.now() } });
   addEventListener('DOMContentLoaded', () => { }); setTimeout(() => { if (cv) cv.addEventListener('dblclick', e => { if (lv === 1 || lv === 2) { e.preventDefault(); TM = TM ? 0 : 1 } }) }, 0);
   const ring = (x, y) => { const S = LAST; if (!S) return null; const F = S[0]; let best = null, bd = 40; for (const s of S) { const b = s.b; if (!b || !b.r) continue; const dy = (y - b.y) / (F.ky || 1), d = Math.abs(Math.hypot(x - b.x, dy) - b.r); if (d >= bd) continue; if (s.n && s.side && Math.sign(x - b.x) !== Math.sign(s.side)) continue; best = s; bd = d } return best };
   const pick = (x, y) => { const S = LAST; if (!S) return null; const F = S[0]; for (const s of S) if (s.pl) for (const p of s.pl) if (Math.hypot(p.x - x, p.y - y) < 18) return { s, p };
