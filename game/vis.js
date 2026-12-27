@@ -52,7 +52,7 @@
   function paint(g, w, h, t, A, full) {
     const cx = w / 2, cy = h * .5, F = Math.min(w, h) * .9, pr = (x, y, z) => [cx + F * x / z, cy + F * y / z, F / z];
     g.clearRect(0, 0, w, h); if (full) { g.fillStyle = '#060607'; g.fillRect(0, 0, w, h) }
-    const ink = full ? [243, 230, 214] : [235, 232, 226], cap = full ? .38 : .24, al = a => Math.max(0, Math.min(cap, a * A));
+    const ink = full ? [243, 230, 214] : [235, 232, 226], cap = full ? (P.s === 0 ? .5 : .75) : .24, al = a => Math.max(0, Math.min(cap, a * A));
     if (P.s === 0) {   /* op art: rings of a tunnel coming at you, each bent by a slow wave; the bass deepens the wave */
       const N = 34, sp0 = .35, z0 = (t * .22) % sp0;
       for (let i = N; i > 0; i--) { const z = i * sp0 - z0; if (z < .12) continue; const [x, y, s] = pr(0, 0, z), R = s * .55, amp = (.04 + .09 * E.b) * R, ph = t * .5 + i * .45;
