@@ -12,8 +12,9 @@
    POST /v1/next      {pid, n?, layer?}            -> {tracks}
    POST /v1/feedback  {pid, track, kind}           -> {summary}
    GET  /v1/profile?pid=...                        -> {summary, profile}
-   GET  /v1/artist?mbid=...                        -> where from, since, scenes, labels, with sources (MusicBrainz, Wikidata, Discogs)
-   GET  /v1/record?mbid=...                        -> year, label, credits and lore lines, each with its "Data provided by Discogs." link
+   GET  /v1/artist?name=...                        -> where from, since, labels, styles, members, from our open file
+   GET  /v1/record?discogs=<release id>            -> year, label, credits and lore lines, with the "Data provided by Discogs." link
+        (with LIVE_BRAINZ=1 both take ?mbid= and ask MusicBrainz live, as before)
    POST /v1/neighbours {seed, cands, k?}           -> the closest candidates and why (layers/neighbours.js)
    POST /v1/parity {items}                         -> items laid out one region at a time (Baggage Claim)
    Data layers and their licences: DATA-LAYERS.md. Secret DISCOGS_TOKEN (optional, Anton's personal token) lifts the Discogs limit.
@@ -21,8 +22,11 @@
    Bindings: PROFILES (KV), CACHE (KV). Secrets: LEMON_STORE_ID, CONTACT (for the User-Agent). */
 import { next, learn, summary, LAYERS } from './core.js';
 import { brainzSource } from './sources.js';
+import { openSource } from './open.js';
+import OPEN from './data/open.json' with { type: 'json' };
 import { onboard, fromPicks, fromPaste, fromListenBrainz, fromSpotify } from './onboard.js';
 import { dataLayers, neighbours, parity, DISCOGS_NOTICE } from './layers/index.js';
+import { lore } from './layers/discogs.js';
 
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } });
 const kvStore = (kv, ttl = 60 * 864e2) => ({ get: k => kv.get(k, 'json'), put: (k, v) => kv.put(k, JSON.stringify(v), { expirationTtl: ttl }) });
@@ -47,7 +51,10 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return J({});
     const url = new URL(req.url), fetchJson = fetcher(env);
-    const src = brainzSource({ fetchJson, store: kvStore(env.CACHE) });
+    /* Default: our own file built from free dumps (open.js), no MetaBrainz API calls, no fee.
+       LIVE_BRAINZ = "1" switches back to the live MusicBrainz + ListenBrainz API: tests and non-commercial use only. */
+    const live = env.LIVE_BRAINZ === '1';
+    const src = live ? brainzSource({ fetchJson, store: kvStore(env.CACHE) }) : (globalThis.__rrOpen ??= openSource(OPEN));
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
     const load = async pid => pid && /^[a-z0-9]{16,40}$/.test(pid) ? env.PROFILES.get('p:' + pid, 'json') : null;
     const save = (pid, p) => env.PROFILES.put('p:' + pid, JSON.stringify(p));
@@ -76,6 +83,17 @@ export default {
       try { learn(p, body.track || {}, body.kind); } catch (e) { return J({ error: String(e.message) }, 400); }
       await save(body.pid, p);
       return J({ summary: summary(p) });
+    }
+    if (!live && url.pathname === '/v1/artist') {
+      const a = src.facts(url.searchParams.get('name') || ''); if (!a) return J({ error: 'not found' }, 404);
+      return J({ ...a, sources: { built: OPEN.built, data: 'MusicBrainz (CC0 part), Discogs data dump (CC0), Wikidata (CC0)' } });
+    }
+    if (!live && url.pathname === '/v1/record') {
+      /* Discogs' own API is free; its answers live six hours and carry the "Data provided by Discogs." link (layers/discogs.js) */
+      const id = Number(url.searchParams.get('discogs')); if (!(id > 0)) return J({ error: 'discogs release id' }, 400);
+      const L = dataLayers({ fetchJson, store: kvStore(env.CACHE), shortStore: kvStore(env.CACHE, 6 * 3600), env, src: { mb: () => Promise.reject('off') } });
+      const d = await L.discogs.release(id).catch(() => null);
+      return d ? J({ ...d, lore: lore(d), notice: DISCOGS_NOTICE }) : J({ error: 'not found' }, 404);
     }
     if (url.pathname === '/v1/artist' || url.pathname === '/v1/record') {
       const mbid = url.searchParams.get('mbid') || ''; if (!MBID.test(mbid)) return J({ error: 'mbid' }, 400);

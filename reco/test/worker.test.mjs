@@ -18,7 +18,7 @@ test('worker: onboard, next, feedback, profile', async () => {
       : null;
     return { ok: body != null, status: body ? 200 : 404, json: async () => body };
   };
-  const env = { PROFILES: kv(), CACHE: kv(), CONTACT: 'test' };
+  const env = { PROFILES: kv(), CACHE: kv(), CONTACT: 'test', LIVE_BRAINZ: '1' };
   const call = async (path, body) => (await worker.fetch(new Request('https://x' + path, body ? { method: 'POST', body: JSON.stringify(body) } : {}), env)).json();
   const o = await call('/v1/onboard', { picks: { artists: ['Broadcast'] }, paste: 'Grouper - Heavy Water', layer: 1 });
   assert.match(o.pid, /^[a-f0-9]{32}$/);

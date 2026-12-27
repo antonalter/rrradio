@@ -54,6 +54,7 @@ def release(e):
         'formats': fm,
         'credits': [{'id': int(text(a, 'id') or 0), 'name': text(a, 'name'), 'role': text(a, 'role')} for a in e.findall('extraartists/artist')],
         'genres': [g.text for g in e.findall('genres/genre') if g.text], 'styles': [s.text for s in e.findall('styles/style') if s.text],
+        'tracks': [text(t, 'title') for t in e.findall('tracklist/track') if text(t, 'title')][:40],
         'ids': [{'type': i.get('type'), 'value': i.get('value')} for i in e.findall('identifiers/identifier') if re.search('barcode|isrc', i.get('type') or '', re.I)],
         'source': 'Discogs data dump, CC0', 'url': 'https://www.discogs.com/release/' + e.get('id'),
     }

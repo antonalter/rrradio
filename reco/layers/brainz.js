@@ -1,6 +1,5 @@
 /* MusicBrainz extras: the ids that join one record across YouTube, Discogs and Wikidata, and where an artist is from.
-   MusicBrainz core data is CC0. Commercial users are asked to become MetaBrainz supporters (metabrainz.org/supporters):
-   Stealth Start-Up and Non-profit at $0 for now, Bronze from $100 a month once a public product earns money. */
+   Live API: used only with LIVE_BRAINZ=1 (tests, non-commercial). The paid path reads the CC0 dumps instead (open.js). */
 import { memo } from '../sources.js';
 const discogsId = (rels, kind) => { for (const r of rels || []) { const m = /discogs\.com\/(?:[a-z]{2}\/)?(artist|release|master|label)\/(\d+)/.exec(r?.url?.resource || ''); if (m && m[1] === kind) return Number(m[2]); } return null; };
 const wikidataId = rels => { for (const r of rels || []) { const m = /wikidata\.org\/wiki\/(Q\d+)/.exec(r?.url?.resource || ''); if (m) return m[1]; } return null; };
