@@ -23,7 +23,7 @@
 #rrfirst .go{background:#f2efe8;color:#111;font-weight:600}#rrfirst .skip{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));font-size:13px;padding:8px 14px;background:none;box-shadow:none;color:#a9a49b}
 #rrfirst .n{position:relative;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#a9a49b;margin-bottom:10px}`; document.head.append(st);
   const box = document.createElement('div'); box.id = 'rrfirst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'rrradio, the first ride');
-  box.innerHTML = '<canvas aria-hidden="true"></canvas><div class="n"></div><p class="say" aria-live="polite">Music you don\u2019t know yet.</p><div class="opts"><button class="go" type="button">Begin</button></div><button class="skip" type="button">Skip</button>';
+  box.innerHTML = '<canvas aria-hidden="true"></canvas><div class="n"></div><p class="say" aria-live="polite"></p><div class="opts"></div><button class="skip" type="button">Skip</button>';
   const cv = box.querySelector('canvas'), g = cv.getContext('2d'), say = box.querySelector('.say'), opts = box.querySelector('.opts'), num = box.querySelector('.n');
   let pup = 0, pg = 0, live = true, t0 = performance.now(); const seed = {}; let deep = 1;
   /* the tunnel and its pupil: thin rings going in, a dark middle that breathes and widens at every answer */
@@ -38,12 +38,13 @@
   function done(skipped) { live = false; box.classList.add('out'); setTimeout(() => box.remove(), 1300); try { localStorage.setItem('rr-first-done', '1') } catch (e) { }
     if (skipped) return; try { if (window.RRMe && RRMe.seed) RRMe.seed(seed) } catch (e) { } const C = window.CRUISE; if (!C) return;
     try { if (C.depth) C.depth(deep) } catch (e) { } const top = Object.keys(seed).sort((a, b) => seed[b] - seed[a])[0]; try { if (top && FIRST[top]) C.go(FIRST[top]) } catch (e) { } if (window.RRPupil) RRPupil.open(1, 6000) }
-  async function run() { opts.textContent = ''; const enter = $('#enter'); if (enter) enter.click();
+  async function run() { opts.textContent = '';
     /* a calm record from State Library's Archive while the lines are read */
     setTimeout(() => { try { window.CRUISE && CRUISE.go('clock/archive') } catch (e) { } }, 1200);
     for (const l of LINES) { await show(l); await wait(Math.max(3200, l.length * 65)) }
     for (let i = 0; i < Q.length; i++) { num.textContent = `${i + 1} of 3`; await show(Q[i][0]); const v = await ask(Q[i][0], Q[i][1]); if ('d' in v) deep = v.d; else for (const k in v) seed[k] = (seed[k] || 0) + v[k]; opts.textContent = '' }
     num.textContent = ''; await show(deep === 3 ? 'The Void is looking back. Go deeper whenever you like.' : 'It sees you now.'); await wait(2200); done(false) }
-  box.querySelector('.go').onclick = () => run(); box.querySelector('.skip').onclick = () => { const e = $('#enter'); if (e && !$('#door.gone')) e.click(); done(true) };
-  const put = () => { document.body.append(box); requestAnimationFrame(draw) }; if (document.readyState !== 'loading') put(); else addEventListener('DOMContentLoaded', put);
+  box.querySelector('.skip').onclick = () => done(true);
+  /* it begins with Go live, which is the tap that lets the music play; the door goes, the pupil comes */
+  let began = false; document.addEventListener('click', e => { if (began || !e.target.closest || !e.target.closest('#enter')) return; began = true; setTimeout(() => { document.body.append(box); requestAnimationFrame(draw); run() }, 250) }, true);
 })();
