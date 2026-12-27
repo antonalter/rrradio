@@ -27,7 +27,7 @@ body:not(.started) #lv{display:none}body.quiet #lv{opacity:0;pointer-events:none
 #lvmap{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:default}body.lv1 #lvmap{display:block}
 body.lv1 #scn,body.lv1 #cut,body.lv1 #air,body.lv1 #doors,body.lv1 #steps,body.lv1 #frame,body.lv1 #sky{visibility:hidden}
 body.lv1 #mirage,body.lv1 #place,body.lv1 #stay,body.lv1 #more,body.lv1 #shelf,body.lv1 #doors,body.lv1 #steps,body.lv1 #df{display:none!important}   /* v32 (Anton, 22:46): nothing of the City in the Player */
-body.lv1 #line,body.lv2 #line{display:none!important}button[aria-label="About this record"]{display:none!important}
+body.lv1 #line,body.lv2 #line{display:none!important}
 body.lv1 #place:not(.hand),body.lv2 #place:not(.hand){display:none!important}
 body.lv1 #place.hand,body.lv2 #place.hand{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:auto!important;max-height:none!important;height:100%!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:#070708f2!important;z-index:60!important;overflow-y:auto!important;padding:max(calc(48px + env(safe-area-inset-top)),var(--lvtop,0px)) 20px calc(40px + env(safe-area-inset-bottom))!important;animation:lvfade .45s both;cursor:default}
 body.lv1 #place.hand>*,body.lv2 #place.hand>*{max-width:620px;margin-left:auto!important;margin-right:auto!important}body.lv1 #place.hand h2,body.lv2 #place.hand h2{font-size:clamp(24px,4.4vw,34px)!important}body.lv1 #place.hand p,body.lv2 #place.hand p{font-size:15px;line-height:1.6}
@@ -176,13 +176,19 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   /* v32 (Anton, 22:58): the whole cover is a page of its own over everything: the cover big, and under it what is known of the record and
      its artist (story.js, the same as About this record), scrolled as one page on every device. A tap on it (not on a link) closes it */
   const sheet = document.createElement('section'); sheet.id = 'lvsheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'The record'); sheet.hidden = true; document.body.append(sheet);
-  const sst = document.createElement('style'); sst.textContent = `#lvsheet{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#070708f2;color:var(--ink,#eee);opacity:0;transition:opacity .4s;padding:max(calc(28px + env(safe-area-inset-top)),var(--lvtop,0px)) 20px calc(40px + env(safe-area-inset-bottom))}#lvsheet.on{opacity:1}
-#lvsheet .col{max-width:620px;margin:0 auto}#lvsheet canvas{display:block;width:min(86vw,560px,62vh);aspect-ratio:1;height:auto;margin:0 auto 22px;border-radius:50%;transform:scale(.6);transition:transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1);box-shadow:0 0 0 1px #ffffff26}#lvsheet.on canvas{transform:none;border-radius:6px}
+  const sst = document.createElement('style'); sst.textContent = `#lvsheet{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#070708;color:var(--ink,#eee);opacity:0;transition:opacity .4s;padding:max(calc(28px + env(safe-area-inset-top)),var(--lvtop,0px)) 20px calc(40px + env(safe-area-inset-bottom))}#lvsheet.on{opacity:1}
+#lvsheet .col{max-width:620px;margin:0 auto}#lvsheet canvas[hidden]{display:none!important}#lvsheet canvas{display:block;width:min(86vw,560px,62vh);aspect-ratio:1;height:auto;margin:0 auto 22px;border-radius:50%;transform:scale(.6);transition:transform .6s cubic-bezier(.2,.7,.2,1),border-radius .6s cubic-bezier(.2,.7,.2,1);box-shadow:0 0 0 1px #ffffff26}#lvsheet.on canvas{transform:none;border-radius:6px}
 #lvsheet h2{margin:0 0 4px;font-size:clamp(22px,4vw,30px);font-weight:600}#lvsheet .sub{margin:0 0 18px;color:var(--soft,#aaa)}#lvsheet .tags span{display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:12px;background:#ffffff14;font-size:12px}#lvsheet .tags small{color:var(--soft,#999)}
 #lvsheet p{line-height:1.55}#lvsheet h3{margin:22px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft,#aaa)}#lvsheet a{color:inherit}#lvsheet .hint{margin-top:28px;text-align:center;font-size:12px;color:var(--soft,#888)}`; document.head.append(sst);
   const link = (l, c) => { const a = document.createElement('a'); a.href = /^https?:/i.test(l.url || l.u || '') ? (l.url || l.u) : '#'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = l.name || l.n || l.label || 'Link'; if (c) a.className = c; return a };
   const fill = () => { const C = window.CRUISE, n = C && C.rec; sheet.textContent = ''; const col = document.createElement('div'); col.className = 'col'; sheet.append(col);
-    const src = document.querySelector('#sleeve canvas'), pic = document.createElement('canvas'); pic.width = pic.height = 1024; try { if (src && src.width) pic.getContext('2d').drawImage(src, 0, 0, 1024, 1024) } catch (e) { } col.append(pic);
+    /* the cover leads the page: the sleeve as it is on the turntable, then the record's own picture over it as soon as it loads
+       (Anton, 27 Dec, 02:17: an empty frame read as nothing). With no picture at all there is no frame */
+    const src = document.querySelector('#sleeve canvas'), pic = document.createElement('canvas'); pic.width = pic.height = 1024; const px = pic.getContext('2d'); let got = false;
+    try { if (src && src.width) { px.drawImage(src, 0, 0, 1024, 1024); const d = px.getImageData(512, 512, 1, 1).data; got = d[3] > 0 } } catch (e) { got = true }
+    pic.hidden = !got; col.append(pic);
+    if (n && /^[\w-]{11}$/.test(n.yt || '')) { const T = [`https://i.ytimg.com/vi/${n.yt}/hq720.jpg`, `https://i.ytimg.com/vi/${n.yt}/hqdefault.jpg`, `https://i.ytimg.com/vi/${n.yt}/mqdefault.jpg`], im = new Image(); const go = () => { const u = T.shift(); if (u) im.src = u };
+      im.onload = () => { if (im.naturalWidth < 200) return go(); const z = Math.min(im.naturalWidth, im.naturalHeight); px.drawImage(im, (im.naturalWidth - z) / 2, (im.naturalHeight - z) / 2, z, z, 0, 0, 1024, 1024); pic.hidden = false }; im.onerror = go; go() }
     if (!n) return; const h = document.createElement('h2'); h.textContent = n.t || ''; const sub = document.createElement('p'); sub.className = 'sub'; sub.textContent = [n.a, n.y].filter(Boolean).join(', '); col.append(h, sub);
     const body = document.createElement('div'); col.append(body); const tell = D => { if (!sheet.contains(body)) return; body.textContent = ''; try { if (window.RRStory) RRStory.draw(body, n, D, link) } catch (e) { } }; tell(null); try { if (typeof RRSupport === 'object' && RRSupport.get) RRSupport.get({ a: n.a, t: n.t }, D => tell(D)).then(D => D && tell(D)).catch(() => { }) } catch (e) { }
     const hi = document.createElement('p'); hi.className = 'hint'; hi.textContent = 'Tap anywhere to put the record back'; col.append(hi) };
@@ -208,6 +214,10 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
   /* the record's name opens its page on every level (the info button is gone) */
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#track') && !e.target.closest('a,button')) cover(true) });
   const tst = document.createElement('style'); tst.textContent = '#track{cursor:pointer}'; document.head.append(tst);
+  /* Anton, 27 Dec, 02:17: without the info button the dial read as an open circle. Its place stays, and it opens the record's page */
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#about'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); cover(!B.classList.contains('lvcover')) }, true);
+  addEventListener('keydown', e => { if (e.code === 'KeyI' && !e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName) && !e.target.isContentEditable) { e.preventDefault(); e.stopImmediatePropagation(); cover(!B.classList.contains('lvcover')) } }, true);
+  addEventListener('keydown', e => { if (e.code === 'Escape' && B.classList.contains('lvcover')) { SHUT = performance.now(); cover(false) } });
   sheet.addEventListener('click', e => { if (e.target.closest('a,button')) return; SHUT = performance.now(); cover(false) });
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { ACT = performance.now() }, { capture: true, passive: true });
    /* the sleeve in front goes back at the next touch, wherever it is */
