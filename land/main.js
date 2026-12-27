@@ -2,7 +2,7 @@
 'use strict';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], esc = t => fill(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const mem = { get(k) { try { return localStorage.getItem('rrl-' + k) } catch { return null } }, set(k, v) { try { localStorage.setItem('rrl-' + k, v) } catch { } } }, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const APP = 'app/index.html', TG = 'https://t.me/rrrad_iobot', ZIP = 'downloads/rrradio-extension.zip';
+const APP = 'game-v37/', TG = 'https://t.me/rrrad_iobot', ZIP = 'game-v37/ext/rrradio-extension.zip';
 const LANGS = { en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', it: 'Italiano', ru: 'Русский', ja: '日本語', zh: '中文' }, old = k => { try { return localStorage.getItem(k) } catch { return null } };
 /* links to the parts of the page before this one, from the app, the extension and the bot */
 const ALIAS = { listen: 'start', radio: 'start', player: 'start', now: 'start', mail: 'start', depot: 'price', compare: 'incl', ladder: 'price', free: 'install', extension: 'install', stations: 'city', halls: 'city', lines: 'city', places: 'about', promises: 'vow', faq: 'about', proof: 'about', thanks: 'about' };
