@@ -28,7 +28,7 @@
     }
     const clear = () => { pos = posV = ci = creep = 0; slots.clear() };
     /* while YouTube's player stands in the scene it is the cover: the same record does not hang on the wall as well */
-    const shown = () => [...slots.values()].filter(s => !(q.screen && s.i === ci));
+    const shown = () => [...slots.values()].filter(s => !(q.screen && s.i === ci && !root.RRWallFirst));   /* v36: the record playing now may hang on the wall too (Anton, 26.12: «как вариант») */
 
     /* ---------- the people: after the music has started; fewer of them on a phone ---------- */
     function people(now) {
@@ -113,7 +113,7 @@
       x.fillStyle = q.bg; x.fillRect(0, 0, W, H);
       const r0 = o.stage.getBoundingClientRect(), vpx = am ? W / 2 + (axl.vx - r0.left - W / 2) * am : W / 2, vpy = am ? H * .5 + (axl.vy - r0.top - H * .5) * am : H * .5;
       if (!over()) SC.draw(x, { vpx, vpy, f, cam, gaze, bz: q.bass, spec: q.spec, acc: o.col(here), zs, rows, vel, gain: 1, layers: q.layers ? { glow: .5, op: 1, dust: 1 } : {}, tone: q.tone, inside, look, prog: clamp(q.prog), ride, low: sm(clamp(way.a)), whole: way.a >= 1 && way.k === here, front: sm(front), size: Math.min(W * .74, (H - 28) * .94) });
-      passing(dt); api.hit = trip || pass || q.screen ? null : (SC.hits || []).find(h => h.i === ci) || null;
+      passing(dt); api.hit = trip || pass || q.screen ? null : (SC.hits || []).find(h => h.i === ci) || null; api.hits = trip || pass ? [] : (SC.hits || []).map(h => Object.assign({}, h, { j: h.i - ci }));   /* v36: every cover on the wall can be pressed (wall.js) */
       /* a slow phone: first a coarser picture, then fewer people, then the flat figures. Never a jerky one */
       if (gap < 900 && !api.hold) { cost += (Math.min(gap, 200) - cost) * .05; if (cost > (o.lite ? 48 : 40)) { cost = 20; if (sharp > .5 && DPR > 1) { sharp *= .75; size() } else if (folk && folk.up && eased < 2) { if (++eased === 1) { folk.every = 29; folk.o.most = 24; folk.size = Math.min(folk.size, 1024) } else { folk.every = 46; folk.o.most = 18; folk.size = 768 } }   /* people never leave: they are drawn more rarely */ } }
     }
