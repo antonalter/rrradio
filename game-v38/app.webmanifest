@@ -1,0 +1,19 @@
+{
+ "id": "./",
+ "name": "rrradio live",
+ "short_name": "rrradio",
+ "description": "One air for everybody: seven stations and 42 places of a music city, with the radio playing from YouTube.",
+ "start_url": "./?src=pwa",
+ "scope": "./",
+ "display": "standalone",
+ "display_override": ["fullscreen", "standalone"],
+ "orientation": "any",
+ "background_color": "#070708",
+ "theme_color": "#070708",
+ "categories": ["music", "entertainment", "games"],
+ "icons": [
+  { "src": "../app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "../app/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "../app/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}
