@@ -1,0 +1,85 @@
+{
+ "lines": {
+  "fresh": [
+   "Arrivals. Passengers who have not left yet, please wait here.",
+   "Arrivals. Your luggage is already playing.",
+   "Arrivals. Please keep your new things close."
+  ],
+  "tube": [
+   "Lakefield. Doors open on the side you came from.",
+   "Lakefield. Ferries run when the fog allows.",
+   "Lakefield. Stand clear of the edge, it is wider than it looks."
+  ],
+  "global": [
+   "Global Groove. Change here for every other place.",
+   "Global Groove. The cable car is not stopping. Wave.",
+   "Global Groove. Local time is whatever the drum says."
+  ],
+  "club": [
+   "Union Square. This train terminates where it started.",
+   "Union Square. Please do not stop dancing on the stairs.",
+   "Union Square. All lines meet here, and leave changed."
+  ],
+  "clock": [
+   "State Library. Quiet carriage.",
+   "State Library. Please return all sounds by closing time.",
+   "State Library. Reading lamps are on request."
+  ],
+  "cellar": [
+   "Haunted Powerhouse. Do not touch the cables.",
+   "Haunted Powerhouse. Staff only, after the last shift.",
+   "Haunted Powerhouse. Lights may flicker in time."
+  ],
+  "taste": [
+   "Deepot. Please take everything you dug up with you.",
+   "Deepot. The last carriage is yours.",
+   "Deepot. End of the line, start of the other one."
+  ]
+ },
+ "under": {
+  "fresh": [
+   "you landed before you took off",
+   "nobody claimed the last one",
+   "they will be old by morning"
+  ],
+  "tube": [
+   "the lake remembers your face",
+   "the fog has not allowed for years",
+   "the tent is still warm"
+  ],
+  "global": [
+   "every other place changes here",
+   "they wave back from the peaks",
+   "the drum is older than the clock"
+  ],
+  "club": [
+   "the middle has no middle",
+   "the stairs keep count",
+   "you are one of the lines"
+  ],
+  "clock": [
+   "return what you borrowed before it returns you",
+   "closing time was yesterday",
+   "someone is reading you"
+  ],
+  "cellar": [
+   "they are listening",
+   "the last shift never left",
+   "the turbine knows your song"
+  ],
+  "taste": [
+   "it was digging for you",
+   "it was always yours",
+   "the rings close here"
+  ]
+ },
+ "arrive": {
+  "fresh": "Next stop. Arrivals.",
+  "tube": "Next stop. Lakefield.",
+  "global": "Next stop. Global Groove.",
+  "club": "Next stop. Union Square.",
+  "clock": "Next stop. State Library.",
+  "cellar": "Next stop. Haunted Powerhouse.",
+  "taste": "Next stop. Deepot."
+ }
+}
