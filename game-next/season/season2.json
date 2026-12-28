@@ -1,0 +1,57 @@
+{
+ "lines": {
+  "fresh": [
+   "Arrivals. Gate zero is now open.",
+   "Arrivals. Unclaimed sounds are kept for one night.",
+   "Arrivals. Please check that you are complete."
+  ],
+  "tube": [
+   "Lakefield. Water level normal.",
+   "Lakefield. Visibility, one song.",
+   "Lakefield. The last ferry is still leaving."
+  ],
+  "global": [
+   "Global Groove. All clocks on this platform are correct.",
+   "Global Groove. Connections to everywhere. Delayed by one beat.",
+   "Global Groove. Local time, unknown."
+  ],
+  "club": [
+   "Union Square. This is the centre. Stand back from the centre.",
+   "Union Square. Platform busy. Keep moving.",
+   "Union Square. All lines terminate here."
+  ],
+  "clock": [
+   "State Library. Silence is in effect.",
+   "State Library. Overdue, one memory.",
+   "State Library. Last call for returns."
+  ],
+  "cellar": [
+   "Powerhouse. Current flowing normally.",
+   "Powerhouse. Do not leave signals unattended.",
+   "Powerhouse. Night shift, present."
+  ],
+  "taste": [
+   "Deepot. Depth increasing.",
+   "Deepot. Everything here was found.",
+   "Deepot. Terminus. Begin again."
+  ]
+ },
+ "arrive": {
+  "fresh": "Next stop. Arrivals.",
+  "tube": "Next stop. Lakefield.",
+  "global": "Next stop. Global Groove.",
+  "club": "Next stop. Union Square.",
+  "clock": "Next stop. State Library.",
+  "cellar": "Next stop. Powerhouse.",
+  "taste": "Next stop. Deepot."
+ },
+ "name": {
+  "fresh": "Arrivals",
+  "tube": "Lakefield",
+  "global": "Global Groove",
+  "club": "Union Square",
+  "clock": "State Library",
+  "cellar": "Powerhouse",
+  "taste": "Deepot"
+ }
+}

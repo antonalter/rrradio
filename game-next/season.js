@@ -1,11 +1,11 @@
-/* rrradio game · season one of the station voice, "The Ring Line" (28.12.2026). Test copy only.
+/* rrradio game · season of the station voice, "Platform Zero" (28.12.2026, second try). Test copy only.
    Every 25 minutes, and on the first ride to a station, a notice of the line: three rings (the logo), a plain announcement that means
    a second thing, and under it, backwards, a whisper of the other side. The old voices and the ride's effects (doors, steps, passing words)
    are not used here; a single low ring of the station is the only sound of the ride. Files: season/<station>-<0..2|arrive>.mp3,
    rrr.mp3 (For you), ring-<station>.mp3; made from numbers and a built-in speech engine by season/make.py. #season=off plays the old voices. */
 (() => {
   const ID = window.RRIdent; if (!ID || /season=off/.test(location.hash)) return;
-  const BASE = '../game-next/season/', V = '?v=1', ST = ['fresh', 'tube', 'global', 'club', 'clock', 'cellar', 'taste'];
+  const BASE = '../game-next/season/', V = '?v=2', ST = ['fresh', 'tube', 'global', 'club', 'clock', 'cellar', 'taste'];
   const old = { hush: ID.hush, unlock: ID.unlock }, been = new Set(); let el = null, ring = null, run = 0;
   const level = () => ID.level, vol = () => Math.max(0, Math.min(1, (ID.volume == null ? 1 : ID.volume) * (level() || 0)));
   const st = ch => ST.includes(ch) ? ch : null;
@@ -25,5 +25,5 @@
   ID.move = k => { if (!level() || !ID.moves || k !== 'arrive') return; const L = window.RRLook, s = st(L && (L.camOf || L.place || '').split('/')[0]); if (!s) return; audio(); ring.src = BASE + 'ring-' + s + '.mp3' + V; ring.volume = vol() * .8; ring.play().catch(() => { }) };
   for (const k of ['step', 'pass', 'who']) ID[k] = () => Promise.resolve(false);
   if (ID.crowd) ID.crowd(null, 0); ID.crowd = () => { }; if (ID.ride) { ID.ride(null); ID.ride = () => { } }
-  window.RRSeason = { name: 'The Ring Line', play: (s, n) => sound(s === 'rrr' ? 'rrr' : s + '-' + n, ++run) };
+  window.RRSeason = { name: 'Platform Zero', play: (s, n) => sound(s === 'rrr' ? 'rrr' : s + '-' + n, ++run) };
 })();
