@@ -28,6 +28,8 @@
     return (p, t) => .5 * way[p] + .35 * (H.length ? 1 - H.reduce((a, h) => Math.max(a, like(h, t)), 0) : .5) + .15 * (H.some(h => h.a === t.a) ? 0 : .5 - .5 * cl(m.a[t.a] || 0) / 4) };
   const BAND = [[0, .08], null, [.45, .8], [.88, 1]];
   G.RRMe = {
+    /* the first run's three answers (intro.js): a small lean towards some stations, nothing more; the radio learns the rest */
+    seed(o) { for (const k in o) add(m.p, k, o[k]); save() },
     far: (lists, o = {}) => ruler(lists, o),
     visit() { const d = new Date().toDateString(); if (m.day !== d) { m.day = d; m.n++; save() } return m.n },
     best: P => P.slice().sort((a, b) => feel(b) - feel(a))[0], like, feel, mood: () => moods().length > 0,

@@ -74,6 +74,12 @@ as listening rooms inside it.
 ### The record (Anton, 26 Dec, 22:30)
 - In the Player and the Ride the cover is always there, round, as the label of a record: it fills the innermost ring, the ring of Union Sq, exactly, with a small hole in the middle. The station ribs round it are the grooves. Many releases are photographed as a record, so the picture reads naturally.
 - A tap on the label or a swipe up opens the record as a page of its own over everything: the cover big, and under it what is known of the record and its artist, scrolled as one page on every device. A tap anywhere on it (not on a link) or Esc puts the record back.
+- For the curious, quietly under the record's name and on the record's page: the digital release on Bandcamp and the release on Discogs (vinyl, other pressings), only the exact pages MusicBrainz' open data names; the artist's or label's page when that is all there is. No prices, no store (Anton, 27 Dec, 00:52).
+- The round cover is the Player's alone. In Ride the records are only at the side, in the tunnel's queue; in the City there is no cover at all (Anton, 27 Dec, 01:11).
+- Dreamachine (Anton, 27 Dec, 01:58 and 02:01), at the six places of Lakefield only: a slotted cylinder on the turntable and a warm light that rises and falls 8 to 13 times a second, for closed eyes. Never by itself: its button, then the epilepsy warning confirmed every time. Soft sine, brightness changing by under 9% of the screen's range (under WCAG's flash), warm amber, low to start; Stop always on screen, any key or tap stops, 12 minutes at most, none with reduce motion; YouTube's player stays above it.
+- The tonearm (Anton, 27 Dec, 02:03): J or a double tap folds every station from its ring into one diagonal line, Deepot at the pivot, Arrivals at the needle on the record, the names stepping down its right side; again, and they go back to their rings.
+- Every ring is audio-reactive, except the one that shows its six places. At rest they make one turning record together: the cover label turns at 33⅓ rpm while the record plays (a GPU transform, stopped when the record stops, in the small window and when the page is hidden) (Anton, 27 Dec, 01:56).
+- The six places fill their station's half-ring evenly, so the two stations of a ring make one mirrored figure of twelve; names outside their ring, larger; a half-ring lights while pointed at and while the buttons are out; Union Sq's ring lights whole (Anton, 27 Dec, 01:51).
 - Union Sq's six places sit on the rib just outside the label, all round it, their names outside, never under the cover.
 - In the Ride only the station you are at stays on the map, its rib and its six places.
 - In the Player and the Ride, when nobody touches anything, the map goes after two seconds and the label five seconds later; any touch, move or key brings them back. The sleeve in front goes back at the next touch anywhere.
@@ -144,7 +150,7 @@ P platform; T your ticket; W, + and − walk; A, D turn the camera; Esc close.
 
 | File | What it is |
 |---|---|
-| `index.html` | the page; loads `../app/*` with `<base href="../app/">`, game files as `../game/*.js?v=` |
+| `index.html` | the page; loads `../app/*` with `<base href="../app/">`, game files as `../game-v37/*.js?v=` |
 | `cruise.js` | the director: state, the ride, the player, the line, panels, keys, settings |
 | `rrstage.js` | the picture between places: platform, doors, the way in |
 | `rrsites.js` | WebGL room engine and the kit; `RRLook` (camera) is read from here |
@@ -160,7 +166,7 @@ P platform; T your ticket; W, + and − walk; A, D turn the camera; Esc close.
 ## 7. How to work on it
 
 1. Branch from the newest version branch (`claude/game-v30` now); edit `game/`.
-2. Build the test copy: copy `game/` to `game-vNN/` on `main`, rewrite `../game/` to `../game-vNN/`, bump `?v=`, push `main`;
+2. Build the test copy: copy `game/` to `game-vNN/` on `main`, rewrite `../game-v37/` to `../game-vNN/`, bump `?v=`, push `main`;
    GitHub Pages serves it in about a minute at `https://antonalter.github.io/rrradio/game-vNN/`.
 3. Check it, write `VNN.md`, show Anton. Only on his yes: replace `game/` on `main`, keep the old one on a branch, remove the test copy,
    mirror the source to `antonalter/rrradio-src`.
