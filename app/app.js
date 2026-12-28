@@ -135,7 +135,7 @@ async function breath(n) {
   ID.volume = PL.volume() / 100; saying = true; await ID.play(ch, n.gap.slot); saying = false;
   const now = nowOn(); if (S.on && S.ch === ch && !S.ride && now && now.id !== n.id) tune();
 }
-PL.on('state', s => { if (s === 'playing' && ID && !saying && PL.kind !== 'air') ID.hush() });   /* a record has begun: the doors fall silent */
+PL.on('state', s => { if (ID) ID.record = s === 'playing' && PL.kind !== 'air'; if (s === 'playing' && ID && !saying && PL.kind !== 'air') ID.hush() });   /* a record has begun: the doors fall silent */
 const nowOn = () => S.my ? MY.now() : (station() || {}).now;
 function onAir(n) { return { id: n.id, a: n.artist, t: n.title, yt: n.yt } }   /* /api/stations sends no yt; players.js looks it up */
 async function tune() {
@@ -452,7 +452,7 @@ app.addEventListener('click', e => {
   const tg = e.target.closest('[data-tog]'); if (tg) { const k = tg.dataset.tog; S[k] = !S[k]; store.set(k, S[k]); sheetSettings(); return }
   const vc = e.target.closest('[data-voice]'); if (vc) {
     const v = vc.dataset.voice; ID.unlock();
-    if (v === 'moves') ID.moves = !ID.moves; else if (v !== 'hear') ID.level = +v; else if (S.on && PL.kind !== 'air') toast('Pause the record first, then listen'); else { if (!ID.level) ID.level = 1; ID.hush(0); ID.volume = PL.volume() / 100; const n = store.get('idn', 0) + 1; store.set('idn', n); setTimeout(() => ID.play(ST[S.ch] && S.ch !== HUB ? S.ch : LINE.filter(k => k !== HUB)[n % 6], n), 60) }
+    if (v === 'moves') ID.moves = !ID.moves; else if (v === 'fx') ID.effects = !ID.effects; else if (v !== 'hear') ID.level = +v; else if (S.on && PL.kind !== 'air') toast('Pause the record first, then listen'); else { if (!ID.level) ID.level = 1; ID.hush(0); ID.volume = PL.volume() / 100; const n = store.get('idn', 0) + 1; store.set('idn', n); setTimeout(() => ID.play(ST[S.ch] && S.ch !== HUB ? S.ch : LINE.filter(k => k !== HUB)[n % 6], n), 60) }
     if (v !== 'hear') sheetSettings(); return
   }
   const ar = e.target.closest('[data-arrive]'); if (ar) { store.set('arrive', ar.dataset.arrive); sheetSettings(); return }
@@ -738,7 +738,7 @@ function sheetSettings() {
   const t = theme(), row = (k, label, small) => `<button class="row" data-tog="${k}"><div><b>${label}</b><small>${small}</small></div><span class="tog ${S[k] ? 'on' : ''}"></span></button>`;
   sheet(`<h3>Settings</h3><h4>Theme</h4><div class="seg">${[['', 'Black'], ['paper', 'White'], ['contrast', 'Contrast'], ['signal', 'Signal']].map(([v, n]) => `<button data-theme="${v}" class="${t === v ? 'on' : ''}">${n}</button>`).join('')}</div>
    <h4>City</h4>${row('layers', 'Tunnel layers', 'light at the end, op-art bands, dust')}<h4>Arrival</h4><div class="seg">${[['tunnel', 'Tunnel'], ['train', 'Train car'], ['city', 'Each its own'], ['mixed', 'Surprise'], ['doors', 'Doors']].map(([v, n]) => `<button data-arrive="${v}" class="${store.get('arrive', 'tunnel') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-   ${ID ? `<h4>Station voice</h4><div class="seg">${[[0, 'Off'], [.45, 'Quiet'], [1, 'Normal']].map(([v, n]) => `<button data-voice="${v}" class="${ID.level === v ? 'on' : ''}">${n}</button>`).join('')}</div><button class="row" data-voice="hear"><div><b>Hear this station</b><small>between records, once in 25 minutes</small></div><span class="m">›</span></button><button class="row" data-voice="moves"><div><b>Sounds of travel</b><small>doors and arrivals, never over a record</small></div><span class="tog ${ID.moves ? 'on' : ''}"></span></button>` : ''}
+   ${ID ? `<h4>Station voice</h4><div class="seg">${[[0, 'Off'], [.45, 'Quiet'], [1, 'Normal']].map(([v, n]) => `<button data-voice="${v}" class="${ID.level === v ? 'on' : ''}">${n}</button>`).join('')}</div><button class="row" data-voice="hear"><div><b>Hear this station</b><small>between records, once in 25 minutes</small></div><span class="m">›</span></button><button class="row" data-voice="moves"><div><b>Sounds of travel</b><small>doors and arrivals, never over a record</small></div><span class="tog ${ID.moves ? 'on' : ''}"></span></button><button class="row" data-voice="fx"><div><b>Effects</b><small>room, echo and drift on our own sounds</small></div><span class="tog ${ID.effects ? 'on' : ''}"></span></button>` : ''}
    <h4>Mode</h4><button class="row" data-act="about"><div><b>Live, now</b><small>one air for everyone, no skips</small></div><span class="m">›</span></button>
    ${ROOMS.on ? '<button class="row" data-act="rooms"><div><b>Rooms</b><small>your own place in Deepot, and other people’s</small></div><span class="m">›</span></button>' : ''}${window.RRShell ? RRShell.settingsRows() : ''}<h4>Help</h4><button class="row" data-act="help"><div><b>How it works</b><small>three taps</small></div></button><p class="cred">Movement: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bone lengths: MakeHuman, CC0.</p>
    <h4>Owner</h4>${taste.get('okey', '') ? `<button class="row" data-act="air"><div><b>Live from the radio server</b><small>the station’s own stream</small></div><span class="tog ${S.air ? 'on' : ''}"></span></button>` : `<div class="row"><input class="okey" type="password" autocomplete="off" aria-label="Admin key" placeholder="admin key, once"><button class="btn" data-act="air">Open</button></div>`}

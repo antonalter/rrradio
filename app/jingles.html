@@ -35,9 +35,9 @@ article h2{font-size:14px;font-weight:400;color:var(--acc);margin:0}article p{ma
 <header><div class="w"><h1>Сборщик джинглов</h1><p>Собирает джинглы РРРАдио из тех же деталей и по тем же правилам, что и живой эфир. Выберите станцию, формат и голос или оставьте всё как есть.</p>
 <div class="st" role="group" aria-label="Станция"></div>
 <div class="f"><label>Формат<select id="fmt"></select></label><label>Голос<select id="acc"></select></label><label>О чём<select id="abt"></select></label></div></div></header>
-<div class="go"><div class="w"><button id="more">Собрать ещё 12</button><button id="all">Играть подряд</button><button id="fav" aria-pressed="false">Избранное</button><button id="zip">Скачать избранное</button><button id="copy">Скопировать список</button><span id="msg" role="status"></span></div></div>
+<div class="go"><div class="w"><button id="more">Собрать ещё 12</button><button id="all">Играть подряд</button><button id="fx" aria-pressed="true">Эффекты: вкл</button><button id="fav" aria-pressed="false">Избранное</button><button id="zip">Скачать избранное</button><button id="copy">Скопировать список</button><span id="msg" role="status"></span></div></div>
 <main class="w"><div id="list"></div><p class="note">Нажмите на деталь внутри джингла, и она сменится на другую такую же. Сердце сохраняет джингл в этом браузере. «Скопировать список» копирует избранное одной строкой на джингл: отправьте его в чат с Claude, и там соберутся те же самые джинглы. Голоса синтетические, все звуки посчитаны, чужих сэмплов нет.</p></main>
-<script src="rrident.js?v=652"></script>
+<script src="rrident.js?v=653"></script>
 <script>
 {
 const $ = q => document.querySelector(q), el = (t, o = {}, ...c) => { const e = Object.assign(document.createElement(t), o); e.append(...c); return e };
@@ -49,7 +49,7 @@ const KIND = { open: 'вход', close: 'выход', bed: 'фон', name: 'РР
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg>', STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>', HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg>', DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 let kit, lines, st = '', list = [], onlyFav = false, ctx, now = null, queue = false, seed = Date.now() % 1e6 | 0; const buf = {};
 let fav = []; try { fav = JSON.parse(localStorage.getItem('rr-jingles') || '[]') } catch (e) { }
-let sayT; const say = t => { $('#msg').textContent = t; clearTimeout(sayT); sayT = setTimeout(() => $('#msg').textContent = '', 5000) }, kind = id => id.split('-')[0], V = '?v=652';
+let sayT; const say = t => { $('#msg').textContent = t; clearTimeout(sayT); sayT = setTimeout(() => $('#msg').textContent = '', 5000) }, kind = id => id.split('-')[0], V = '?v=653';
 const text = (s, id) => kind(id) === 'name' ? 'РРРАдио' : (lines[s][id] || [])[1] || '', who = (s, id) => ((lines[s][id] || [])[0] || '')[0];
 const code = j => [j.st, j.size, j.parts.map(p => [p.id, +p.at.toFixed(3), p.gain, p.cut ? +p.cut.toFixed(3) : 0].join('~')).join('!')].join(':');
 const read = c => { const [s, size, p] = c.split(':'); const parts = p.split('!').map(x => { const [id, at, gain, cut] = x.split('~'); return { id, at: +at, gain: +gain, cut: +cut || undefined } }); if (!kit[s] || parts.some(x => !kit[s].parts[x.id])) return null; return { st: s, size, parts, dur: len(s, parts) } };
@@ -68,20 +68,20 @@ function build(n) {
 /* ---------- sound: the same way as on the air ---------- */
 const load = (s, id) => buf[s + id] || (buf[s + id] = fetch(`ident/${s}/${id}.mp3${V}`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => new OfflineAudioContext(2, 1, 48000).decodeAudioData(b)).catch(e => { delete buf[s + id]; throw e }));
 async function put(j, c, t0) {
-  const bs = await Promise.all(j.parts.map(p => load(j.st, p.id))), t = t0(), soft = c.createDynamicsCompressor(), out = c.createGain(); soft.threshold.value = -8; soft.ratio.value = 8; soft.knee.value = 6; soft.attack.value = .003; soft.release.value = .2; out.connect(soft); soft.connect(c.destination);
-  j.parts.forEach((x, i) => { const n = c.createBufferSource(), g = c.createGain(), at = t + Math.max(0, x.at); n.buffer = bs[i]; g.gain.value = x.gain; n.connect(g); g.connect(out); n.start(at, Math.max(0, -x.at)); if (x.cut && x.cut < bs[i].duration) { g.gain.setValueAtTime(x.gain, at + x.cut - .03); g.gain.linearRampToValueAtTime(0, at + x.cut); n.stop(at + x.cut + .01) } }); return { t, out };
+  const bs = await Promise.all(j.parts.map(p => load(j.st, p.id))), t = t0(), soft = c.createDynamicsCompressor(), out = c.createGain(); soft.threshold.value = -8; soft.ratio.value = 8; soft.knee.value = 6; soft.attack.value = .003; soft.release.value = .2; out.connect(soft); soft.connect(c.destination); const fx = RRIdent.chain(c, j.st, out);
+  j.parts.forEach((x, i) => { const n = c.createBufferSource(), g = c.createGain(), at = t + Math.max(0, x.at); n.buffer = bs[i]; g.gain.value = x.gain; n.connect(g); g.connect(fx.input); n.start(at, Math.max(0, -x.at)); if (x.cut && x.cut < bs[i].duration) { g.gain.setValueAtTime(x.gain, at + x.cut - .03); g.gain.linearRampToValueAtTime(0, at + x.cut); n.stop(at + x.cut + .01) } }); return { t, out, fx };
 }
-function stop() { if (!now) return; const n = now; now = null; if (n.out) { n.out.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => n.out.disconnect(), 400) } paint() }
+function stop() { if (!now) return; const n = now; now = null; if (n.out) { n.out.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => { n.out.disconnect(); n.fx.out() }, 400) } paint() }
 async function play(j) {
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); stop(); const me = now = { j }; paint(); document.documentElement.style.setProperty('--h', ST[j.st][1]);
   try { const r = await put(j, ctx, () => ctx.currentTime + .06); if (now !== me) { r.out.disconnect(); return } Object.assign(me, r); run() } catch (e) { if (now === me) { now = null; queue = false; paint(); say('Звук не загрузился. Проверьте связь и нажмите ещё раз') } }
 }
 function run() {
   const me = now; if (!me) return; const q = ctx.currentTime - me.t, a = document.querySelector('article.on .t i'); if (a) a.style.left = Math.min(100, Math.max(0, q / me.j.dur * 100)) + '%';
-  if (q > me.j.dur + 1.4) { now = null; paint(); if (queue) { const L = shown(), i = L.indexOf(me.j); L[i + 1] ? play(L[i + 1]) : (queue = false, paint()) } return } requestAnimationFrame(run);
+  if (q > me.j.dur + 1.8) { now = null; me.out.disconnect(); me.fx.out(); paint(); if (queue) { const L = shown(), i = L.indexOf(me.j); L[i + 1] ? play(L[i + 1]) : (queue = false, paint()) } return } requestAnimationFrame(run);
 }
 async function wav(j) {
-  const c = new OfflineAudioContext(2, Math.ceil((j.dur + 2.6) * 48000), 48000); await put(j, c, () => 0); const o = await c.startRendering(), L = o.getChannelData(0), R = o.getChannelData(1), v = new DataView(new ArrayBuffer(44 + o.length * 4)), s = (a, t) => [...t].forEach((x, i) => v.setUint8(a + i, x.charCodeAt(0)));
+  const c = new OfflineAudioContext(2, Math.ceil((j.dur + 3.4) * 48000), 48000); await put(j, c, () => 0); const o = await c.startRendering(), L = o.getChannelData(0), R = o.getChannelData(1), v = new DataView(new ArrayBuffer(44 + o.length * 4)), s = (a, t) => [...t].forEach((x, i) => v.setUint8(a + i, x.charCodeAt(0)));
   s(0, 'RIFF'); v.setUint32(4, 36 + o.length * 4, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, 48000, true); v.setUint32(28, 192000, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, o.length * 4, true);
   for (let i = 0; i < o.length; i++) { v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true) } return new Uint8Array(v.buffer);
 }
@@ -120,13 +120,14 @@ function stations() { $('.st').replaceChildren(...[['', ['Все станции'
 const opts = (q, o, first) => { $(q).append(new Option(first, ''), ...Object.entries(o).map(([k, v]) => new Option(v, k))); $(q).onchange = () => build(12) };
 opts('#fmt', FM, 'любой'); opts('#acc', AC, 'любой'); opts('#abt', AB, 'любое'); stations();
 $('#more').onclick = () => build(12); $('#all').onclick = () => { if (queue) { queue = false; stop(); paint(); return } const L = shown(); if (L.length) { queue = true; play(L[0]) } };
+const fxs = () => { $('#fx').textContent = 'Эффекты: ' + (RRIdent.effects ? 'вкл' : 'выкл'); $('#fx').ariaPressed = String(RRIdent.effects) }; fxs(); $('#fx').onclick = () => { RRIdent.effects = !RRIdent.effects; fxs(); if (now && now.fx) now.fx.set() };
 $('#fav').onclick = () => { onlyFav = !onlyFav; F = null; queue = false; stop(); draw() };
 $('#copy').onclick = () => navigator.clipboard.writeText(fav.join('\n')).then(() => say('Список скопирован'), () => say('Браузер не дал скопировать'));
 $('#zip').onclick = async () => { const L = favs(), o = []; try { for (const [i, j] of L.entries()) { say(`Собираю ${i + 1} из ${L.length}`); o.push([file(j, i), await wav(j)]) } save(zip(o), 'rrradio-jingles.zip'); say('Готово') } catch (e) { say('Архив не собрался, попробуйте ещё раз') } };
 Promise.all(['kit', 'lines'].map(f => fetch(`ident/${f}.json${V}`).then(r => r.json()))).then(([k, l]) => {
   kit = k; lines = l; const first = []; for (const [f, n] of [['here', 0], ['guide', 1], ['motto', 0], ['medium', 5]]) for (const [i, s] of Object.keys(ST).entries()) {
     let j; for (let q = 0; q < 400; q++) { j = make(s, f, n + i + q * 11); if (f !== 'motto' && f !== 'medium' || j.parts.some(p => /^say-(x|jf|jm|zf|zm|hm|bm-lewis|bm-george|bf-isabella|am-fenrir)/.test(p.id))) break } first.push(j) }
-  list = first; draw(); say('24 новых для начала');
+  list = first; draw(); say('24 для начала');
 }).catch(() => say('Детали не загрузились. Обновите страницу'));
 }
 </script></body></html>
