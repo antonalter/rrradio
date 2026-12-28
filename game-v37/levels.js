@@ -120,8 +120,8 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     /* the end of the tunnel in the op-art hand (Anton, 27 Dec, 03:40 and 07:58: «убери слои визуалов, просто примени такое начертание к
        концу туннеля»): past the last station rib the rings go on, ever closer, each bent by a slow double wave like a Bridget Riley; the
        bass deepens the wave. Thin lines in the tunnel's own colour, in perspective with the camera, so the Ride looks into them too */
-    { const d0 = F.ribs[0].d, N = 34, z0 = calm ? 0 : (t * .35) % 1, fgc = TS.rgba ? TS.rgba(fg, 1) : fg; g.save(); g.lineCap = 'round';
-      for (let j = N; j >= 1; j--) { const dd = d0 + (j - z0) * STEP * .45, c = mid(dd), e = dot(dd, 0, true); if (!c || !e) continue; const R = Math.hypot(e[0] - c[0], e[1] - c[1]); if (R < 1.5) continue;
+    { const d0 = F.ribs[0].d, e0 = dot(d0, 0, true), c0 = mid(d0), Rmax = e0 && c0 ? Math.hypot(e0[0] - c0[0], e0[1] - c0[1]) * .82 : 1e9, N = 34, z0 = calm ? 0 : (t * .35) % 1, fgc = TS.rgba ? TS.rgba(fg, 1) : fg; g.save(); g.lineCap = 'round';
+      for (let j = N; j >= 1; j--) { const dd = d0 + (j - z0) * STEP * .45, c = mid(dd), e = dot(dd, 0, true); if (!c || !e) continue; const R = Math.hypot(e[0] - c[0], e[1] - c[1]); if (R < 1.5 || R > Rmax) continue;
         const amp = (.045 + .09 * bz) * R, ph = (calm ? 0 : t * .5) + j * .45, fade = Math.min(1, 6 / j) * (1 - Math.min(1, j / N) * .5);
         g.globalAlpha = .55 * fade; g.strokeStyle = fg; g.lineWidth = Math.max(.5, Math.min(1.6, R / 140)); g.beginPath();
         for (let k = 0; k <= 96; k++) { const an = k / 96 * TAU, r = R + amp * Math.sin(an * 6 + ph) * Math.sin(an * 2 - ph * .6), X = c[0] + Math.cos(an) * r, Y = c[1] + Math.sin(an) * r * (F.ky || 1); k ? g.lineTo(X, Y) : g.moveTo(X, Y) } g.stroke() }
