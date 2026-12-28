@@ -1,7 +1,7 @@
 /* Makes /go/<station>-<place>/index.html: one small page for each of the 42 places, so that a link in a chat shows that place's name and
    picture, and a click opens the game there. Run from the repository's root after places change: node share/make_go.js
    GAME is the folder of the main build: change it here when the main build changes. */
-const fs = require('fs'), path = require('path'), G = require('../app/rrgrow.js'), GAME = 'game-v37', SITE = 'https://antonalter.github.io/rrradio/', P = JSON.parse(fs.readFileSync(`${GAME}/places.json`, 'utf8'));
+const fs = require('fs'), path = require('path'), G = require('../app/rrgrow.js'), GAME = 'game', SITE = 'https://antonalter.github.io/rrradio/', P = JSON.parse(fs.readFileSync(`${GAME}/places.json`, 'utf8'));
 const NAME = { fresh: 'Arrivals', tube: 'Lakefield', global: 'Global Groove', club: 'Union Sq', clock: 'State Library', cellar: 'Haunted Powerhouse', taste: 'Deepot' }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : JSON.parse(fs.readFileSync('share/places-42.json', 'utf8'));
 for (const id of ids) { const st = id.split('/')[0], g = G.place(id), n = (g && g.name) || id.split('/')[1], tags = ((P[id] || {}).tags || []).slice(0, 4).join(', '), slug = id.replace('/', '-'), title = `${n}, ${NAME[st]} · rrradio`, text = `${tags ? tags[0].toUpperCase() + tags.slice(1) + '. ' : ''}A place in a city of radio. Free, no account.`, to = `../../${GAME}/?at=${id}`;
