@@ -52,7 +52,7 @@ label{font-size:13px;background:#0b0b0ccc;border-radius:18px;padding:5px 12px;bo
   function synth(t, K, look) {
     if (look === 0) {   /* analog feedback: the last frame, a touch larger and turned, its colour drifting; a slow figure fed in */
       q.clearRect(0, 0, PW, PH); q.drawImage(pan, 0, 0); p.fillStyle = '#050506'; p.fillRect(0, 0, PW, PH); p.save(); p.globalAlpha = .9; p.filter = `hue-rotate(${(2 + 3 * E.b).toFixed(1)}deg) saturate(.97)`; p.translate(PW / 2, PH / 2); p.rotate(.004 + .004 * E.b); p.scale(1.012 + .01 * E.b, 1.012 + .01 * E.b); p.drawImage(tmp, -PW / 2, -PH / 2); p.restore(); p.filter = 'none';
-            p.strokeStyle = `hsla(${(t * 12) % 360},55%,58%,${.7 * K})`; p.lineWidth = 3 + 5 * E.b; p.beginPath(); for (let i = 0; i <= 200; i++) { const u = i / 200 * TAU, x = PW / 2 + Math.sin(u * 3 + t * .3) * PW * .18, y = PH / 2 + Math.sin(u * 2 + t * .21) * PH * .3; i ? p.lineTo(x, y) : p.moveTo(x, y) } p.stroke() }
+            p.strokeStyle = `hsla(${(t * 12) % 360},55%,58%,${.7 * K})`; p.lineWidth = 3 + 5 * E.b; for (let m = 0; m < 4; m++) { const ox = (m + .5) * PW / 4; p.beginPath(); for (let i = 0; i <= 160; i++) { const u = i / 160 * TAU, x = ox + Math.sin(u * 3 + t * .3 + m) * PW * .09, y = PH / 2 + Math.sin(u * 2 + t * .21 + m * .7) * PH * .32; i ? p.lineTo(x, y) : p.moveTo(x, y) } p.stroke() } }
     else if (look === 1) {   /* video synth: scan lines bent by the music, like a Rutt-Etra raster */
       p.fillStyle = 'rgba(5,5,6,.35)'; p.fillRect(0, 0, PW, PH);
       for (let r = 0; r < 48; r++) { const y0 = r / 48 * PH; p.strokeStyle = `hsla(${(170 + r * 3 + t * 8) % 360},65%,${52 + 20 * E.s[r % 16]}%,${.85 * K})`; p.lineWidth = 1.2; p.beginPath();
