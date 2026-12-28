@@ -117,6 +117,15 @@ body.lv2 #strip{transform:scale(1.06);transform-origin:50% 100%}body.lv2 #strip{
     const scr = w => { const v = T.v(w[0], w[1], w[2]); return v[2] > .12 ? T.s(v) : null };
     const arc = (dd, a0, a1, style, lw, still) => { const q = rib(dd, still), k0 = a0 * 64 / TAU, k1 = a1 * 64 / TAU, pts = [q(k0)]; for (let i = Math.floor(k0) + 1; i < k1; i++) pts.push(q(i)); pts.push(q(k1)); T.line(g, pts, style, lw) };
     const dot = (dd, a, still) => scr(rib(dd, still)(a * 64 / TAU)), mid = dd => scr(rib(dd).c);
+    /* the end of the tunnel in the op-art hand (Anton, 27 Dec, 03:40 and 07:58: «убери слои визуалов, просто примени такое начертание к
+       концу туннеля»): past the last station rib the rings go on, ever closer, each bent by a slow double wave like a Bridget Riley; the
+       bass deepens the wave. Thin lines in the tunnel's own colour, in perspective with the camera, so the Ride looks into them too */
+    { const d0 = F.ribs[0].d, N = 34, z0 = calm ? 0 : (t * .35) % 1, fgc = TS.rgba ? TS.rgba(fg, 1) : fg; g.save(); g.lineCap = 'round';
+      for (let j = N; j >= 1; j--) { const dd = d0 + (j - z0) * STEP * .45, c = mid(dd), e = dot(dd, 0, true); if (!c || !e) continue; const R = Math.hypot(e[0] - c[0], e[1] - c[1]); if (R < 1.5) continue;
+        const amp = (.045 + .09 * bz) * R, ph = (calm ? 0 : t * .5) + j * .45, fade = Math.min(1, 6 / j) * (1 - Math.min(1, j / N) * .5);
+        g.globalAlpha = .55 * fade; g.strokeStyle = fg; g.lineWidth = Math.max(.5, Math.min(1.6, R / 140)); g.beginPath();
+        for (let k = 0; k <= 96; k++) { const an = k / 96 * TAU, r = R + amp * Math.sin(an * 6 + ph) * Math.sin(an * 2 - ph * .6), X = c[0] + Math.cos(an) * r, Y = c[1] + Math.sin(an) * r * (F.ky || 1); k ? g.lineTo(X, Y) : g.moveTo(X, Y) } g.stroke() }
+      g.restore() }
     /* v32 (Anton, 26 Dec, 22:34): in the Ride only the station you are at is on the map, with its six places on its own rib; and when
        nobody touches anything the map goes altogether and the platform is alone. A hand brings it back */
     const only = ride && lv === 2 ? (here || null) : null, fdt = Math.min(.1, (now - (QT || now)) / 1000), idle = now - ACT; QT = now;
