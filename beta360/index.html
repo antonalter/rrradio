@@ -51,9 +51,8 @@ label{font-size:13px;background:#0b0b0ccc;border-radius:18px;padding:5px 12px;bo
   function hear(t) { if (an) { an.a.getByteFrequencyData(buf); let b = 0; for (let i = 1; i < 5; i++) b += buf[i]; E.b += (b / 1020 - E.b) * .15; for (let i = 0; i < 16; i++) E.s[i] += (buf[i * 2] / 255 - E.s[i]) * .15 } else { const v = .35 + .25 * Math.sin(t * 1.9) * Math.sin(t * .37); E.b += (v - E.b) * .05; for (let i = 0; i < 16; i++) E.s[i] = .3 + .2 * Math.sin(t * (.6 + i * .13) + i) } }
   function synth(t, K, look) {
     if (look === 0) {   /* analog feedback: the last frame, a touch larger and turned, its colour drifting; a slow figure fed in */
-      q.clearRect(0, 0, PW, PH); q.drawImage(pan, 0, 0); p.save(); p.globalAlpha = .965; p.filter = `hue-rotate(${(2 + 3 * E.b).toFixed(1)}deg) saturate(1.05)`; p.translate(PW / 2, PH / 2); p.rotate(.004 + .004 * E.b); p.scale(1.012 + .01 * E.b, 1.012 + .01 * E.b); p.drawImage(tmp, -PW / 2, -PH / 2); p.restore(); p.filter = 'none';
-      p.fillStyle = 'rgba(5,5,6,.025)'; p.fillRect(0, 0, PW, PH);
-      p.strokeStyle = `hsla(${(t * 12) % 360},70%,62%,${.8 * K})`; p.lineWidth = 3 + 5 * E.b; p.beginPath(); for (let i = 0; i <= 200; i++) { const u = i / 200 * TAU, x = PW / 2 + Math.sin(u * 3 + t * .3) * PW * .18, y = PH / 2 + Math.sin(u * 2 + t * .21) * PH * .3; i ? p.lineTo(x, y) : p.moveTo(x, y) } p.stroke() }
+      q.clearRect(0, 0, PW, PH); q.drawImage(pan, 0, 0); p.fillStyle = '#050506'; p.fillRect(0, 0, PW, PH); p.save(); p.globalAlpha = .9; p.filter = `hue-rotate(${(2 + 3 * E.b).toFixed(1)}deg) saturate(.97)`; p.translate(PW / 2, PH / 2); p.rotate(.004 + .004 * E.b); p.scale(1.012 + .01 * E.b, 1.012 + .01 * E.b); p.drawImage(tmp, -PW / 2, -PH / 2); p.restore(); p.filter = 'none';
+            p.strokeStyle = `hsla(${(t * 12) % 360},55%,58%,${.7 * K})`; p.lineWidth = 3 + 5 * E.b; p.beginPath(); for (let i = 0; i <= 200; i++) { const u = i / 200 * TAU, x = PW / 2 + Math.sin(u * 3 + t * .3) * PW * .18, y = PH / 2 + Math.sin(u * 2 + t * .21) * PH * .3; i ? p.lineTo(x, y) : p.moveTo(x, y) } p.stroke() }
     else if (look === 1) {   /* video synth: scan lines bent by the music, like a Rutt-Etra raster */
       p.fillStyle = 'rgba(5,5,6,.35)'; p.fillRect(0, 0, PW, PH);
       for (let r = 0; r < 48; r++) { const y0 = r / 48 * PH; p.strokeStyle = `hsla(${(170 + r * 3 + t * 8) % 360},65%,${52 + 20 * E.s[r % 16]}%,${.85 * K})`; p.lineWidth = 1.2; p.beginPath();
@@ -70,7 +69,7 @@ label{font-size:13px;background:#0b0b0ccc;border-radius:18px;padding:5px 12px;bo
     /* the cylinder: each strip of the screen looks at its own angle round you; nearer the edges the wall is further, so it is shorter */
     const fov = 1.6, cols = 120, sw = w / cols, hh = h * 1.15; g.globalAlpha = .35 + .65 * K;
     for (let i = 0; i < cols; i++) { const a = (i + .5) / cols - .5, ang = Math.atan(a * 2 * Math.tan(fov / 2)), k = Math.cos(ang), A = ((yaw + ang) / TAU % 1 + 1) % 1, sx = A * PW, H2 = hh * k, y = h / 2 - H2 / 2 + pitch * h * .8;
-      g.drawImage(pan, Math.min(PW - 2, sx), 0, 2, PH, i * sw, y, sw + 1, H2) }
+      const a1 = (i + 1.5) / cols - .5, sw0 = Math.max(1, (Math.atan(a1 * 2 * Math.tan(fov / 2)) - ang) / TAU * PW); g.drawImage(pan, Math.min(PW - sw0, sx), 0, sw0, PH, i * sw - .5, y, sw + 1.5, H2) }
     g.globalAlpha = 1; const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.max(w, h) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.7)'); g.fillStyle = vg; g.fillRect(0, 0, w, h) }
   requestAnimationFrame(frame);
 })();
