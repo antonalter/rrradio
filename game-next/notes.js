@@ -28,7 +28,7 @@
     if (T.music) card.append(el('h3', '', w.music), el('p', '', T.music[lang] || T.music.en)); if (T.lore) card.append(el('h3', '', w.story), el('p', 'lore', T.lore[lang] || T.lore.en));
     const l = el('button', 'lang', w.other); l.onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; put('rr-live-lang', lang); draw(at); held = true; clearTimeout(away) }; card.append(l); return true
   }
-  function show(on, byHand) { clearTimeout(away); if (on && !draw(at)) on = false; if (on && byHand && info && !info.hidden) { const c = document.querySelector('#tools [aria-expanded=true]:not(#where2)') || $('#list'); if (c && c.getAttribute('aria-expanded') === 'true') c.click(); info.hidden = true } open = on; card.hidden = !on; card.classList.toggle('on', on); btn.setAttribute('aria-expanded', on); if (on && !byHand && !held) away = setTimeout(() => { if (!card.matches(':hover')) show(false) }, 16000); if (!on) held = false }
+  function show(on, byHand) { clearTimeout(away); if (on && !draw(at)) on = false; if (on && byHand && info && !info.hidden) { const c = document.querySelector('#tools [aria-expanded=true]:not(#where2)') || $('#list'); if (c && c.getAttribute('aria-expanded') === 'true') c.click(); info.hidden = true } open = on; card.hidden = !on; card.classList.toggle('on', on); card.classList.toggle('hand', !!(on && (byHand || held))); btn.setAttribute('aria-expanded', on); if (on && !byHand && !held) away = setTimeout(() => { if (!card.matches(':hover')) show(false) }, 16000); if (!on) held = false }
   btn.onclick = () => { const L = window.RRLook; if (!at && L) at = L.place || L.camOf || ''; held = !open; show(!open, true) };
   card.addEventListener('pointerenter', () => clearTimeout(away));
   /* one card at a time: the place card and the panel of the record (#info) do not lie on each other */
@@ -51,6 +51,6 @@
     /* somebody goes by close to you: a breath of it, from the side they are on; now and then they say a word */
     const near = new Map(), WORD = ['psst', 'sorry', 'careful', 'spare', 'hey', 'shh']; let last = 0;
     setInterval(() => { if (!fx || !ID.pass) return; const L = window.RRLook, c = L && L.cam, id = L && L.camOf; if (!c || !id || !L.men) return; const now = performance.now(), k = id.split('/')[0];
-      L.men.forEach(([X, Z], i) => { const dx = X - c.x, dz = Z - c.z, d = Math.hypot(dx, dz), key = id + i; if (d < 1.4 && !near.has(key) && now - last > 2500) { near.set(key, now); last = now; const pan = Math.max(-1, Math.min(1, (dx * Math.cos(c.yaw || 0) - dz * Math.sin(c.yaw || 0)) / Math.max(.3, d))); try { ID.pass(k, pan); if (ID.who && Math.random() < .3) setTimeout(() => ID.who(k, WORD[Math.floor(Math.random() * WORD.length)], pan), 500) } catch (e) { } } else if (d > 2.4) near.delete(key) }) }, 250);
+      L.men.forEach(([X, Z], i) => { const dx = X - c.x, dz = Z - c.z, d = Math.hypot(dx, dz), key = id + i; if (d < 1.4 && !near.has(key) && now - last > 2500) { near.set(key, now); last = now; const pan = Math.max(-1, Math.min(1, (dx * Math.cos(c.yaw || 0) - dz * Math.sin(c.yaw || 0)) / Math.max(.3, d))); try { ID.pass(k, pan); if (ID.who && !window.RRNear && Math.random() < .3) setTimeout(() => ID.who(k, WORD[Math.floor(Math.random() * WORD.length)], pan), 500) } catch (e) { } } else if (d > 2.4) near.delete(key) }) }, 250);
   }
 })();

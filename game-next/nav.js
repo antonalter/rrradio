@@ -15,6 +15,8 @@
   const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e };
   const home = id => String(id || '').split('/')[0], name = k => (C() && C().names && C().names[k]) || ({ taste: 'Deepot' })[k] || k;
   const open = () => { const L = (C() && C().lists) || {}; return Object.keys(L).filter(id => id.includes('/') && CITY.lot(id)) };
+  /* v38: the small rooms of a station: a dot on its lot, the name when you point at it */
+  const smallOf = k => { const L = (C() && C().lists) || {}, P = (window.RRSites && RRSites.PLACE) || {}; return Object.keys(P).filter(id => home(id) === k && P[id].in && !L[id] && CITY.lot(id) && G.place(id)) };
   const placesOf = k => open().filter(id => home(id) === k);
   const pname = id => (G.place(id) || {}).name || id.split('/')[1];
   const plays = id => { const L = (C() && C().lists && C().lists[id]) || []; return [...new Set(L.map(t => t.a))].slice(0, 3).join(', ') };
@@ -39,7 +41,7 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
 #nav .tools button,#nav .x{width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:#16161ad9;box-shadow:0 0 0 1px #ffffff26;color:${FG};font-size:19px;line-height:1}
 #nav .x{position:absolute;left:auto;right:16px;top:calc(14px + env(safe-area-inset-top))}
 #nav .tools .cmp svg{width:22px;height:22px;transition:transform .2s}
-#nav .menu{position:absolute;width:250px;padding:6px;border-radius:14px;background:#0b0b0df0;box-shadow:0 0 0 1px #ffffff22,0 14px 40px #000c;transform-origin:0 0;animation:menu .28s cubic-bezier(.2,.8,.2,1)}
+#nav .menu{position:absolute;width:250px;padding:6px;border-radius:14px;background:#0b0b0df0;box-shadow:0 0 0 1px #ffffff22,0 14px 40px #000c;max-height:calc(100dvh - 150px);overflow-y:auto;transform-origin:0 0;animation:menu .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes menu{from{opacity:0;transform:scale(.9) translateY(-6px)}to{opacity:1;transform:none}}
 #nav .menu b{display:block;padding:6px 10px 2px;font-size:15px}#nav .menu p{margin:0 10px 6px;font-size:12px;color:#aaa;line-height:1.35}
 #nav .menu button{display:block;width:100%;padding:7px 10px;border-radius:9px;text-align:left;background:none;color:${FG};font-size:13.5px}
@@ -107,6 +109,7 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
       const t = name(k) + (here ? '  · you are here' : ''); g.font = `${on ? 700 : 600} 13px Inter, system-ui, sans-serif`; const tw = g.measureText(t).width + 18, ty = q[1] - r - 20;
       g.fillStyle = on ? FG : 'rgba(22,22,26,.88)'; rr(q[0] - tw / 2, ty - 12, tw, 24, 12); g.fill(); g.strokeStyle = c; g.lineWidth = 1; g.stroke(); g.fillStyle = on ? '#111' : FG; g.fillText(t, q[0], ty) }
     /* the places of the open station, on their lots */
+    if (sel) for (const id of smallOf(home(sel))) { const l = CITY.lot(id), q = pr(l.p, l.h + 8), h = hot === id || sel === id; g.beginPath(); g.arc(q[0], q[1], h ? 6 : 3.5, 0, TAU); g.fillStyle = h ? FG : colOf(home(id)); g.globalAlpha = h ? 1 : .7; g.fill(); g.globalAlpha = 1; if (h) { g.font = '700 12px Inter, system-ui, sans-serif'; g.textAlign = 'left'; const n = pname(id), tw = g.measureText(n).width + 14; g.fillStyle = FG; rr(q[0] + 9, q[1] - 11, tw, 22, 11); g.fill(); g.fillStyle = '#111'; g.fillText(n, q[0] + 16, q[1]); g.textAlign = 'center' } }
     if (sel) { const k = home(sel); for (const id of placesOf(k)) { const l = CITY.lot(id), q = pr(l.p, l.h + 8), h = hot === id || sel === id, c = colOf(k);
       g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q[0], q[1] - 16); g.strokeStyle = c; g.lineWidth = 1.2; g.stroke(); g.beginPath(); g.arc(q[0], q[1] - 18, h ? 6 : 4, 0, TAU); g.fillStyle = h ? FG : c; g.fill();
       g.font = `${h ? 700 : 500} 12px Inter, system-ui, sans-serif`; g.textAlign = 'left'; const n = pname(id), tw = g.measureText(n).width + 14; g.fillStyle = h ? FG : 'rgba(11,11,13,.86)'; rr(q[0] + 9, q[1] - 29, tw, 22, 11); g.fill(); g.fillStyle = h ? '#111' : FG; g.fillText(n, q[0] + 16, q[1] - 18); g.textAlign = 'center' } }
@@ -129,6 +132,7 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
     if (menu) menu.remove(); menu = el('div', 'menu'); menu.setAttribute('role', 'menu'); menu.append(el('b', '', name(k)));
     const idea = (G.place(k) || {}).idea; if (idea) menu.append(el('p', '', idea));
     for (const id of placesOf(k)) { const b = el('button'); b.dataset.id = id; b.append(pname(id)); const w = plays(id); if (w) b.append(el('small', '', w)); b.onpointerenter = () => { hot = id; dirty = true; mark() }; b.onpointerleave = () => { if (hot === id) { hot = null; dirty = true; mark() } }; b.onclick = () => go(id); menu.append(b) }
+    const S = smallOf(k); if (S.length) { const b = el('button', 'more', `${S.length} small rooms`); b.append(el('small', '', 'Dots on the map, or press here for the list')); b.onclick = () => { b.remove(); for (const id of S) { const r = el('button'); r.dataset.id = id; r.append(pname(id)); r.onpointerenter = () => { hot = id; dirty = true; mark() }; r.onpointerleave = () => { if (hot === id) { hot = null; dirty = true; mark() } }; r.onclick = () => go(id); menu.append(r) } place() }; menu.append(b) }
     box.append(menu); place();
   }
   const mark = () => menu && menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === hot));
@@ -141,6 +145,7 @@ body.quiet #line:has(.sub.on){opacity:1!important;pointer-events:auto!important;
   const ptr = new Map(); let drag = null, moved = 0, last = 0;
   const ground = (x, y) => CITY.ground(cam, W, H, x, y);
   function hit(x, y) { const pr = P(); if (sel) for (const id of placesOf(home(sel))) { const l = CITY.lot(id), q = pr(l.p, l.h + 8); if (Math.hypot(q[0] - x, q[1] - 18 - y) < 16 || (x > q[0] + 6 && x < q[0] + 140 && Math.abs(y - (q[1] - 18)) < 12)) return id }
+    if (sel) { let b = null, m = 13; for (const id of smallOf(home(sel))) { const l = CITY.lot(id), q = pr(l.p, l.h + 8), d = Math.hypot(q[0] - x, q[1] - y); if (d < m) { m = d; b = id } } if (b) return b }
     let best = null, bd = 30; for (const k of LINE) { const q = pr(CITY.at(k)), d = Math.min(Math.hypot(q[0] - x, q[1] - y), Math.hypot(q[0] - x, q[1] - 27 - y) * 1.3); if (d < bd) { bd = d; best = k } } return best }
   function zoomAt(x, y, f) { const a = ground(x, y); cam.s = clamp(cam.s * f, .1, 3.2); const b = ground(x, y); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; dirty = true }
   function wireMap() {

@@ -33,6 +33,8 @@
     if (n) { const tx = TX[n.p] || {}, lore = tx.lore && (tx.lore.en || tx.lore.ru), music = tx.music && (tx.music.en || tx.music.ru); if (where) { const w = el('section', 'lpwhere'); w.append(el('h3', '', 'Where it plays')); const p = el('p'); p.append(el('b', '', where.name + (stn ? ', ' + stn : '')), document.createTextNode(music ? '. ' + music : where.idea ? '. ' + where.idea[0].toUpperCase() + where.idea.slice(1) + '.' : '')); w.append(p); if (lore) w.append(el('p', '', lore)); book.prepend(w) }
       const v = el('section', 'lpvinyl'), a = el('a', '', 'Look for it on vinyl at Discogs'); v.append(el('h3', '', 'On vinyl')); a.href = 'https://www.discogs.com/search/?type=release&q=' + encodeURIComponent([n.a, n.t].filter(Boolean).join(' ')); a.target = '_blank'; a.rel = 'noopener'; v.append(a); const hint = book.querySelector('.hint'); book.insertBefore(v, hint) }
     col.append(hero, book);
+    /* v38 finds the release itself (MusicBrainz, then Discogs): when its link is there, the plain search link goes */
+    const own = () => { const v = book.querySelector('.lpvinyl'); if (v) v.hidden = !!book.querySelector('a[href*="discogs.com/release"],a[href*="discogs.com/master"],a[href*="discogs.com/"][href*="/release/"],a[href*="discogs.com/"][href*="/master/"]') }; own(); new MutationObserver(own).observe(book, { childList: true, subtree: true });
   }
   const go = () => { const s = document.getElementById('lvsheet'); if (!s) return setTimeout(go, 500); new MutationObserver(() => shape(s)).observe(s, { childList: true }); shape(s) };
   go();

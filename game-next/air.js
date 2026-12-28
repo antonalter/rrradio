@@ -30,6 +30,8 @@
     next(k, n) { const s = station(k); return s && s.next && s.next[n - 1] && A.now(k).from === 'core' ? core(s.next[n - 1]) : dig(k, n) },
     feel: (k, n) => ({ bpm: n.bpm || FEEL[k][0], e: n.e == null ? FEEL[k][1] : n.e, dn: n.dn == null ? FEEL[k][2] : n.dn }),
     missing(n) { gone.add(n.id) },
+    /* v38: a small room that somebody opened: an air of its own, laid from the same fixed moment. It is not a place of the ride */
+    shelve(p, list) { const S = list.filter(q => q && q.yt && q.d).map(q => ({ id: q.yt, a: q.a, t: q.t, y: q.y, yt: q.yt, dur: q.d, bpm: q.bpm, e: q.e, dn: q.dn, p, from: 'crate' })); if (S.length) shelf[p] = { L: S, all: S.reduce((a, q) => a + q.dur, 0) } },
     /* the air of one place: the station's own record when the radio server says it comes from this place, else the place's own shelf */
     at(p) { const k = p.split('/')[0]; if (!shelf[p]) return A.now(k); const n = A.now(k); return n.from === 'core' && n.p === p ? n : dig(p) },
     nextAt(p, n) { return shelf[p] ? dig(p, n) : A.next(p.split('/')[0], n) },
