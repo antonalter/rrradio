@@ -17,3 +17,5 @@ A radio for one evening, on its own page. Every track is a window in a house. Pl
 ## The yard
 
 `yard.js` (put into the page by `build.py`): plain WebGL 2, no library. A round block with one window per track; the evening runs round the ring, nine floors a column. A click on a window plays it, a click on the fir makes it flash, drag turns, wheel or "Вид сверху" lifts the camera. YouTube gives the page no sound data, so the garlands follow the track's tempo and energy; "Ёлка по звуку" makes them follow real sound (tab capture in desktop Chrome, microphone elsewhere; nothing is recorded or sent).
+
+The page is the yard on the full screen. At the bottom: YouTube's window (always visible, at least 200 by 200, never covered) and the player bar; everything else is in a drawer that comes up with "Ещё" or a swipe. The camera glides round the fir through the passes in `SH`; a hand takes over for ten seconds. A finger needs two touches on a window: name, then play. The page opens in "Вечер"; "Проба" plays about a minute of each track.

@@ -12,22 +12,32 @@
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
 [hidden]{display:none!important}
-.app{display:grid;grid-template-columns:minmax(400px,470px) minmax(0,1fr);height:100dvh}
-.side{padding:26px 30px 22px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;display:flex;flex-direction:column}
-.city{position:relative;min-width:0;overflow:hidden}
-canvas{touch-action:pan-y;cursor:grab;position:absolute;inset:0;width:100%;height:100%;display:block}
-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+.app{position:fixed;inset:0;overflow:hidden;--tw:356px;--th:200px;--sb:env(safe-area-inset-bottom,0px)}
+.city{position:absolute;inset:0;overflow:hidden}
+canvas{touch-action:none;cursor:grab;position:absolute;inset:0;width:100%;height:100%;display:block}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
 .name{font-weight:200;font-size:30px;letter-spacing:-.02em;margin:0;line-height:1}
 .tabs{display:flex;gap:18px;font-size:15px}.tabs button{color:var(--mut);padding:6px 0;border-bottom:2px solid transparent}
 .tabs [aria-pressed=true]{color:var(--ink);border-color:var(--lamp)}
-.tv{aspect-ratio:16/9;min-height:200px;background:#06121a;border:6px solid #e9dfcc;border-radius:3px;position:relative;box-shadow:0 0 70px #ffc36b26;flex:none}
+/* YouTube's window is never covered and never smaller than 200 by 200 */
+.tv{position:absolute;left:16px;bottom:calc(16px + var(--sb));width:calc(var(--tw) + 10px);height:calc(var(--th) + 10px);background:#06121a;border:5px solid #e9dfcc;border-radius:3px;z-index:3}
 .tv>div:first-child,.tv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.start{position:absolute;inset:0;width:100%;background:#ffc36b;color:#1c1408;font-size:22px;font-weight:500;transition:background .25s}
+.start{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);background:#ffc36b;color:#1c1408;font-size:24px;font-weight:500;padding:20px 44px;border-radius:3px;z-index:2;transition:background .25s}
 .start:hover{background:#ffd28d}
-.ttl{font-weight:300;font-size:29px;line-height:1.12;letter-spacing:-.015em;margin:18px 0 4px;overflow-wrap:anywhere;text-wrap:balance}
-.by{color:var(--mut);margin:0;min-height:1.45em}
-.seek{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin:12px 0 14px;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.bar{position:absolute;left:calc(var(--tw) + 42px);right:16px;bottom:calc(16px + var(--sb));height:104px;background:#0b1d26;border-radius:3px;padding:12px 18px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 22px;align-items:center;z-index:2;touch-action:none}
+.what{min-width:0;text-align:left;min-height:48px}.what:hover .ttl{color:var(--lamp)}
+.ttl{display:block;font-weight:400;font-size:21px;line-height:1.2;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.by{display:block;color:var(--mut);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keys{display:flex;align-items:center;gap:4px}.keys button{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;transition:background .2s,color .2s}.keys button:hover{color:var(--lamp)}.keys svg{width:26px;height:26px;fill:currentColor;display:block}.keys text{font:600 7.5px Geologica,sans-serif}
+.keys #pp{background:var(--lamp);color:#1c1408}.keys #pp:hover{background:#ffd28d}
+.more{min-height:52px;padding:0 6px}.more:hover{color:var(--lamp)}
+.seek{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.bar .seek{grid-column:1/-1;margin:0;touch-action:none}
 input[type=range]{accent-color:var(--lamp);width:100%;height:24px;margin:0;cursor:pointer}
+.clip{position:absolute;left:calc(var(--tw) + 42px);right:16px;top:0;bottom:calc(124px + var(--sb));overflow:hidden;pointer-events:none;z-index:1}
+.side{position:absolute;left:0;right:0;bottom:0;max-height:min(100%,640px);max-width:620px;margin-left:auto;background:#0b1d26;border-radius:3px;padding:10px 22px 18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;transform:translateY(calc(100% + 8px));visibility:hidden;transition:transform .45s var(--e),visibility 0s .45s;pointer-events:auto}
+.open .side{transform:none;visibility:visible;transition:transform .45s var(--e)}
+.grip{display:block;width:100%;height:26px;touch-action:none}.grip::after{content:"";display:block;width:54px;height:4px;border-radius:2px;background:var(--line);margin:0 auto}
 .rate{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .rate button{min-height:54px;border:1px solid var(--line);border-radius:3px;font-weight:500;transition:background .2s,color .2s,border-color .2s}
 .rate button:hover{border-color:var(--ink)}.rate button:active{transform:translateY(1px)}
@@ -44,26 +54,35 @@ li button.p{text-align:left;min-height:44px;overflow:hidden;white-space:nowrap;t
 li span{color:var(--mut)}li .x{color:var(--mut);font-size:14px;min-height:44px;padding:0 2px}li .x:hover{color:var(--no)}
 li.cur button.p{color:var(--lamp)}li.r0 button.p{text-decoration:line-through;opacity:.5}li em{font-style:normal;font-size:14px;color:var(--mut)}li.r2 em{color:var(--lamp)}
 .foot{margin-top:auto;padding-top:18px;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:var(--mut)}.foot button{min-height:40px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}.foot button:hover{color:var(--ink)}
-.tip{position:absolute;pointer-events:none;background:#f3e9d8;color:#14252d;padding:7px 11px;font-size:14px;border-radius:2px;max-width:260px;opacity:0;transition:opacity .15s;line-height:1.3}
-.cbar{position:absolute;right:20px;bottom:16px;display:flex;gap:20px;font-size:15px}.cbar button{min-height:44px;color:var(--ink);text-shadow:0 1px 8px #06121a,0 0 3px #06121a}.cbar button:hover,.cbar [aria-pressed=true]{color:var(--lamp)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:#14252d;padding:12px 18px;border-radius:3px;opacity:0;pointer-events:none;transition:.3s var(--e);max-width:calc(100vw - 32px);z-index:5}
+.tip{position:absolute;left:0;top:0;pointer-events:none;background:#f3e9d8;color:#14252d;padding:7px 11px;font-size:14px;border-radius:2px;max-width:260px;opacity:0;transition:opacity .15s;line-height:1.3}
+.cbar{position:absolute;right:20px;top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:22px;font-size:15px}.cbar button{min-height:44px;color:var(--ink);text-shadow:0 1px 8px #06121a,0 0 3px #06121a}.cbar button:hover,.cbar [aria-pressed=true]{color:var(--lamp)}
+.now{position:absolute;left:0;top:0;pointer-events:none;color:#fff3dc;font-size:14px;line-height:1.25;max-width:240px;opacity:0;transition:opacity .5s;text-shadow:0 1px 6px #06121a,0 0 3px #06121a,0 0 14px #06121a}
+.tip small{display:block;font-size:13px;color:#4c5f66;margin-top:2px}
+.toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top,0px));transform:translate(-50%,-16px);background:var(--ink);color:#14252d;padding:12px 18px;border-radius:3px;opacity:0;pointer-events:none;transition:.3s var(--e);max-width:calc(100vw - 32px);z-index:5}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media(max-width:860px){.app{display:flex;flex-direction:column;height:auto}.side{padding:18px 16px 20px;overflow:visible}.city{order:-1;flex:none;height:54vh}.cbar{right:16px;bottom:6px}.ttl{font-size:25px}}
+@media(max-width:760px){.app{--tw:200px;--th:200px}.tv{left:10px;bottom:calc(112px + var(--sb))}.bar{left:0;right:0;bottom:0;height:calc(332px + var(--sb));padding:12px 14px calc(8px + var(--sb));border-radius:0;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:210px 28px 56px;gap:0 10px}
+.what{grid-column:1/-1;margin-left:210px;align-self:start}.bar .ttl,.bar .by{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4}.bar .by{-webkit-line-clamp:3;margin-top:6px}.bar .seek{grid-row:2}.keys{grid-row:3}.keys button{width:50px;height:50px}
+.clip{left:0;right:0;bottom:calc(332px + var(--sb))}.side{max-width:none;border-radius:0;padding:8px 16px 14px}.cbar{left:16px;right:16px;justify-content:space-between}.start{top:48%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div class="app">
-<main class="side">
+<div class="app" id="app">
+<section class="city" id="city" aria-label="Двор круглого дома с ёлкой, каждое окно это трек"><canvas id="cv"></canvas><div class="now" id="now"></div><div class="tip" id="tip"></div><div class="cbar"><button id="top">Вид сверху</button><button id="ear" aria-pressed="false">Ёлка по звуку</button></div></section>
+<button class="start" id="start">Включить</button>
+<div class="clip"><main class="side" id="side"><button class="grip" id="grip" aria-label="Свернуть"></button>
  <header><h1 class="name">Окна</h1><div class="tabs"><button id="mT" aria-pressed="true">Проба</button><button id="mE" aria-pressed="false">Вечер</button></div></header>
- <div class="tv"><div><div id="yt"></div></div><button class="start" id="start">Включить</button></div>
- <h2 class="ttl" id="ttl"></h2><p class="by" id="by"></p>
- <div class="seek"><span id="t1">0:00</span><input type="range" id="sk" min="0" max="1000" value="0" aria-label="Место в треке"><span id="t2">0:00</span></div>
  <div class="rate" id="rate"><button data-r="0" title="Клавиша 1">Мимо</button><button data-r="1" title="Клавиша 2">Годится</button><button data-r="2" title="Клавиша 3">Люблю</button></div>
- <div class="ctl"><button id="pp">Пауза</button><button id="nx" title="Клавиша N">Дальше</button><label>Громкость <input type="range" id="vl" min="0" max="100" value="85"></label></div>
+ <div class="ctl"><label>Громкость <input type="range" id="vl" min="0" max="100" value="85"></label></div>
  <section class="blk" id="phs"><div class="ph" id="ph"></div></section>
  <section class="blk"><p class="hint" id="hint"></p><ol id="list"></ol></section>
  <div class="foot"><button id="cp">Скопировать оценки</button><button id="fs">На весь экран</button><button id="rs">Начать заново</button></div>
-</main>
-<section class="city" id="city" aria-label="Двор круглого дома с ёлкой, каждое окно это трек"><canvas id="cv"></canvas><div class="tip" id="tip"></div><div class="cbar"><button id="top">Вид сверху</button><button id="ear" aria-pressed="false">Ёлка по звуку</button></div></section>
+</main></div>
+<div class="bar" id="bar">
+ <button class="what" id="what" title="Показать окно этой песни"><span class="ttl" id="ttl"></span><span class="by" id="by"></span></button>
+ <div class="keys"><button id="pv" aria-label="Предыдущая песня"><svg viewBox="0 0 24 24"><path d="M5 5h2.4v14H5zM20 5v14L8.6 12z"/></svg></button><button id="bk" aria-label="Назад на 15 секунд"><svg viewBox="0 0 24 24"><path d="M12 4.2V1L6.6 5.4 12 9.8V6.4a6.6 6.6 0 1 1-6.6 6.6H3.2A8.8 8.8 0 1 0 12 4.2z"/><text x="12" y="15.8" text-anchor="middle">15</text></svg></button><button id="pp" aria-label="Играть"></button><button id="fw" aria-label="Вперёд на 15 секунд"><svg viewBox="0 0 24 24"><path d="M12 4.2V1l5.4 4.4L12 9.8V6.4a6.6 6.6 0 1 0 6.6 6.6h2.2A8.8 8.8 0 1 1 12 4.2z"/><text x="12" y="15.8" text-anchor="middle">15</text></svg></button><button id="nx" aria-label="Следующая песня" title="Клавиша N"><svg viewBox="0 0 24 24"><path d="M16.6 5H19v14h-2.4zM4 5l11.4 7L4 19z"/></svg></button></div>
+ <button class="more" id="more" aria-expanded="false" aria-controls="side">Ещё</button>
+ <div class="seek"><span id="t1">0:00</span><input type="range" id="sk" min="0" max="1000" value="0" aria-label="Место в треке"><span id="t2">0:00</span></div>
+</div>
+<div class="tv"><div><div id="yt"></div></div></div>
 </div><div class="toast" id="toast" role="status"></div>
 <script>
 const TR=/*TRACKS*/[];
@@ -74,10 +93,10 @@ const G={jazz:[.9,.5,.4,.9,0],spirit:[.9,.8,.4,.7,0],ethio:[.9,.5,.6,.8,.1],afro
 const L={jazz:38,spirit:20,ethio:28,afro:44,brazil:58,latin:14,soul:32,film:40,dream:330,psych:8,folk:46,modern:190,synth:318,ambient:180,kraut:52,dub:62,leftfield:172,disco:345,house:26,techno:200,rock:12,heavy:2};
 const PH=['','Собираемся','За столом','Разгон','Полночь','Танцы','Под утро'],PE=[0,3.2,4.3,5.6,6,6.4,2.4];
 const FIRST=TR.filter(t=>t.f).sort((a,b)=>a.f-b.f),MID=TR.find(t=>t.t==='This Will Be Our Year');
-const KEY='rrokna1';let S={r:{},pl:[],mode:'t',ph:0,mid:''};
+const KEY='rrokna1';let S={r:{},pl:[],mode:'e',ph:0,mid:''};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 /* the marks Anton sent on 31 December are built in, so any device starts from them; moved: old video id > release version */
-const MK=/*MARKS*/{};for(const[o,v]of Object.entries(MK.moved||{}))if(o in S.r){S.r[v]=S.r[o];delete S.r[o]}S.r={...MK.marks,...S.r};if(S.set!==2){S.set=2;S.mode='t'}
+const MK=/*MARKS*/{};for(const[o,v]of Object.entries(MK.moved||{}))if(o in S.r){S.r[v]=S.r[o];delete S.r[o]}S.r={...MK.marks,...S.r};if(S.set!==3){S.set=3;S.mode='e'}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const dead=new Set();let Q=[],cur=null,on=false,P=null,ready=false,hist=[],t0=0,fails=0,W={};
 
@@ -130,13 +149,19 @@ function begin(){fill();if(S.mode==='t'&&!Q.length)return doneTest();play(Q[0]);
 function draw(){const m=S.mode,rn=FIRST.filter(t=>S.r[t.v]!==undefined).length;$('#mT').setAttribute('aria-pressed',m==='t');$('#mE').setAttribute('aria-pressed',m==='e');
  const c=cur;$('#ttl').textContent=c?c.t:m==='t'?`${FIRST.length} новых на пробу`:'Радио на один вечер';
  $('#by').textContent=c?`${c.a}${c.yh?'':', '+c.y}`:m==='t'?'По минуте из середины каждого. Оценил, и заиграл следующий':'Каждое окно в доме это трек';
- $('#pp').textContent=on?'Пауза':'Играть';document.title=c?`${c.a} — ${c.t} · Окна`:'Окна · rrradio';
+ $('#pp').innerHTML=`<svg viewBox="0 0 24 24"><path d="${on?'M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z':'M7 4.2v15.6L20 12z'}"/></svg>`;$('#pp').setAttribute('aria-label',on?'Пауза':'Играть');$('#now').innerHTML=c?`<b style="font-weight:500">${esc(c.t)}</b><br>${esc(c.a)}`:'';document.title=c?`${c.a} — ${c.t} · Окна`:'Окна · rrradio';
  $('#rate').querySelectorAll('button').forEach(b=>{const o=c&&S.r[c.v]===+b.dataset.r;b.classList.toggle('on',!!o);b.setAttribute('aria-pressed',!!o);b.disabled=!c});
  $('#phs').hidden=m==='t';const cp=clockPh();$('#ph').innerHTML=`<button data-ph="0" aria-pressed="${!S.ph}">По часам</button>`+PH.slice(1).map((p,i)=>`<button data-ph="${i+1}" class="${!S.ph&&cp===i+1?'now':''}" aria-pressed="${S.ph===i+1}">${p}</button>`).join('');
  $('#hint').textContent=m==='t'?`Оценено ${rn} из ${FIRST.length}. Пропуск ничего не значит`:'Дальше';
  const l=m==='t'?FIRST:Q.slice(0,5),R=['мимо','годится','люблю'];
  $('#list').innerHTML=l.map(t=>`<li class="${t===c?'cur ':''}r${S.r[t.v]}"><button class="p" data-v="${t.v}">${esc(t.t)} <span>${esc(t.a)}</span></button>${m==='t'?`<em>${dead.has(t.v)?'не играет':R[S.r[t.v]]||''}</em>`:`<button class="x" data-x="${t.v}" aria-label="Убрать ${esc(t.t)}">убрать</button>`}</li>`).join('')}
 
+const seek=s=>{if(ready&&cur){P.seekTo(clamp((P.getCurrentTime()||0)+s,0,Math.max(0,(P.getDuration()||cur.d)-2)),true);t0=Date.now()}};
+function prev(){if(hist.length<2)return cur&&ready&&P.seekTo(0,true);const c=hist.pop(),p=hist.pop();if(S.mode==='e')Q.unshift(c);play(p)}
+$('#pv').onclick=prev;$('#bk').onclick=()=>seek(-15);$('#fw').onclick=()=>seek(15);
+/* the drawer: a button, or a swipe up on the bar and down on the grip */
+const pull=o=>{$('#app').classList.toggle('open',o);$('#more').setAttribute('aria-expanded',o);$('#more').textContent=o?'Скрыть':'Ещё'};$('#more').onclick=()=>pull(!$('#app').classList.contains('open'));$('#grip').onclick=()=>pull(false);
+for(const el of[$('#bar'),$('#grip')]){let y0=null,done=0;el.addEventListener('pointerdown',e=>{y0=e.target.id==='sk'?null:e.clientY;done=0});addEventListener('pointermove',e=>{if(y0===null||done)return;const d=e.clientY-y0;if(Math.abs(d)>28){done=1;pull(d<0)}});addEventListener('pointerup',()=>y0=null);el.addEventListener('click',e=>{if(done){e.stopPropagation();e.preventDefault();done=0}},true)}
 $('#start').onclick=begin;$('#pp').onclick=toggle;$('#nx').onclick=next;$('#mT').onclick=()=>mode('t');$('#mE').onclick=()=>mode('e');
 $('#rate').onclick=e=>{const b=e.target.closest('button');if(b)rate(+b.dataset.r)};
 $('#ph').onclick=e=>{const b=e.target.closest('button');if(b){S.ph=+b.dataset.ph;save();requeue()}};
@@ -148,8 +173,8 @@ $('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():docume
 $('#cp').onclick=async()=>{const n=['Мимо','Годится','Люблю'],o=[2,1,0].map(r=>{const l=Object.keys(S.r).filter(v=>S.r[v]===r&&by[v]).map(v=>`${by[v].a} — ${by[v].t}`);return l.length?n[r]+':\n'+l.join('\n'):''}).filter(Boolean).join('\n\n');
  if(!o)return toast('Пока нет ни одной оценки');try{await navigator.clipboard.writeText('Окна, мои оценки\n\n'+o);toast('Оценки скопированы, вставь их в чат')}catch(e){prompt('Скопируй оценки',o)}};
 let sure=0;$('#rs').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();return toast('Все оценки сотрутся. Нажми ещё раз')}localStorage.removeItem(KEY);location.reload()};
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.type==='range')return;const k=e.key.toLowerCase();if(k===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}else if(k==='n'||k==='т')next();else if('123'.includes(k))rate(+k-1)});
-if('mediaSession'in navigator)for(const[a,f]of[['nexttrack',next],['play',()=>!on&&toggle()],['pause',()=>on&&toggle()]])try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.type==='range')return;const k=e.key.toLowerCase();if(k===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}else if(k==='n'||k==='т')next();else if(k==='arrowleft')seek(-15);else if(k==='arrowright')seek(15);else if(k==='escape')pull(false);else if('123'.includes(k))rate(+k-1)});
+if('mediaSession'in navigator)for(const[a,f]of[['nexttrack',next],['previoustrack',prev],['seekbackward',()=>seek(-15)],['seekforward',()=>seek(15)],['play',()=>!on&&toggle()],['pause',()=>on&&toggle()]])try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}
 
 window.onYouTubeIframeAPIReady=()=>{P=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,controls:1,disablekb:1},events:{
  onReady:()=>{ready=true;if(cur&&on)load(cur)},
