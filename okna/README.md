@@ -13,3 +13,7 @@ A radio for one evening, on its own page. Every track is a window in a house. Pl
 - `marks.json`: the 32 marks Anton sent (0 no, 1 fine, 2 love) are built into the page, and `moved` maps old video ids to the release versions, so marks in his browser survive.
 - Tracks in Russian are release audio ("Topic" uploads) where YouTube has it; Стук бамбука, Коллежский Асессор and Кино are studio uploads by listeners.
 - The volume never goes to 0: YouTube takes that as "muted" and opens the next video silent.
+
+## The yard
+
+`yard.js` (put into the page by `build.py`): plain WebGL 2, no library. A round block with one window per track; the evening runs round the ring, nine floors a column. A click on a window plays it, a click on the fir makes it flash, drag turns, wheel or "Вид сверху" lifts the camera. YouTube gives the page no sound data, so the garlands follow the track's tempo and energy; "Ёлка по звуку" makes them follow real sound (tab capture in desktop Chrome, microphone elsewhere; nothing is recorded or sent).
