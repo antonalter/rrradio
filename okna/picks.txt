@@ -1,0 +1,640 @@
+# phase|genre|artist|title   phase: 1 gather 2 table 3 rise 4 midnight 5 dance 6 glow ; may list several digits
+12|jazz|Vince Guaraldi|Skating
+12|jazz|Vince Guaraldi Trio|Cast Your Fate to the Wind
+12|jazz|Ahmad Jamal|Poinciana
+12|jazz|Ahmad Jamal|I Love Music
+12|jazz|Bill Evans|Peace Piece
+2|jazz|Dave Brubeck|Strange Meadow Lark
+2|jazz|Duke Ellington|Fleurette Africaine
+12|jazz|Bobby Hutcherson|Montara
+2|jazz|Milt Jackson|Sunflower
+2|jazz|Freddie Hubbard|Little Sunflower
+12|jazz|Dorothy Ashby|Afro-Harping
+12|jazz|Dorothy Ashby|Come Live With Me
+12|jazz|Dorothy Ashby|The Windmills of Your Mind
+2|jazz|Yusef Lateef|Love Theme From Spartacus
+2|jazz|Yusef Lateef|The Plum Blossom
+2|jazz|Cal Tjader|Aquarius
+2|jazz|Gabor Szabo|Galatea's Guitar
+2|jazz|Gabor Szabo|Mizrab
+2|jazz|Sun Ra|Love in Outer Space
+46|jazz|Sun Ra|Enlightenment
+23|jazz|Sun Ra|Lanquidity
+46|spirit|Pharoah Sanders|The Creator Has a Master Plan
+46|spirit|Pharoah Sanders|You've Got to Have Freedom
+6|spirit|Pharoah Sanders|Astral Traveling
+6|spirit|Pharoah Sanders|Harvest Time
+46|spirit|Alice Coltrane|Journey in Satchidananda
+46|spirit|Alice Coltrane|Turiya and Ramakrishna
+46|spirit|Alice Coltrane|Blue Nile
+46|spirit|Lonnie Liston Smith|Expansions
+24|spirit|Lonnie Liston Smith|Astral Traveling
+4|spirit|Don Cherry|Brown Rice
+2|jazz|Abdullah Ibrahim|The Wedding
+26|jazz|Abdullah Ibrahim|Water From an Ancient Well
+2|ethio|Mulatu Astatke|Tezeta
+2|ethio|Mulatu Astatke|Yekermo Sew
+2|ethio|Mulatu Astatke|Yekatit
+2|ethio|Mulatu Astatke|Netsanet
+23|ethio|Hailu Mergia|Tche Belew
+2|ethio|Hailu Mergia|Shemonmuanaye
+23|ethio|Mahmoud Ahmed|Ere Mela Mela
+2|ethio|Getatchew Mekurya|Shellela
+16|ethio|Emahoy|Homeless Wanderer
+16|ethio|Tsegué-Maryam Guèbrou|Homeless Wanderer
+23|afro|Ebo Taylor|Heaven
+35|afro|Ebo Taylor|Love and Death
+35|afro|William Onyeabor|Fantastic Man
+45|afro|William Onyeabor|When the Going Is Smooth
+35|afro|William Onyeabor|Good Name
+3|afro|Orchestra Baobab|Utrus Horas
+2|afro|Orchestra Baobab|Coumba
+2|afro|Francis Bebey|New Track
+35|afro|Francis Bebey|The Coffee Cola Song
+2|afro|Francis Bebey|Forest Nativity
+35|afro|Steve Monite|Only You
+5|afro|Kiki Gyan|Disco Dancer
+5|afro|Manu Dibango|Soul Makossa
+35|afro|Tony Allen|Secret Agent
+35|afro|Fela Kuti|Water No Get Enemy
+5|afro|Letta Mbulu|Kilimanjaro
+35|afro|Letta Mbulu|Not Yet Uhuru
+35|afro|Hugh Masekela|Don't Go Lose It Baby
+35|afro|Ata Kak|Daa Nyinaa
+2|afro|Ali Farka Touré|Ai Du
+2|afro|Toumani Diabaté|Kaira
+23|afro|Mdou Moctar|Tahoultine
+23|afro|Tinariwen|Sastanàqqàm
+12|brazil|Arthur Verocai|Na Boca do Sol
+12|brazil|Arthur Verocai|Caboclo
+23|brazil|Jorge Ben|Oba, Lá Vem Ela
+23|brazil|Jorge Ben|Ponta de Lança Africano
+23|brazil|Jorge Ben|Taj Mahal
+2|brazil|Tom Zé|Mã
+23|brazil|Os Mutantes|A Minha Menina
+23|brazil|Os Mutantes|Baby
+2|brazil|Milton Nascimento|Tudo Que Você Podia Ser
+2|brazil|Lô Borges|O Trem Azul
+2|brazil|Caetano Veloso|You Don't Know Me
+2|brazil|Gal Costa|Baby
+23|brazil|Marcos Valle|Estrelar
+23|brazil|Marcos Valle|Mentira
+23|brazil|Azymuth|Jazz Carnival
+2|brazil|Azymuth|Voo Sobre o Horizonte
+2|brazil|João Donato|A Rã
+2|brazil|Joyce|Aldeia de Ogum
+23|brazil|Sergio Mendes|Magalenha
+23|latin|Los Destellos|Elsa
+23|latin|Juaneco y su Combo|Ya Se Ha Muerto Mi Abuelo
+23|latin|Los Mirlos|Sonido Amazonico
+23|latin|Los Wembler's de Iquitos|Sonido Amazonico
+2|latin|Esquivel|Sentimental Journey
+2|latin|Juan García Esquivel|Mucha Muchacha
+2|latin|Orquesta Aragón|El Bodeguero
+2|latin|Martin Denny|Quiet Village
+2|latin|Les Baxter|Quiet Village
+23|soul|Darondo|Didn't I
+23|soul|Shuggie Otis|Strawberry Letter 23
+12|soul|Shuggie Otis|Inspiration Information
+2|soul|Shuggie Otis|Aht Uh Mi Hed
+2|soul|Minnie Riperton|Les Fleurs
+24|soul|Rotary Connection|I Am the Black Gold of the Sun
+2|soul|Terry Callier|Dancing Girl
+35|soul|Terry Callier|I Don't Want to See Myself
+2|soul|William DeVaughn|Be Thankful for What You Got
+2|soul|Timmy Thomas|Why Can't We Live Together
+35|soul|Gil Scott-Heron|The Bottle
+2|soul|Roy Ayers|Everybody Loves the Sunshine
+35|soul|Roy Ayers|Running Away
+35|soul|Donald Byrd|Places and Spaces
+35|soul|Donald Byrd|Think Twice
+23|soul|Bobbi Humphrey|Harlem River Drive
+2|soul|Little Beaver|Party Down
+2|soul|Leon Ware|Why I Came to California
+23|soul|Curtis Mayfield|Tripping Out
+12|film|Ennio Morricone|Metti una sera a cena
+12|film|Ennio Morricone|Veruschka
+12|film|Piero Piccioni|Amore mio aiutami
+12|film|Piero Umiliani|Crepuscolo sul mare
+12|film|Piero Umiliani|Mah Na Mah Na
+12|film|Armando Trovaioli|Sesso matto
+12|film|Stelvio Cipriani|Mary's Theme
+12|film|Michel Legrand|The Windmills of Your Mind
+12|film|Michel Legrand|Di-Gue-Ding-Ding
+12|film|Francis Lai|Un homme et une femme
+12|film|Krzysztof Komeda|Rosemary's Baby
+1|film|Vladimir Cosma|Promenade sentimentale
+1|film|Angelo Badalamenti|Audrey's Dance
+16|film|Angelo Badalamenti|Falling
+1|film|Alain Goraguer|Le Bracelet
+12|film|Alain Goraguer|Ten et Tiwa
+1|film|François de Roubaix|Dernier domicile connu
+23|film|Janko Nilovic|Drug Song
+12|film|Luboš Fišer|Valerie
+12|film|Mikael Tariverdiev|
+12|film|Микаэл Таривердиев|
+12|film|Александр Зацепин|
+12|film|Alexander Zatsepin|
+12|folk|Геннадий Шпаликов|
+12|dream|СОЮЗ|
+12|dream|SOYUZ|
+12|film|Air|La femme d'argent
+12|film|Air|Alone in Kyoto
+12|film|Air|Ce matin
+23|film|Serge Gainsbourg|Melody
+12|dream|Stereolab|The Flower Called Nowhere
+23|dream|Stereolab|Miss Modular
+2|dream|Stereolab|Percolator
+35|dream|Stereolab|French Disko
+12|dream|Broadcast|Come On Let's Go
+12|dream|Broadcast|Winter Now
+12|dream|Broadcast|Before We Begin
+12|dream|Broadcast|Tears in the Typing Pool
+14|dream|Cocteau Twins|Heaven or Las Vegas
+4|dream|Cocteau Twins|Cherry-Coloured Funk
+14|dream|Cocteau Twins|Frosty the Snowman
+4|dream|Cocteau Twins|Lorelei
+14|dream|Cocteau Twins|Pandora
+6|dream|Mazzy Star|Fade Into You
+6|dream|Mazzy Star|Into Dust
+6|dream|Galaxie 500|Tugboat
+6|dream|Beach House|Myth
+4|dream|Beach House|Space Song
+6|dream|Slowdive|Alison
+4|dream|Slowdive|When the Sun Hits
+6|dream|Low|Just Like Christmas
+6|dream|Yo La Tengo|Autumn Sweater
+6|dream|Yo La Tengo|Our Way to Fall
+46|dream|Spiritualized|Ladies and Gentlemen We Are Floating in Space
+4|dream|Mercury Rev|Holes
+4|dream|The Flaming Lips|Do You Realize
+14|dream|Lali Puna|
+12|dream|Julee Cruise|Floating
+12|dream|Julee Cruise|Rockin' Back Inside My Heart
+12|dream|Gwenno|
+12|dream|Weyes Blood|Movies
+46|dream|Weyes Blood|Andromeda
+12|dream|Aldous Harding|The Barrel
+12|dream|Cate Le Bon|
+12|dream|Jessica Pratt|Back, Baby
+12|dream|Jessica Pratt|This Time Around
+12|dream|Jessica Pratt|World on a String
+23|psych|Khruangbin|White Gloves
+23|psych|Khruangbin|Maria También
+23|psych|Khruangbin|Two Fish and an Elephant
+23|psych|Kit Sebastian|Senden Baska
+23|psych|Kit Sebastian|
+23|psych|Altın Gün|Goca Dünya
+23|psych|Barış Manço|Dönence
+23|psych|Barış Manço|Lambaya Püf De
+23|psych|Selda Bağcan|Yaz Gazeteci Yaz
+23|psych|Kourosh Yaghmaei|Gole Yakh
+23|psych|Googoosh|
+2|psych|Fairuz|
+23|psych|Ziad Rahbani|Abu Ali
+23|psych|Habibi Funk|
+23|psych|Ros Serey Sothea|
+23|psych|Pen Ran|
+4|psych|The Beta Band|Dry the Rain
+4|psych|The Velvet Underground|Sunday Morning
+46|psych|The Velvet Underground|Ocean
+46|psych|The Zombies|This Will Be Our Year
+6|psych|Love|Alone Again Or
+2|psych|Linda Perhacs|Parallelograms
+2|folk|Vashti Bunyan|Diamond Day
+16|folk|Vashti Bunyan|Winter Is Blue
+16|folk|Nick Drake|Northern Sky
+16|folk|Nick Drake|One of These Things First
+6|folk|Karen Dalton|Something on Your Mind
+6|folk|Sibylle Baier|Tonight
+6|folk|Arthur Russell|That's Us/Wild Combination
+6|folk|Arthur Russell|A Little Lost
+4|folk|Arthur Russell|This Is How We Walk on the Moon
+2|folk|Bill Callahan|
+2|folk|John Martyn|Solid Air
+2|folk|Bert Jansch|
+46|folk|Robert Wyatt|Sea Song
+46|folk|Robert Wyatt|At Last I Am Free
+2|folk|Penguin Cafe Orchestra|Perpetuum Mobile
+4|folk|Penguin Cafe Orchestra|Music for a Found Harmonium
+12|folk|Penguin Cafe Orchestra|Air à Danser
+12|folk|Moondog|Bird's Lament
+12|folk|Moondog|Do Your Thing
+12|folk|Moondog|Stamping Ground
+16|modern|Steve Reich|Electric Counterpoint
+4|modern|Steve Reich|Music for 18 Musicians
+14|modern|Philip Glass|Opening
+14|modern|Philip Glass|Glassworks
+16|modern|Erik Satie|
+46|modern|Terry Riley|A Rainbow in Curved Air
+16|modern|Harold Budd|
+16|modern|Nils Frahm|Says
+14|modern|Hauschka|
+12|modern|Wim Mertens|Struggle for Pleasure
+14|modern|Michael Nyman|
+16|modern|Ryuichi Sakamoto|Merry Christmas Mr. Lawrence
+12|modern|Ryuichi Sakamoto|Energy Flow
+12|modern|Ryuichi Sakamoto|Tibetan Dance
+12|synth|Yellow Magic Orchestra|Firecracker
+35|synth|Yellow Magic Orchestra|Rydeen
+12|synth|Haruomi Hosono|Sports Men
+12|synth|Haruomi Hosono|
+12|synth|Hiroshi Yoshimura|Blink
+12|synth|Hiroshi Yoshimura|Creek
+14|synth|Midori Takada|Mr. Henri Rousseau's Dream
+12|synth|Mkwaju Ensemble|
+16|ambient|Laraaji|The Dance
+16|ambient|Brian Eno|
+6|ambient|Brian Eno|By This River
+46|ambient|Brian Eno|An Ending
+46|ambient|Brian Eno|Here Come the Warm Jets
+6|ambient|Gigi Masin|Clouds
+16|ambient|Gigi Masin|Call Me
+16|ambient|Boards of Canada|Roygbiv
+16|ambient|Boards of Canada|Aquarius
+16|ambient|Boards of Canada|Dayvan Cowboy
+46|ambient|Boards of Canada|Olson
+16|ambient|Susumu Yokota|
+16|ambient|Mary Lattimore|
+16|ambient|Aphex Twin|#3
+26|ambient|Aphex Twin|Alberto Balsalm
+26|ambient|Aphex Twin|Xtal
+16|ambient|Vangelis|
+4|ambient|M83|
+2|kraut|Harmonia|Deluxe
+2|kraut|Harmonia|Watussi
+4|kraut|Neu!|Hallogallo
+4|kraut|Neu!|Isi
+4|kraut|La Düsseldorf|Rheinita
+2|kraut|Cluster|Caramel
+2|kraut|Cluster|Hollywood
+23|kraut|Can|I'm So Green
+23|kraut|Can|Vitamin C
+23|kraut|Can|Future Days
+34|kraut|Kraftwerk|Neon Lights
+34|kraut|Kraftwerk|Europe Endless
+2|kraut|Roedelius|
+4|kraut|Michael Rother|Sonnenrad
+4|kraut|Michael Rother|Karussell
+35|kraut|Manuel Göttsching|E2-E4
+2|dub|Augustus Pablo|King Tubby Meets
+2|dub|Augustus Pablo|Java
+2|dub|Jackie Mittoo|
+2|dub|The Congos|Fisherman
+2|dub|Horace Andy|Skylarking
+2|dub|Althea & Donna|Uptown Top Ranking
+2|dub|Dawn Penn|You Don't Love Me
+2|dub|Alton Ellis|
+2|dub|Janet Kay|Silly Games
+23|dub|Ken Boothe|Everything I Own
+2|dub|Rhythm & Sound|King in My Empire
+26|dub|Nightmares on Wax|Les Nuits
+26|dub|Nightmares on Wax|You Wish
+2|dub|Smoke City|Underwater Love
+2|dub|Tosca|Suzuki
+2|dub|Tosca|
+2|dub|Kruder & Dorfmeister|
+2|dub|Thievery Corporation|Lebanese Blonde
+2|dub|Massive Attack|Protection
+2|dub|Massive Attack|Teardrop
+2|dub|Portishead|Glory Box
+2|dub|Portishead|It's a Fire
+2|dub|Morcheeba|
+2|leftfield|DJ Shadow|Midnight in a Perfect World
+2|leftfield|The Avalanches|Since I Left You
+3|leftfield|The Avalanches|Two Hearts in 3/4 Time
+2|leftfield|Bonobo|
+2|leftfield|Quantic|
+2|leftfield|Mr. Scruff|Get a Move On
+2|leftfield|Romare|
+2|leftfield|Sam Gendel|
+2|leftfield|Lemon Jelly|
+14|leftfield|Four Tet|She Moves She
+34|leftfield|Four Tet|Two Thousand and Seventeen
+34|leftfield|Four Tet|Baby
+34|leftfield|Four Tet|Angel Echoes
+34|leftfield|Four Tet|Unspoken
+4|leftfield|Caribou|Sun
+34|leftfield|Caribou|Odessa
+34|leftfield|Caribou|Can't Do Without You
+4|leftfield|Caribou|Melody Day
+14|leftfield|Björk|Hyperballad
+4|leftfield|Björk|It's Oh So Quiet
+12|leftfield|Björk|Venus as a Boy
+14|leftfield|Björk|Frosti
+14|leftfield|Björk|Aurora
+14|leftfield|Björk|All Is Full of Love
+4|leftfield|Orbital|Halcyon
+4|leftfield|Orbital|Belfast
+12|leftfield|Efterklang|
+46|leftfield|Radiohead|Everything in Its Right Place
+2|leftfield|Radiohead|Weird Fishes
+2|leftfield|Radiohead|15 Step
+23|leftfield|Matmos|
+2|leftfield|Múm|Green Grass of Tunnel
+2|leftfield|múm|We Have a Map of the Piano
+2|leftfield|Plaid|Eyen
+2|leftfield|Isan|
+2|leftfield|Dntel|
+6|leftfield|The Books|
+35|disco|Chaz Jankel|Glad to Know You
+35|disco|Grace Jones|Pull Up to the Bumper
+35|disco|Grace Jones|La Vie en rose
+35|disco|Grace Jones|Private Life
+35|disco|Loose Joints|Is It All Over My Face
+35|disco|Loose Joints|Tell You
+35|disco|Dinosaur L|Go Bang
+35|disco|ESG|Moody
+35|disco|Liquid Liquid|Cavern
+35|disco|Talking Heads|This Must Be the Place
+35|disco|Talking Heads|Once in a Lifetime
+35|disco|Tom Tom Club|Genius of Love
+35|disco|Lizzy Mercier Descloux|Fire
+35|disco|Lizzy Mercier Descloux|Mais où sont passées les gazelles
+35|disco|Patrice Rushen|Haven't You Heard
+35|disco|Cerrone|Supernature
+35|disco|Giorgio Moroder|Chase
+35|disco|Space|Carry On, Turn Me On
+35|disco|Alexander Robotnick|Problèmes d'amour
+35|disco|Klein & M.B.O.|Dirty Talk
+35|disco|Kano|I'm Ready
+35|disco|Gaznevada|I.C. Love Affair
+35|disco|Lindstrøm|I Feel Space
+35|disco|Todd Terje|Inspector Norse
+35|disco|Todd Terje|Eurodans
+34|disco|Hercules and Love Affair|Blind
+35|disco|Metro Area|Miura
+35|disco|Escape From New York|Fire in My Heart
+35|disco|Saâda Bonaire|You Could Be More As You Are
+35|disco|Idjut Boys|
+35|disco|Azoto|San Salvador
+35|disco|MFSB|Love Is the Message
+45|disco|Sylvester|You Make Me Feel
+35|disco|Sylvester|I Need Somebody to Love Tonight
+35|disco|LCD Soundsystem|All My Friends
+35|disco|LCD Soundsystem|Someone Great
+35|synth|The Knife|Heartbeats
+35|synth|The Knife|Pass This On
+35|synth|New Order|Temptation
+35|synth|New Order|Age of Consent
+35|synth|Soft Cell|Bedsitter
+35|synth|Deux|Game and Performance
+35|synth|Mikado|Par hasard
+35|synth|Mikado|Naufrage en hiver
+35|synth|Antena|Camino del Sol
+2|synth|Antena|The Boy From Ipanema
+35|synth|Casino Music|
+35|synth|Yazoo|Situation
+2|synth|Young Marble Giants|Final Day
+2|synth|Young Marble Giants|Brand New Life
+23|synth|Elli et Jacno|Main dans la main
+23|synth|Elli & Jacno|Main dans la main
+23|synth|Jacno|Rectangle
+35|synth|Visage|Fade to Grey
+35|synth|Japan|Ghosts
+35|synth|David Sylvian|
+35|synth|Telex|Moskow Diskow
+35|synth|Telex|Eurovision
+35|synth|Lio|
+35|synth|John Maus|Hey Moon
+35|synth|John Maus|Do Your Best
+5|synth|Chris & Cosey|October
+5|synth|Fad Gadget|
+5|synth|Ariel Pink|Round and Round
+5|house|Larry Heard|Mystery of Love
+5|house|Mr. Fingers|Can You Feel It
+5|house|Mr. Fingers|What About This Love
+5|house|Larry Heard|The Sun Can't Compare
+5|house|Moodymann|Shades of Jae
+5|house|Moodymann|I Can't Kick This Feelin
+5|house|Moodymann|Freeki Mutha
+5|house|Moodymann|Don't You Want My Love
+5|house|Theo Parrish|Falling Up
+5|house|Theo Parrish|Solitary Flight
+5|house|Theo Parrish|Summertime Is Here
+5|house|Pépé Bradock|Deep Burnt
+5|house|DJ Koze|Pick Up
+45|house|DJ Koze|XTC
+35|house|DJ Koze|Nices Wölkchen
+35|house|DJ Koze|Homesick
+5|house|Isolée|Beau Mot Plage
+5|house|St Germain|Rose Rouge
+5|house|St Germain|Alabama Blues
+5|house|Kerri Chandler|
+5|house|Ron Trent|Altered States
+5|house|Chaos in the CBD|Midnight in Peckham
+5|house|Chaos in the CBD|
+5|house|Leon Vynehall|It's Just
+5|house|Leon Vynehall|Midnight on Rainbow Road
+5|house|Floating Points|Vacuum Boogie
+35|house|Floating Points|ARP3
+35|house|Floating Points|LesAlpx
+46|house|Floating Points|Silhouettes
+5|house|Session Victim|
+5|house|Herbert|So Now
+5|house|Herbert|The Audience
+5|house|Matthew Herbert|The Audience
+5|house|Maurice Fulton|
+5|house|Omar-S|Here's Your Trance
+5|house|Omar-S|Day
+5|house|GusGus|David
+5|house|GusGus|Over
+5|house|박혜진 Park Hye Jin|Like This
+5|house|박혜진 Park Hye Jin|I Don't Care
+5|house|Peggy Gou|It Makes You Forget
+5|house|Octo Octa|
+5|house|Anthony Naples|
+5|house|Fort Romeau|
+5|house|Recloose|
+5|house|Soul Capsule|Lady Science
+5|house|Robert Hood|
+5|house|Floorplan|Never Grow Old
+5|house|Inner City|Good Life
+5|house|Frankie Knuckles|Your Love
+5|house|Frankie Knuckles|The Whistle Song
+5|house|DJ Sprinkles|
+5|house|Crydamoure|
+5|house|Daft Punk|Something About Us
+5|house|Motorbass|
+5|house|Etienne de Crécy|
+5|house|Cassius|
+5|house|Nicolas Jaar|Space Is Only Noise
+35|house|Nicolas Jaar|Mi Mujer
+5|house|Axel Boman|
+5|house|John Talabot|
+5|house|Jimpster|
+5|techno|Galaxy 2 Galaxy|Hi-Tech Jazz
+5|techno|Galaxy 2 Galaxy|Jupiter Jazz
+45|techno|Derrick May|
+45|techno|Rhythim Is Rhythim|Strings of Life
+5|techno|Carl Craig|At Les
+5|techno|69|Desire
+5|techno|Model 500|
+5|techno|Kyle Hall|
+5|techno|The Other People Place|It's Your Love
+5|techno|The Other People Place|Let Me Be Me
+5|techno|Drexciya|Andreaen Sand Dunes
+5|techno|Legowelt|
+5|techno|Luomo|Tessio
+5|techno|Ricardo Villalobos|Easy Lee
+5|techno|The Field|Over the Ice
+45|techno|The Field|A Paw in My Face
+5|techno|Pantha du Prince|
+5|techno|Robag Wruhme|
+5|techno|Jon Hopkins|Open Eye Signal
+45|techno|Jon Hopkins|Emerald Rush
+5|techno|DJ Python|
+5|techno|Khotin|
+5|techno|Joy Orbison|Hyph Mngo
+5|techno|Jamie xx|Gosh
+5|techno|Move D|
+5|techno|Basic Channel|
+5|techno|Shinichi Atobe|Butterfly Effect
+5|techno|Shinichi Atobe|
+23|folk|Taraf de Haïdouks|
+35|folk|Fanfare Ciocărlia|
+2|folk|Goran Bregović|
+35|folk|Hermanos Gutiérrez|
+2|folk|Lhasa|
+2|folk|Lhasa de Sela|
+2|folk|Le Trio Joubran|
+2|folk|Anouar Brahem|
+12|dream|Cate Le Bon|Daylight Matters
+23|psych|Googoosh|Bia Dareh
+23|psych|Googoosh|Eshareh
+2|psych|Fairuz|Wahdon
+2|psych|Fairuz|Prelude (Mais El Rim)
+2|folk|Bill Callahan|Rococo Zephyr
+16|modern|Erik Satie|Sixième gnossienne
+16|modern|Harold Budd|The Photo of Santiago McKinn
+14|modern|Hauschka|Blue Bicycle
+14|modern|Michael Nyman|Wedding Tango
+14|modern|Michael Nyman|Franklyn
+12|synth|Haruomi Hosono|パーティー
+12|synth|Haruomi Hosono|Funiculi Funicula
+12|synth|Mkwaju Ensemble|Ki-Motion - 03 Ki-Motion
+12|synth|Mkwaju Ensemble|Hot Air
+16|ambient|Brian Eno|Another Green World
+12|ambient|Brian Eno|I'll Come Running
+16|ambient|Susumu Yokota|Azukiiro No Kaori
+16|ambient|Susumu Yokota|Hagoromo
+16|ambient|Mary Lattimore|Stolen Bells
+16|ambient|Mary Lattimore|We Wave From Our Boats
+16|ambient|Vangelis|Rachel's Song
+23|dub|Jackie Mittoo|Stereo Freeze
+23|dub|Jackie Mittoo|Juice Box
+2|dub|Alton Ellis|Sunday Coming
+2|dub|Alton Ellis|Hurting Me
+2|dub|Tosca|Honey
+2|dub|Kruder & Dorfmeister|High Noon
+12|leftfield|Lemon Jelly|Nice Weather for Ducks
+4|leftfield|Lemon Jelly|spacewalk
+2|leftfield|Bonobo|Terrapin
+23|leftfield|Bonobo|Nightlite
+12|leftfield|Isan|Kittenplan A
+2|synth|David Sylvian|Orpheus
+35|synth|Lio|Tu Es Formidable
+5|house|Kerri Chandler|Atmospheric Beats
+5|house|Session Victim|Light The Way
+5|house|Anthony Naples|Perix
+5|house|Axel Boman|Hello
+5|house|Axel Boman|Purple Drank
+5|house|DJ Sprinkles|Grand Central
+5|techno|Legowelt|Cruise Till the Sun Shines
+5|techno|Pantha du Prince|Lauter
+5|techno|Shinichi Atobe|So Good, So Right 2
+5|techno|Shinichi Atobe|Rebuild Mix 2
+35|folk|Fanfare Ciocărlia|Iag Bari
+35|folk|Fanfare Ciocărlia|Duj Duj
+2|folk|Goran Bregović|Talijanska
+23|folk|Taraf de Haïdouks|In A Persian Market
+2|folk|Hermanos Gutiérrez|Cerca De Ti
+26|folk|Anouar Brahem|Leila au Pays du Carrousel
+26|folk|Anouar Brahem|The Sweet Oranges of Jaffa
+24|synth|Yasuaki Shimizu|KUMI-CHAN
+24|synth|Yasuaki Shimizu|夢では
+12|jazz|Raymond Scott|The Girl At The Typewriter
+12|jazz|Raymond Scott|Bumpy Weather Over Newark
+12|latin|Arthur Lyman|Vera Cruz
+12|latin|Arthur Lyman|Taboo Tu
+2|soul|Tommy Guerrero|El camino negro
+23|leftfield|Tortoise|TNT
+2|leftfield|Tortoise|Swung From the Gutters
+12|dream|The Sea and Cake|The Kiss
+12|dream|The High Llamas|Sisters Friends
+12|dream|The High Llamas|Green Coaster
+12|dream|Pram|Track Of The Cat
+12|dream|Pram|Penny Arcade
+12|dream|Saint Etienne|Avenue
+12|leftfield|Nobukazu Takemura|Honey Comb
+26|dream|Fishmans|Night Cruising
+26|dream|Fishmans|Baby Blue
+34|dream|Fishmans|Subarashikute Nice Choice
+5|house|Suzanne Kraft|Morning Come
+26|ambient|Gaussian Curve|Talk to the Church
+26|ambient|Gaussian Curve|Impossible Island
+26|ambient|Mark Barrott|Evening Star
+2|jazz|BADBADNOTGOOD|Speaking Gently
+26|jazz|Portico Quartet|Knee-Deep in the North Sea
+16|modern|Hania Rani|Hawaii Oslo
+14|modern|Colleen|What Is A Componium? (part 1)
+14|modern|Colleen|The Heart Harmonicon
+2|brazil|Egberto Gismonti|Água & Vinho
+12|film|Zdeněk Liška|Malá Morská Víla
+12|film|Zdeněk Liška|Pearls From The Deep
+23|psych|Omar Khorshid|Raqsed El Fada
+23|psych|Omar Khorshid|Sidi Mansour
+35|disco|Ahmed Fakroun|Soleil Soleil
+35|disco|Ahmed Fakroun|Nisyan
+35|psych|Fadoul|Sid Redad
+12|dream|Broadcast|Illumination
+12|dream|Broadcast|Distant Call
+12|dream|Broadcast|Phantom
+23|psych|Khruangbin|So We Won't Forget
+23|psych|Khruangbin|Summer Madness
+12|film|Air|Universal Traveler
+23|film|Air|Casanova 70
+34|leftfield|Caribou|Silver
+12|dub|Augustus Pablo|Far East
+2|dub|Augustus Pablo|Cassava Piece
+12|synth|Young Marble Giants|Wind In The Rigging
+35|synth|Telex|Twist a St.Tropez
+5|house|Pépé Bradock|Peer Pressure
+5|house|Pépé Bradock|Atom Funk
+5|house|Theo Parrish|Moonlight
+5|house|Larry Heard|Winter Winds & Chill
+5|house|Larry Heard|Missing You
+5|house|Moodymann|Joy Pt. II
+16|afro|Francis Bebey|Sanza nocturne
+2|brazil|Lô Borges|A Via-Láctea
+23|brazil|Azymuth|Manhã
+23|brazil|João Donato|Emoriô
+6|dream|Low|Venus
+12|film|Francis Lai|13 jours en France
+12|film|Piero Piccioni|Bossa Nova Marina
+12|film|Piero Piccioni|Un tentativo sentimentale
+35|house|Jamie xx|Treat Each Other Right
+16|modern|Joe Hisaishi|Music of the Celestial
+6|jazz|Bohren & der Club of Gore|Still am Tresen
+2|soul|Tindersticks|A Marriage Made In Heaven
+6|soul|Lambchop|Your Fucking Sunny Day
+2|leftfield|The Cinematic Orchestra|Flite
+2|latin|Gotan Project|Vuelvo Al Sur
+12|synth|The Durutti Column|Verbier
+12|synth|Tuxedomoon|Jinx
+12|dream|Felt|Sunlight Bathed the Golden Glow
+2|jazz|Chet Baker|Like Someone In Love
+12|jazz|Blossom Dearie|Once I Loved
+23|jazz|Sun Ra|Pink Elephants On Parade
+12|jazz|Dorothy Ashby|Taboo
+23|psych|Omar Souleyman|Ya Yumma
+23|psych|Dengue Fever|Uku
+23|psych|Sinn Sisamouth|Rom A Go-Go
+23|psych|Brigitte Fontaine|Je suis décadente
+12|soul|Françoise Hardy|Je Pense À Lui
+12|film|Sven Libaek|Lake Moondara
+12|film|Sven Libaek|solar flares
+23|afro|Kokoroko|Closer To Me
+35|soul|SAULT|Why Why Why Why Why
+2|leftfield|Bent|I Remember Johnny
+12|soul|Zero 7|In The Waiting Line

@@ -1,0 +1,74 @@
+23|jazz|Гая|Джейран
+23|jazz|Орэра|Тбилисская серенада
+35|synth|Алексей Вишня|Танцы на битом стекле
+35|leftfield|Иван Купала|Галя
+35|synth|Motorama|Heavy Wave
+35|rock|Messer Chups|Fantomas Theme
+45|heavy|Deep Purple|Black Night
+45|heavy|Led Zeppelin|Immigrant Song
+35|heavy|Led Zeppelin|D'yer Mak'er
+5|heavy|The Stooges|Loose
+5|heavy|Motörhead|Louie Louie
+5|heavy|Queens of the Stone Age|The Way You Used To Do
+35|heavy|Queens of the Stone Age|Make It Wit Chu
+5|heavy|White Zombie|I'm Your Boogie Man
+5|heavy|Refused|New Noise
+45|heavy|AC/DC|T.N.T.
+5|heavy|Kyuss|Green Machine
+35|rock|The Sonics|Strychnine
+35|rock|The Cramps|Surfin' Dead
+35|rock|Queen|Killer Queen
+5|rock|The B-52's|Dance This Mess Around
+5|rock|The B-52's|Party Out Of Bounds
+35|synth|Devo|Whip It
+5|disco|Blondie|Heart Of Glass
+45|disco|Blondie|Atomic
+5|techno|Nitzer Ebb|Join in the Chant
+5|techno|Front 242|Headhunter
+35|rock|Gang of Four|I Love a Man In Uniform
+5|techno|The Prodigy|Breathe
+35|leftfield|The Chemical Brothers|Out Of Control
+45|rock|Primal Scream|Rocks
+35|soul|David Bowie|Golden Years
+35|rock|David Bowie|Queen Bitch
+35|disco|Roxy Music|Same Old Scene
+35|rock|Roxy Music|Love Is The Drug
+35|soul|James Brown|Give It Up Or Turnit A Loose
+45|soul|Sly & the Family Stone|Dance to the Music
+5|soul|Parliament|Flash Light
+5|soul|Funkadelic|Undisco Kidd
+45|soul|Stevie Wonder|Superstition
+5|soul|Stevie Wonder|Do I Do
+45|disco|Chic|Good Times
+45|disco|Chic|Everybody Dance
+5|disco|Sister Sledge|He's the Greatest Dancer
+45|disco|Donna Summer|Our Love
+45|disco|ABBA|Lay All Your Love On Me
+5|disco|Diana Ross|I'm Coming Out
+5|disco|Baccara|Yes Sir, I Can Boogie
+45|synth|The Human League|The Things That Dreams Are Made
+5|synth|Soft Cell|Tainted Love
+35|synth|The Cure|Close to Me
+35|synth|The Cure|The Lovecats
+5|synth|The Cure|Let's Go To Bed
+5|synth|Depeche Mode|Shout!
+5|synth|Bauhaus|Kick in the Eye
+35|disco|Orange Juice|Rip it Up
+35|rock|Elvis Presley|Rubberneckin
+23|rock|Elvis Presley|Crawfish
+35|rock|Shocking Blue|Love Buzz
+35|rock|Shocking Blue|Venus
+35|rock|The Doors|Peace Frog
+35|rock|Chuck Berry|You Can't Catch Me
+5|house|Deee-Lite|Power of Love
+5|house|Crystal Waters|Gypsy Woman
+45|house|Stardust|Music Sounds Better With You
+5|house|Armand van Helden|U Don't Know Me
+35|techno|808 State|Pacific
+5|techno|A Guy Called Gerald|Voodoo Ray
+5|house|Roisin Murphy|Overpowered
+5|disco|Patrick Cowley|Menergy
+45|synth|Desireless|Voyage voyage
+5|synth|Trio|Da Da Da
+35|synth|Falco|Maschine brennt
+35|latin|Serge Gainsbourg|Couleur café
