@@ -103,8 +103,11 @@ function requeue(){if(S.mode==='e')Q=[];fill();draw()}
 
 let tt;function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3200)}
 const vol=()=>+$('#vl').value;let ft;
-function fade(to,ms,done){clearInterval(ft);if(!ready){done&&done();return}const a=P.getVolume(),s=performance.now();ft=setInterval(()=>{const k=Math.min(1,(performance.now()-s)/ms);P.setVolume(a+(to-a)*k);if(k===1){clearInterval(ft);done&&done()}},50)}
-function load(t){if(!ready)return;const at=S.mode==='t'?Math.round(t.d*.3):0;P.setVolume(0);P.loadVideoById({videoId:t.v,startSeconds:at});fade(vol(),S.mode==='t'?700:2200);t0=Date.now()}
+// YouTube remembers volume 0 as "muted" and opens the next video silent, so the fade never goes to 0 and every new track is unmuted.
+let lv=70,loud=0;const LOW=5,sv=x=>{lv=x;P.setVolume(Math.round(x))};
+function fade(to,ms,done){clearInterval(ft);if(!ready){done&&done();return}to=Math.max(LOW,to);const a=lv,s=performance.now();ft=setInterval(()=>{const k=Math.min(1,(performance.now()-s)/ms);sv(a+(to-a)*k);if(k===1){clearInterval(ft);done&&done()}},50)}
+function sound(){if(!ready)return;clearInterval(ft);P.unMute();sv(vol())}
+function load(t){if(!ready)return;const at=S.mode==='t'?Math.round(t.d*.3):0;loud=1;sound();P.loadVideoById({videoId:t.v,startSeconds:at});t0=Date.now()}
 function play(t){if(!t){toast(S.mode==='t'?'Все пробные треки оценены':'Треки кончились');return}const was=on&&cur;Q=Q.filter(q=>q!==t);
  cur=t;hist.push(t);hist=hist.slice(-40);on=true;$('#start').hidden=true;if(S.mode==='e'){S.pl.push(t.v);if(S.pl.length>TR.length*.7)S.pl=S.pl.slice(-Math.round(TR.length*.4))}save();fill();draw();
  if(was&&ready)fade(0,S.mode==='t'?250:900,()=>load(t));else load(t);wake();
@@ -135,7 +138,7 @@ $('#start').onclick=begin;$('#pp').onclick=toggle;$('#nx').onclick=next;$('#mT')
 $('#rate').onclick=e=>{const b=e.target.closest('button');if(b)rate(+b.dataset.r)};
 $('#ph').onclick=e=>{const b=e.target.closest('button');if(b){S.ph=+b.dataset.ph;save();requeue()}};
 $('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v)play(by[b.dataset.v]);else{Q=Q.filter(t=>t.v!==b.dataset.x);S.pl.push(b.dataset.x);save();fill();draw()}};
-$('#vl').oninput=()=>{clearInterval(ft);if(ready)P.setVolume(vol())};let drag=false;
+$('#vl').oninput=sound;let drag=false;
 $('#sk').oninput=()=>{drag=true;if(cur)$('#t1').textContent=fm($('#sk').value/1000*(ready&&P.getDuration()||cur.d))};
 $('#sk').onchange=()=>{if(ready&&cur)P.seekTo($('#sk').value/1000*(P.getDuration()||cur.d),true);t0=Date.now()+6e4;drag=false};
 $('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
@@ -147,7 +150,7 @@ if('mediaSession'in navigator)for(const[a,f]of[['nexttrack',next],['play',()=>!o
 
 window.onYouTubeIframeAPIReady=()=>{P=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,controls:1,disablekb:1},events:{
  onReady:()=>{ready=true;if(cur&&on)load(cur)},
- onStateChange:e=>{const Y=YT.PlayerState;if(e.data===Y.ENDED&&on)next();if(e.data===Y.PLAYING){fails=0;if(!on){on=true;draw()}}if(e.data===Y.PAUSED&&on&&!document.hidden&&P.getDuration()-P.getCurrentTime()>2){on=false;draw()}},
+ onStateChange:e=>{const Y=YT.PlayerState;if(e.data===Y.ENDED&&on)next();if(e.data===Y.PLAYING){fails=0;if(loud){loud=0;sound();setTimeout(sound,350)}if(!on){on=true;draw()}}if(e.data===Y.PAUSED&&on&&!document.hidden&&P.getDuration()-P.getCurrentTime()>2){on=false;draw()}},
  onError:()=>skip()}})};
 function skip(){if(!cur)return;dead.add(cur.v);if(++fails>5){on=false;draw();return toast('YouTube не отдаёт треки. Проверь сеть и нажми «Играть»')}toast('Этот трек здесь не играет, беру следующий');Q=Q.filter(q=>q!==cur);next()}
 setInterval(()=>{if(!ready||!cur)return;const t=P.getCurrentTime()||0,d=P.getDuration()||cur.d;if(!drag){$('#t1').textContent=fm(t);$('#t2').textContent=fm(d);$('#sk').value=d?t/d*1000:0}
