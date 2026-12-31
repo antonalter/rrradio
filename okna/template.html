@@ -75,6 +75,8 @@ const PH=['','Собираемся','За столом','Разгон','Полн
 const FIRST=TR.filter(t=>t.f).sort((a,b)=>a.f-b.f),MID=TR.find(t=>t.t==='This Will Be Our Year');
 const KEY='rrokna1';let S={r:{},pl:[],mode:'t',ph:0,mid:''};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+/* the marks Anton sent on 31 December are built in, so any device starts from them; moved: old video id > release version */
+const MK=/*MARKS*/{};for(const[o,v]of Object.entries(MK.moved||{}))if(o in S.r){S.r[v]=S.r[o];delete S.r[o]}S.r={...MK.marks,...S.r};if(S.set!==2){S.set=2;S.mode='t'}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const dead=new Set();let Q=[],cur=null,on=false,P=null,ready=false,hist=[],t0=0,fails=0,W={};
 
@@ -125,8 +127,8 @@ function toggle(){if(!cur)return begin();on=!on;if(ready){if(on){P.playVideo();f
 function begin(){fill();if(S.mode==='t'&&!Q.length)return doneTest();play(Q[0]);if(!ready)toast('Жду плеер YouTube')}
 
 function draw(){const m=S.mode,rn=FIRST.filter(t=>S.r[t.v]!==undefined).length;$('#mT').setAttribute('aria-pressed',m==='t');$('#mE').setAttribute('aria-pressed',m==='e');
- const c=cur;$('#ttl').textContent=c?c.t:m==='t'?`${FIRST.length} треков на пробу`:'Радио на один вечер';
- $('#by').textContent=c?`${c.a}, ${c.y}`:m==='t'?'По минуте из середины каждого. Оценил, и заиграл следующий':'Каждое окно в доме это трек';
+ const c=cur;$('#ttl').textContent=c?c.t:m==='t'?`${FIRST.length} новых на пробу`:'Радио на один вечер';
+ $('#by').textContent=c?`${c.a}${c.yh?'':', '+c.y}`:m==='t'?'По минуте из середины каждого. Оценил, и заиграл следующий':'Каждое окно в доме это трек';
  $('#pp').textContent=on?'Пауза':'Играть';document.title=c?`${c.a} — ${c.t} · Окна`:'Окна · rrradio';
  $('#rate').querySelectorAll('button').forEach(b=>{const o=c&&S.r[c.v]===+b.dataset.r;b.classList.toggle('on',!!o);b.setAttribute('aria-pressed',!!o);b.disabled=!c});
  $('#phs').hidden=m==='t';const cp=clockPh();$('#ph').innerHTML=`<button data-ph="0" aria-pressed="${!S.ph}">По часам</button>`+PH.slice(1).map((p,i)=>`<button data-ph="${i+1}" class="${!S.ph&&cp===i+1?'now':''}" aria-pressed="${S.ph===i+1}">${p}</button>`).join('');
